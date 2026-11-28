@@ -3210,8 +3210,36 @@ msgid "The SX AO reports firmware 000: it needs its firmware flashed again."
 msgstr "SX AO rapporterar firmware 000: dess firmware behöver flashas om."
 
 #: Sidralune.Imaging/IO/FrameSources.cs
+msgid "The dark is {0}×{1}, the video {2}×{3}: they must be the same size, from the same camera and settings"
+msgstr "Mörkerbilden är {0}×{1}, videon {2}×{3}: de måste ha samma storlek, från samma kamera och inställningar"
+
+#: Sidralune.Imaging/IO/FrameSources.cs
 msgid "{0} is not the same size or kind of video as {1}"
 msgstr "{0} är inte en video av samma storlek eller sort som {1}"
+
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "Windows Media Foundation is not available on this computer (on the N editions of Windows, install the Media Feature Pack)"
+msgstr "Windows Media Foundation finns inte på den här datorn (installera Media Feature Pack på N-utgåvorna av Windows)"
+
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "{0} was not found"
+msgstr "{0} hittades inte"
+
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "{0} could not be opened as a video: {1}"
+msgstr "{0} kunde inte öppnas som video: {1}"
+
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "Windows has no decoder for the video in {0} (0x{1:X8}); for HEVC, install the HEVC Video Extensions from the Microsoft Store"
+msgstr "Windows saknar avkodare för videon i {0} (0x{1:X8}); för HEVC, installera HEVC-videotillägg från Microsoft Store"
+
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "The frame size changes during {0}"
+msgstr "Bildstorleken ändras under {0}"
+
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "No video frames found in {0}"
+msgstr "Inga videobilder hittades i {0}"
 
 #: Sidralune/Views/ObservatoryView.Guiding.cs
 msgid "The AO is not calibrated yet: it is calibrated after the mount when guiding starts."
@@ -5830,12 +5858,30 @@ msgid "Opening sequence"
 msgstr "Öppnar sekvens"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "The dark is {0}×{1} and the video {2}×{3}: the dark is not taken from it"
+msgstr "Mörkerbilden är {0}×{1} och videon {2}×{3}: mörkerbilden dras inte av"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Dark frames: a video or images taken with the telescope covered, at the planet's exposure, gain and temperature"
+msgstr "Mörkerbilder: en video eller bilder tagna med teleskopet täckt, med planetens exponering, förstärkning och temperatur"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Making the master dark"
+msgstr "Gör en mastermörkerbild"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "{0}, {1} frame"
+msgid_plural "{0}, {1} frames"
+msgstr[0] "{0}, {1} bild"
+msgstr[1] "{0}, {1} bilder"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "{0}: {1} frames, {2}×{3}, {4}-bit"
 msgstr "{0}: {1} bilder, {2}×{3}, {4} bitar"
 
 #: Sidralune/Views/PlanetaryView.cs
-msgid "Open a SER/AVI video or an image sequence"
-msgstr "Öppna en SER/AVI-video eller en bildsekvens"
+msgid "Open a SER/AVI/MP4/MOV video or an image sequence"
+msgstr "Öppna en SER/AVI/MP4/MOV-video eller en bildsekvens"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Frame quality"
@@ -5902,8 +5948,8 @@ msgid "Reading frame"
 msgstr "Läser bild"
 
 #: Sidralune/Views/PlanetaryView.cs
-msgid "Open a SER/AVI (ideally centred in Pre-process) and press Stack"
-msgstr "Öppna en SER/AVI (helst centrerad i Förbehandla) och klicka på Analysera och stacka"
+msgid "Open a SER/AVI/MP4/MOV (ideally centred in Pre-process) and press Stack"
+msgstr "Öppna en SER/AVI/MP4/MOV (helst centrerad i Förbehandla) och klicka på Analysera och stacka"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Frame quality (sorted)"
@@ -5926,12 +5972,20 @@ msgid "Analyse & stack"
 msgstr "Analysera och stacka"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "knee {0}%"
+msgstr "knä {0} %"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "Nothing stacked yet: open a sequence and click Analyse & stack"
 msgstr "Inget stackat än: öppna en sekvens och klicka på Analysera och stacka"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Next stack"
 msgstr "Nästa stack"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Use the knee"
+msgstr "Använd knät"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Save stacks…"
@@ -5944,6 +5998,40 @@ msgstr "Skärpa →"
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Stacking options"
 msgstr "Stackningsalternativ"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Label Jupiter's moons"
+msgstr "Visa namn på Jupiters månar"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Best {0}%: {1} frame"
+msgid_plural "Best {0}%: {1} frames"
+msgstr[0] "Bästa {0} %: {1} bild"
+msgstr[1] "Bästa {0} %: {1} bilder"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "too few frames to measure the detail"
+msgstr "för få bilder för att mäta detaljerna"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "signal down to the pixels (2 px): finer sampling would show more"
+msgstr "signal ända ner till pixlarna (2 px): tätare sampling skulle visa mer"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "signal down to {0:0.0} px"
+msgstr "signal ner till {0:0.0} px"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "the telescope's limit {0:0.00}″ (λ/D at 550 nm)"
+msgstr "teleskopets gräns {0:0.00}″ (λ/D vid 550 nm)"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "the quality curve's knee suggests {0}%"
+msgstr "kvalitetskurvans knä föreslår {0} %"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "{0}'s shadow"
+msgstr "{0}s skugga"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Applying the profile"
@@ -6291,6 +6379,10 @@ msgid "Animated GIF"
 msgstr "Animerad GIF"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "MP4 video"
+msgstr "MP4-video"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "Making the animation"
 msgstr "Gör animationen"
 
@@ -6445,8 +6537,8 @@ msgid "Solar & lunar tools"
 msgstr "Verktyg för sol och måne"
 
 #: Sidralune/Views/PlanetaryView.cs
-msgid "Planetary: open video (SER/AVI)"
-msgstr "Planeter: öppna video (SER/AVI)"
+msgid "Planetary: open video (SER/AVI/MP4/MOV)"
+msgstr "Planeter: öppna video (SER/AVI/MP4/MOV)"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Planetary: lucky stacking"
@@ -8220,6 +8312,18 @@ msgstr "Återgivningsmetod för provtryck"
 #: Sidralune/Views/SettingsView.cs
 msgid "Choose…"
 msgstr "Välj…"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "None: the frames are used as recorded"
+msgstr "Ingen: bilderna används som de spelades in"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Taken from each video: {0}"
+msgstr "Dras av från varje video: {0}"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Show clipped areas"
+msgstr "Visa klippta områden"
 
 #: Sidralune/Views/SettingsView.cs
 msgid "Gamut warning colour"

@@ -455,11 +455,26 @@ namespace Sidralune.Imaging.IO
 
     public static class FrameSourceFactory
     {
+        // where a video being decoded on this thread reports how far it has come (MP4 and MOV are decoded when opened)
+        [ThreadStatic] private static IProgress<double> _progress;
+        [ThreadStatic] private static System.Threading.CancellationToken _cancel;
+
+        private sealed class Scope : IDisposable
+        {
+            private readonly IProgress<double> _p; private readonly System.Threading.CancellationToken _c;
+            public Scope(IProgress<double> p, System.Threading.CancellationToken c) { _p = _progress; _c = _cancel; _progress = p; _cancel = c; }
+            public void Dispose() { _progress = _p; _cancel = _c; }
+        }
+
+        /// <summary>Sources opened on this thread until disposed report their decoding to this progress and stop on this token.</summary>
+        public static IDisposable Reporting(IProgress<double> progress, System.Threading.CancellationToken ct) => new Scope(progress, ct);
+
         public static IFrameSource Open(string path)
         {
             string ext = System.IO.Path.GetExtension(path).ToLowerInvariant();
             if (ext == ".ser") return new SerReader(path);
             if (ext == ".avi") return new AviReader(path);
+            if (MediaFoundationReader.IsMediaFoundationVideo(path)) return new MediaFoundationReader(path, _progress, _cancel);
             return new FileSequenceSource(new[] { path });
         }
 
@@ -479,8 +494,85 @@ namespace Sidralune.Imaging.IO
         public static bool IsVideo(string path)
         {
             string ext = System.IO.Path.GetExtension(path ?? "").ToLowerInvariant();
-            return ext == ".ser" || ext == ".avi";
+            return ext == ".ser" || ext == ".avi" || MediaFoundationReader.IsMediaFoundationVideo(path);
         }
+    }
+
+    /// <summary>
+    /// A video's frames less a master dark, as recorded (before debayering), so hot pixels, amp glow and the bias
+    /// offset are taken out; values below zero are kept at zero, and clipped pixels at full scale (how bright they
+    /// were is not known).
+    /// </summary>
+    public class DarkSubtractedSource : IFrameSource
+    {
+        public IFrameSource Inner { get; }
+        public AstroImage Dark { get; }
+
+        public DarkSubtractedSource(IFrameSource inner, AstroImage dark)
+        {
+            if (!Fits(inner, dark)) throw new InvalidDataException(Core.Util.Lang.T("The dark is {0}×{1}, the video {2}×{3}: they must be the same size, from the same camera and settings", dark.Width, dark.Height, inner.Width, inner.Height));
+            Inner = inner; Dark = dark;
+        }
+
+        /// <summary>Whether a dark is the size and kind of a video's frames.</summary>
+        public static bool Fits(IFrameSource src, AstroImage dark) => src != null && dark != null && dark.Width == src.Width && dark.Height == src.Height && dark.Channels == src.Channels;
+
+        /// <summary>
+        /// The master dark of a dark video or images: the mean of up to <paramref name="maxFrames"/> frames spread over
+        /// it, as recorded.
+        /// </summary>
+        public static AstroImage Master(IFrameSource darks, int maxFrames = 500, IProgress<double> progress = null, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken))
+        {
+            int n = darks.FrameCount, take = Math.Max(1, Math.Min(n, maxFrames));
+            int w = darks.Width, h = darks.Height, ch = darks.Channels;
+            var sum = new double[ch][];
+            for (int c = 0; c < ch; c++) sum[c] = new double[w * h];
+            var gate = new object();
+            int done = 0;
+            System.Threading.Tasks.Parallel.For(0, take, new System.Threading.Tasks.ParallelOptions { CancellationToken = ct }, k =>
+            {
+                var f = darks.ReadFrame((int)((long)k * n / take));
+                lock (gate)
+                {
+                    for (int c = 0; c < ch; c++) { var s = sum[c]; var d = f.Data[Math.Min(c, f.Channels - 1)]; for (int i = 0; i < s.Length; i++) s[i] += d[i]; }
+                    done++;
+                    if ((done & 7) == 0) progress?.Report((double)done / take);
+                }
+            });
+            var first = darks.ReadFrame(0);
+            var m = new AstroImage(w, h, ch) { Bayer = first.Bayer, OriginalBitDepth = first.OriginalBitDepth };
+            for (int c = 0; c < ch; c++) for (int i = 0; i < w * h; i++) m.Data[c][i] = (float)(sum[c][i] / take);
+            m.Header.Set("NCOMBINE", take);
+            m.Header.Set("IMAGETYP", "Master Dark");
+            return m;
+        }
+
+        public int FrameCount => Inner.FrameCount;
+        public int Width => Inner.Width;
+        public int Height => Inner.Height;
+        public int Channels => Inner.Channels;
+        public BayerPattern Bayer => Inner.Bayer;
+        public int BitDepth => Inner.BitDepth;
+        public string Path => Inner.Path;
+        public DateTime? Timestamp(int index) => Inner.Timestamp(index);
+
+        public AstroImage ReadFrame(int index)
+        {
+            var f = Inner.ReadFrame(index);
+            for (int c = 0; c < f.Channels; c++)
+            {
+                var d = f.Data[c]; var k = Dark.Data[Math.Min(c, Dark.Channels - 1)];
+                for (int i = 0; i < d.Length; i++)
+                {
+                    if (d[i] >= Clipping.Level) { d[i] = 1; continue; }
+                    float v = d[i] - k[i]; d[i] = v > 0 ? v : 0;
+                }
+            }
+            f.Header.Set("CALSTAT", "D");
+            return f;
+        }
+
+        public void Dispose() => Inner.Dispose();
     }
 
     /// <summary>Several videos of the same size read as one, frame after frame, each frame with its own time stamp.</summary>

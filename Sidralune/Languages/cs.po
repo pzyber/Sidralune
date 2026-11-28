@@ -3222,8 +3222,36 @@ msgid "The SX AO reports firmware 000: it needs its firmware flashed again."
 msgstr "SX AO hlásí firmware 000: firmware je třeba znovu nahrát."
 
 #: Sidralune.Imaging/IO/FrameSources.cs
+msgid "The dark is {0}×{1}, the video {2}×{3}: they must be the same size, from the same camera and settings"
+msgstr "Temný snímek má {0}×{1}, video {2}×{3}: musí mít stejnou velikost, ze stejné kamery a se stejným nastavením"
+
+#: Sidralune.Imaging/IO/FrameSources.cs
 msgid "{0} is not the same size or kind of video as {1}"
 msgstr "{0} není video stejné velikosti nebo druhu jako {1}"
+
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "Windows Media Foundation is not available on this computer (on the N editions of Windows, install the Media Feature Pack)"
+msgstr "Windows Media Foundation není na tomto počítači k dispozici (v edicích N systému Windows nainstalujte Media Feature Pack)"
+
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "{0} was not found"
+msgstr "{0} nebyl nalezen"
+
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "{0} could not be opened as a video: {1}"
+msgstr "{0} nelze otevřít jako video: {1}"
+
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "Windows has no decoder for the video in {0} (0x{1:X8}); for HEVC, install the HEVC Video Extensions from the Microsoft Store"
+msgstr "Windows nemá dekodér pro video v {0} (0x{1:X8}); pro HEVC nainstalujte Rozšíření pro video HEVC z Microsoft Storu"
+
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "The frame size changes during {0}"
+msgstr "Velikost snímků se v {0} mění"
+
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "No video frames found in {0}"
+msgstr "V {0} nebyly nalezeny žádné snímky videa"
 
 #: Sidralune/Views/ObservatoryView.Guiding.cs
 msgid "The AO is not calibrated yet: it is calibrated after the mount when guiding starts."
@@ -5847,12 +5875,31 @@ msgid "Opening sequence"
 msgstr "Otevírá se sekvence"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "The dark is {0}×{1} and the video {2}×{3}: the dark is not taken from it"
+msgstr "Temný snímek má {0}×{1} a video {2}×{3}: temný snímek se od něj neodečítá"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Dark frames: a video or images taken with the telescope covered, at the planet's exposure, gain and temperature"
+msgstr "Temné snímky: video nebo snímky pořízené se zakrytým dalekohledem, s expozicí, ziskem a teplotou planety"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Making the master dark"
+msgstr "Vytváří se hlavní temný snímek"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "{0}, {1} frame"
+msgid_plural "{0}, {1} frames"
+msgstr[0] "{0}, {1} snímek"
+msgstr[1] "{0}, {1} snímky"
+msgstr[2] "{0}, {1} snímků"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "{0}: {1} frames, {2}×{3}, {4}-bit"
 msgstr "{0}: {1} snímků, {2}×{3}, {4} bitů"
 
 #: Sidralune/Views/PlanetaryView.cs
-msgid "Open a SER/AVI video or an image sequence"
-msgstr "Otevřete video SER/AVI nebo sérii snímků"
+msgid "Open a SER/AVI/MP4/MOV video or an image sequence"
+msgstr "Otevřete video SER/AVI/MP4/MOV nebo sérii snímků"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Frame quality"
@@ -5919,8 +5966,8 @@ msgid "Reading frame"
 msgstr "Čte se snímek"
 
 #: Sidralune/Views/PlanetaryView.cs
-msgid "Open a SER/AVI (ideally centred in Pre-process) and press Stack"
-msgstr "Otevřete SER/AVI (ideálně vycentrované v Předzpracování) a klikněte na Analyzovat a složit"
+msgid "Open a SER/AVI/MP4/MOV (ideally centred in Pre-process) and press Stack"
+msgstr "Otevřete SER/AVI/MP4/MOV (ideálně vycentrované v Předzpracování) a klikněte na Analyzovat a složit"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Frame quality (sorted)"
@@ -5943,12 +5990,20 @@ msgid "Analyse & stack"
 msgstr "Analyzovat a složit"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "knee {0}%"
+msgstr "koleno {0}%"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "Nothing stacked yet: open a sequence and click Analyse & stack"
 msgstr "Zatím nic nesloženo: otevřete sekvenci a klikněte na Analyzovat a složit"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Next stack"
 msgstr "Další složení"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Use the knee"
+msgstr "Použít koleno"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Save stacks…"
@@ -5961,6 +6016,41 @@ msgstr "Doostření →"
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Stacking options"
 msgstr "Možnosti skládání"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Label Jupiter's moons"
+msgstr "Popsat Jupiterovy měsíce"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Best {0}%: {1} frame"
+msgid_plural "Best {0}%: {1} frames"
+msgstr[0] "Nejlepších {0}%: {1} snímek"
+msgstr[1] "Nejlepších {0}%: {1} snímky"
+msgstr[2] "Nejlepších {0}%: {1} snímků"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "too few frames to measure the detail"
+msgstr "příliš málo snímků pro změření detailů"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "signal down to the pixels (2 px): finer sampling would show more"
+msgstr "signál až k pixelům (2 px): jemnější vzorkování by ukázalo víc"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "signal down to {0:0.0} px"
+msgstr "signál až do {0:0.0} px"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "the telescope's limit {0:0.00}″ (λ/D at 550 nm)"
+msgstr "mez dalekohledu {0:0.00}″ (λ/D při 550 nm)"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "the quality curve's knee suggests {0}%"
+msgstr "koleno křivky kvality navrhuje {0}%"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "{0}'s shadow"
+msgstr "stín {0}"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Applying the profile"
@@ -6312,6 +6402,10 @@ msgid "Animated GIF"
 msgstr "Animovaný GIF"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "MP4 video"
+msgstr "Video MP4"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "Making the animation"
 msgstr "Vytváří se animace"
 
@@ -6467,8 +6561,8 @@ msgid "Solar & lunar tools"
 msgstr "Nástroje pro Slunce a Měsíc"
 
 #: Sidralune/Views/PlanetaryView.cs
-msgid "Planetary: open video (SER/AVI)"
-msgstr "Planety: otevřít video (SER/AVI)"
+msgid "Planetary: open video (SER/AVI/MP4/MOV)"
+msgstr "Planety: otevřít video (SER/AVI/MP4/MOV)"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Planetary: lucky stacking"
@@ -8248,6 +8342,18 @@ msgstr "Způsob vykreslení nátisku"
 #: Sidralune/Views/SettingsView.cs
 msgid "Choose…"
 msgstr "Vybrat…"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "None: the frames are used as recorded"
+msgstr "Žádný: snímky se použijí tak, jak byly nahrány"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Taken from each video: {0}"
+msgstr "Odečítá se od každého videa: {0}"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Show clipped areas"
+msgstr "Zobrazit oříznuté oblasti"
 
 #: Sidralune/Views/SettingsView.cs
 msgid "Gamut warning colour"

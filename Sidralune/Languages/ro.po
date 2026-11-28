@@ -3222,8 +3222,36 @@ msgid "The SX AO reports firmware 000: it needs its firmware flashed again."
 msgstr "SX AO raportează firmware 000: firmware-ul trebuie rescris."
 
 #: Sidralune.Imaging/IO/FrameSources.cs
+msgid "The dark is {0}×{1}, the video {2}×{3}: they must be the same size, from the same camera and settings"
+msgstr "Cadrul întunecat are {0}×{1}, videoclipul {2}×{3}: trebuie să aibă aceeași mărime, de la aceeași cameră și cu aceleași setări"
+
+#: Sidralune.Imaging/IO/FrameSources.cs
 msgid "{0} is not the same size or kind of video as {1}"
 msgstr "{0} nu este un videoclip de aceeași mărime sau fel ca {1}"
+
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "Windows Media Foundation is not available on this computer (on the N editions of Windows, install the Media Feature Pack)"
+msgstr "Windows Media Foundation nu este disponibil pe acest calculator (pe edițiile N ale Windows, instalați Media Feature Pack)"
+
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "{0} was not found"
+msgstr "{0} nu a fost găsit"
+
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "{0} could not be opened as a video: {1}"
+msgstr "{0} nu a putut fi deschis ca videoclip: {1}"
+
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "Windows has no decoder for the video in {0} (0x{1:X8}); for HEVC, install the HEVC Video Extensions from the Microsoft Store"
+msgstr "Windows nu are decodor pentru videoclipul din {0} (0x{1:X8}); pentru HEVC, instalați Extensiile video HEVC din Microsoft Store"
+
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "The frame size changes during {0}"
+msgstr "Mărimea cadrelor se schimbă în {0}"
+
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "No video frames found in {0}"
+msgstr "Nu s-au găsit cadre video în {0}"
 
 #: Sidralune/Views/ObservatoryView.Guiding.cs
 msgid "The AO is not calibrated yet: it is calibrated after the mount when guiding starts."
@@ -5847,12 +5875,31 @@ msgid "Opening sequence"
 msgstr "Se deschide secvența"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "The dark is {0}×{1} and the video {2}×{3}: the dark is not taken from it"
+msgstr "Cadrul întunecat are {0}×{1}, iar videoclipul {2}×{3}: cadrul întunecat nu se scade din el"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Dark frames: a video or images taken with the telescope covered, at the planet's exposure, gain and temperature"
+msgstr "Cadre întunecate: un videoclip sau imagini luate cu telescopul acoperit, cu expunerea, câștigul și temperatura planetei"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Making the master dark"
+msgstr "Se face cadrul întunecat principal"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "{0}, {1} frame"
+msgid_plural "{0}, {1} frames"
+msgstr[0] "{0}, {1} cadru"
+msgstr[1] "{0}, {1} cadre"
+msgstr[2] "{0}, {1} de cadre"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "{0}: {1} frames, {2}×{3}, {4}-bit"
 msgstr "{0}: {1} cadre, {2}×{3}, {4} biți"
 
 #: Sidralune/Views/PlanetaryView.cs
-msgid "Open a SER/AVI video or an image sequence"
-msgstr "Deschideți un video SER/AVI sau o secvență de imagini"
+msgid "Open a SER/AVI/MP4/MOV video or an image sequence"
+msgstr "Deschideți un video SER/AVI/MP4/MOV sau o secvență de imagini"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Frame quality"
@@ -5919,8 +5966,8 @@ msgid "Reading frame"
 msgstr "Se citește cadrul"
 
 #: Sidralune/Views/PlanetaryView.cs
-msgid "Open a SER/AVI (ideally centred in Pre-process) and press Stack"
-msgstr "Deschideți un SER/AVI (ideal centrat în Preprocesare) și faceți clic pe Analizează și stivuiește"
+msgid "Open a SER/AVI/MP4/MOV (ideally centred in Pre-process) and press Stack"
+msgstr "Deschideți un SER/AVI/MP4/MOV (ideal centrat în Preprocesare) și faceți clic pe Analizează și stivuiește"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Frame quality (sorted)"
@@ -5943,12 +5990,20 @@ msgid "Analyse & stack"
 msgstr "Analizează și stivuiește"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "knee {0}%"
+msgstr "cot {0}%"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "Nothing stacked yet: open a sequence and click Analyse & stack"
 msgstr "Nimic stivuit încă: deschideți o secvență și faceți clic pe Analizează și stivuiește"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Next stack"
 msgstr "Stiva următoare"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Use the knee"
+msgstr "Folosește cotul"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Save stacks…"
@@ -5961,6 +6016,41 @@ msgstr "Accentuare →"
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Stacking options"
 msgstr "Opțiuni de stivuire"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Label Jupiter's moons"
+msgstr "Etichetează lunile lui Jupiter"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Best {0}%: {1} frame"
+msgid_plural "Best {0}%: {1} frames"
+msgstr[0] "Cele mai bune {0}%: {1} cadru"
+msgstr[1] "Cele mai bune {0}%: {1} cadre"
+msgstr[2] "Cele mai bune {0}%: {1} de cadre"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "too few frames to measure the detail"
+msgstr "prea puține cadre pentru a măsura detaliile"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "signal down to the pixels (2 px): finer sampling would show more"
+msgstr "semnal până la pixeli (2 px): o eșantionare mai fină ar arăta mai mult"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "signal down to {0:0.0} px"
+msgstr "semnal până la {0:0.0} px"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "the telescope's limit {0:0.00}″ (λ/D at 550 nm)"
+msgstr "limita telescopului {0:0.00}″ (λ/D la 550 nm)"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "the quality curve's knee suggests {0}%"
+msgstr "cotul curbei de calitate sugerează {0}%"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "{0}'s shadow"
+msgstr "umbra lui {0}"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Applying the profile"
@@ -6312,6 +6402,10 @@ msgid "Animated GIF"
 msgstr "GIF animat"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "MP4 video"
+msgstr "Video MP4"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "Making the animation"
 msgstr "Se face animația"
 
@@ -6467,8 +6561,8 @@ msgid "Solar & lunar tools"
 msgstr "Instrumente solare și lunare"
 
 #: Sidralune/Views/PlanetaryView.cs
-msgid "Planetary: open video (SER/AVI)"
-msgstr "Planete: deschide video (SER/AVI)"
+msgid "Planetary: open video (SER/AVI/MP4/MOV)"
+msgstr "Planete: deschide video (SER/AVI/MP4/MOV)"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Planetary: lucky stacking"
@@ -8248,6 +8342,18 @@ msgstr "Intenția de randare a probei"
 #: Sidralune/Views/SettingsView.cs
 msgid "Choose…"
 msgstr "Alege…"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "None: the frames are used as recorded"
+msgstr "Niciunul: cadrele sunt folosite așa cum au fost înregistrate"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Taken from each video: {0}"
+msgstr "Se scade din fiecare videoclip: {0}"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Show clipped areas"
+msgstr "Arată zonele tăiate"
 
 #: Sidralune/Views/SettingsView.cs
 msgid "Gamut warning colour"

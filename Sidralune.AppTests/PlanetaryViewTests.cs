@@ -473,5 +473,141 @@ namespace Sidralune.AppTests
                 OnUi(() => { Field<CheckBox>(view, "_captionOn").Checked = captionWas; settings.ObserverName = observerWas; items.Clear(); Field<Action>(view, "_deroRefresh")(); });
             }
         }
+
+        [TestMethod]
+        public void TestJupiterMoonLabels()
+        {
+            // Jupiter with its moons where they were, the camera turned 37° and mirrored, which the labels are not told
+            var t = new DateTime(2026, 11, 28, 21, 30, 0, DateTimeKind.Utc);
+            var moons = Science.SolarSystem.GalileanMoons.Positions(new Core.SkyContext(AppState.Site, Core.Time.AstroTime.FromDateTime(t)).JdTDB);
+            int w = 900, h = 600;
+            var g = new DiscGeometry { Cx = 450, Cy = 300, Radius = 40, Flattening = 0.935, PoleAngleDeg = 37, Mirrored = true };
+            var img = PlanetRenderer.Render(w, h, g, 0, 9.925);
+            var truth = new List<Tuple<string, double, double>>();
+            foreach (var m in moons)
+            {
+                double x, y;
+                SphereDerotation.ImagePoint(g, m.X, m.Y, out x, out y);
+                if (m.Occulted || m.X * m.X + m.Y * m.Y < 1.5 || x < 10 || y < 10 || x > w - 10 || y > h - 10) continue;
+                truth.Add(Tuple.Create(m.Name, x, y));
+                for (int yy = (int)y - 6; yy <= (int)y + 6; yy++)
+                    for (int xx = (int)x - 6; xx <= (int)x + 6; xx++)
+                        img.Data[0][yy * w + xx] += (float)(0.6 * Math.Exp(-((xx - x) * (xx - x) + (yy - y) * (yy - y)) / (2 * 1.6 * 1.6)));
+            }
+            CheckTrue("Moons in the frame to find", truth.Count >= 2, string.Join(", ", truth.Select(m => m.Item1)));
+            var method = typeof(PlanetaryView).GetMethods(System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).First(m => m.Name == "MoonLabels" && m.GetParameters().Length == 5);
+            var args = new object[] { img, t, 0.0, false, false };
+            var labels = ((System.Collections.IEnumerable)method.Invoke(null, args)).Cast<object>().ToList();
+            Func<object, string, object> get = (o, f) => o.GetType().GetField(f).GetValue(o);
+            CheckTrue("The camera's turn is found from the moons", (bool)args[4]);
+            foreach (var m in truth)
+            {
+                var l = labels.FirstOrDefault(x => (string)get(x, "Text") == m.Item1);
+                double d = l == null ? 999 : Math.Sqrt(Math.Pow((double)get(l, "X") - m.Item2, 2) + Math.Pow((double)get(l, "Y") - m.Item3, 2));
+                CheckTrue(m.Item1 + " is labelled where it is", d < 4, d.ToString("0.0") + " px");
+            }
+            // with no moons in the frame, the orientation given is used
+            var bare = PlanetRenderer.Render(w, h, g, 0, 9.925);
+            args = new object[] { bare, t, 37.0, true, false };
+            labels = ((System.Collections.IEnumerable)method.Invoke(null, args)).Cast<object>().ToList();
+            var first = labels.First(x => (string)get(x, "Text") == truth[0].Item1);
+            CheckTrue("Without moons to see, the given orientation places them", !(bool)args[4] && Math.Abs((double)get(first, "X") - truth[0].Item2) < 3);
+        }
+
+        [TestMethod]
+        public void TestLuckyStackingDarkReadoutAndVideos()
+        {
+            var view = View<PlanetaryView>("planetary");
+            var tabs = (TabbedPanel)typeof(PlanetaryView).GetField("_tabs", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(view);
+            OnUi(() => tabs.Select(1));
+            Settle();
+            string dir = Path.Combine(Root, "lucky-extras");
+            if (Directory.Exists(dir)) Directory.Delete(dir, true);
+            Directory.CreateDirectory(dir);
+            // a video of a disc in changing seeing, with a little bias on every frame
+            string video = Path.Combine(dir, "2026-11-28-2130_0-U-L-Jup.ser");
+            var rnd = new Random(3);
+            using (var ser = new SerWriter(video, 160, 160, 16, 1))
+                for (int f = 0; f < 60; f++)
+                {
+                    var img = Synthetic.Planet(160, 160, 80 + rnd.NextDouble() * 2, 80 + rnd.NextDouble() * 2, 50, 0, 0.8 + 2 * rnd.NextDouble(), 0.02, 40 + f);
+                    for (int i = 0; i < img.PixelCount; i++) img.Data[0][i] += 0.05f;
+                    ser.Write(img, new DateTime(2026, 11, 28, 21, 30, 0, DateTimeKind.Utc).AddSeconds(f * 0.1));
+                }
+            var job = Field<JobSlot>(view, "_luckyJob");
+            Func<IFrameSource> source = () => (IFrameSource)Field<object>(view, "_luckySource");
+            var settings = AppState.Settings;
+            bool clipWas = settings.ShowClipping, moonsWas = settings.LabelMoons;
+            try
+            {
+                OnUi(() => Field<Action<Func<IFrameSource>, Action>>(view, "_openLucky")(() => FrameSourceFactory.Open(video), null));
+                CheckTrue("The video opens", WaitFor(() => !job.Busy && source() != null && source().Path == video, 15000));
+
+                // a dark: taken from the video from then on, its name shown; Remove takes it away again
+                var master = new AstroImage(160, 160, 1);
+                for (int i = 0; i < master.PixelCount; i++) master.Data[0][i] = 0.05f;
+                OnUi(() => Call(view, "SetDark", master, "dark.ser, 30 frames"));
+                CheckTrue("The dark is taken from the open video", source() is DarkSubtractedSource);
+                CheckTrue("Each tab says which dark it takes", OnUi(() => All(view).OfType<Label>().Count(l => l.Text == "Taken from each video: dark.ser, 30 frames")) == 2);
+                var first = source().ReadFrame(0);
+                CheckTrue("Its frames have the bias taken off", first.Data[0][5] < 0.04, first.Data[0][5].ToString("0.000"));
+                var removes = OnUi(() => All(view).OfType<FlatButton>().Where(b => b.Text == "Remove").ToList());
+                CheckTrue("Remove can be used while there is a dark", removes.Count == 2 && OnUi(() => removes.All(b => b.Enabled)));
+
+                // stacking: the readout line under the image, and the knee as the next stack size
+                var percents = OnUi(() => All(view).OfType<TextBox>().First(x => x.Text == "10, 25, 50"));
+                OnUi(() => percents.Text = "20, 60");
+                OnUi(() => Button(view, "Analyse & stack").PerformClick());
+                CheckTrue("Stacked", WaitFor(() => !job.Busy && Field<AstroImage>(view, "_stacked") != null && Field<AstroImage>(view, "_stacked").Width == 160, 90000));
+                var readout = OnUi(() => All(view).OfType<Label>().First(l => l.Text.StartsWith("Best ")));
+                string line = OnUi(() => readout.Text);
+                CheckTrue("The line under the stack: its frames and the finest detail with signal", line.StartsWith("Best 20%: ") && line.Contains(" frames") && (line.Contains("signal down to") || line.Contains("too few frames")), line);
+                var knee = OnUi(() => Button(view, "Use the knee"));
+                if (line.Contains("knee suggests"))
+                {
+                    CheckTrue("Use the knee is available", OnUi(() => knee.Enabled));
+                    OnUi(() => knee.PerformClick());
+                    string pct = line.Substring(line.IndexOf("knee suggests ") + 14).TrimEnd('%');
+                    CheckTrue("It puts the knee in Stack %", OnUi(() => percents.Text) == pct, OnUi(() => percents.Text) + " / " + pct);
+                }
+                OnUi(() => Button(view, "Next stack").PerformClick());
+                CheckTrue("Next stack shows its own line", WaitFor(() => OnUi(() => readout.Text).StartsWith("Best 60%: ")), OnUi(() => readout.Text));
+                OnUi(() => Call(view, "SetDark", null, null));
+                CheckTrue("Without the dark the video is used as recorded", !(source() is DarkSubtractedSource) && OnUi(() => removes.All(b => !b.Enabled)) && OnUi(() => All(view).OfType<Label>().Count(l => l.Text == "None: the frames are used as recorded")) == 2);
+
+                // clipped areas: one setting for every tab
+                var boxes = OnUi(() => All(view).OfType<CheckBox>().Where(b => b.Text == "Show clipped areas").ToList());
+                CheckTrue("Show clipped areas in Pre-process, Lucky stacking and Sharpen", boxes.Count == 3);
+                OnUi(() => boxes[1].Checked = !clipWas);
+                CheckTrue("All the boxes and images follow", settings.ShowClipping == !clipWas && OnUi(() => boxes.All(b => b.Checked == !clipWas)) && Field<List<ImageViewer>>(view, "_clipViewers").All(v => v.ShowClipping == !clipWas));
+                // the moon labels: one box, in Lucky stacking, kept as a setting
+                var moonBoxes = OnUi(() => All(view).OfType<CheckBox>().Where(b => b.Text == "Label Jupiter's moons").ToList());
+                CheckTrue("Label Jupiter's moons in Lucky stacking, showing the setting", moonBoxes.Count == 1 && OnUi(() => moonBoxes[0].Checked) == moonsWas);
+                OnUi(() => moonBoxes[0].Checked = !moonsWas);
+                CheckTrue("Unticking it keeps the labels off", settings.LabelMoons == !moonsWas);
+                OnUi(() => moonBoxes[0].Checked = moonsWas);
+
+                // an MP4 opens like any video, decoded by Windows
+                string mp4 = Path.Combine(dir, "jupiter.mp4");
+                using (var wr = new Mp4Writer(mp4, 160, 120, 15, true))
+                    for (int k = 0; k < 20; k++) wr.Write(Synthetic.Planet(160, 120, 70 + k, 60, 30, 0, 1, 0.01, k));
+                OnUi(() => Field<Action<Func<IFrameSource>, Action>>(view, "_openLucky")(() => FrameSourceFactory.Open(mp4), null));
+                CheckTrue("An MP4 opens in Lucky stacking", WaitFor(() => !job.Busy && source() != null && source().Path == mp4, 30000) && source() is MediaFoundationReader && source().FrameCount == 20, source() != null ? source().GetType().Name + " " + source().FrameCount : "nothing");
+
+                // an animation saved as MP4
+                string anim = Path.Combine(dir, "animation.mp4");
+                var frames = Enumerable.Range(0, 4).Select(k => Synthetic.Planet(121, 101, 60, 50, 30, k * 10, 1, 0, 1)).ToList();
+                typeof(PlanetaryView).GetMethod("WriteAnimation", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).Invoke(null, new object[] { anim, frames, 25, 4.0 });
+                using (var back = FrameSourceFactory.Open(anim))
+                    CheckTrue("An animation saved as MP4 has its frames, cut to an even size", back.FrameCount == 4 && back.Width == 120 && back.Height == 100, back.FrameCount + " " + back.Width + "×" + back.Height);
+            }
+            finally
+            {
+                OnUi(() => Call(view, "SetDark", null, null));
+                OnUi(() => { foreach (var b in All(view).OfType<CheckBox>().Where(b => b.Text == "Show clipped areas")) b.Checked = clipWas; });
+                settings.ShowClipping = clipWas;
+                settings.LabelMoons = moonsWas;
+            }
+        }
     }
 }

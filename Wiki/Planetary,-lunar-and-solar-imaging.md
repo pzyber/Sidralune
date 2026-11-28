@@ -14,7 +14,12 @@ The **Planetary** workspace processes high-frame-rate videos of the planets, the
 
 - [Recording tips](#recording-tips)
 - [Pre-process](#pre-process)
+  - [MP4 and MOV videos](#mp4-and-mov-videos)
+  - [Dark frames](#dark-frames)
+  - [Clipped areas](#clipped-areas)
 - [Lucky stacking](#lucky-stacking)
+  - [How sharp the stack is](#how-sharp-the-stack-is)
+  - [Jupiter's moons](#jupiters-moons)
 - [Sharpen & deconvolve](#sharpen--deconvolve)
   - [Deconvolution](#deconvolution)
   - [Wavelets](#wavelets)
@@ -39,7 +44,8 @@ The **Planetary** workspace processes high-frame-rate videos of the planets, the
 
 ## Recording tips
 
-- Use a planetary camera and record SER files. SER keeps the full bit depth and a time stamp for every frame. AVI and image sequences also work.
+- Use a planetary camera and record SER files. SER keeps the full bit depth and a time stamp for every frame. AVI, MP4 and MOV videos (from a phone or a camera's movie mode) and image sequences also work.
+- Record a dark video as well: a few hundred frames with the telescope covered, at the planet's exposure, gain and temperature. [Dark frames](#dark-frames) takes it from the planet's videos.
 - Sidralune can frame, focus (with **Live view**) and record SER videos itself in **Observatory → Imaging → Camera → [Planetary](Observatory-and-devices#planetary-video)** with any ASCOM, Alpaca or INDI camera, and **Open in Planetary** brings the result straight into the Pre-process tab. Those interfaces transfer whole frames, so for the highest frame rates record with the camera maker's software or a dedicated capture program (SharpCap, FireCapture) and open the file here.
 - Choose a focal ratio of about 5 × the pixel size in micrometres (f/15 for 2.9 µm pixels). **Settings → Equipment** shows the Nyquist focal ratio for your camera.
 - Keep exposures short (2–15 ms) and gain high enough for a histogram around 50–70%.
@@ -47,7 +53,7 @@ The **Planetary** workspace processes high-frame-rate videos of the planets, the
 
 ## Pre-process
 
-The **Pre-process** tab prepares a video for stacking. Click **Open source…** to load a SER or AVI file or a sequence of images, and drag the slider to preview individual frames. All options are in the property grid on the right:
+The **Pre-process** tab prepares a video for stacking. Click **Open source…** to load a SER, AVI, MP4 or MOV video or a sequence of images, and drag the slider to preview individual frames. All options are in the property grid on the right:
 
 | Group | Options |
 |---|---|
@@ -73,6 +79,27 @@ Pre-process and Lucky stacking each have their own video, so you can pre-process
 
 Pre-processing is optional for good videos of planets, but it shrinks files dramatically (a cropped 300 × 300 video instead of full frame), removes bad frames, and is essential for field derotation.
 
+### MP4 and MOV videos
+
+MP4 and MOV videos (H.264, and HEVC where Windows has its HEVC Video Extensions) are decoded by Windows Media Foundation, which is part of Windows. They are 8-bit and compressed, so record SER when you can. Opening one decodes it once into an uncompressed file in the temporary folder, with the progress in the status bar, so the tabs read its frames as fast as a SER's; the file is deleted when another video is opened or Sidralune closes. A grey video stays grey. Each frame's time is the video's creation time plus the frame's time in the video. Some cameras write their clock's local time there, so check the time before derotating. On the N editions of Windows, install the Media Feature Pack first.
+
+### Dark frames
+
+**Dark frames**, at the top of the options in Pre-process and Lucky stacking, takes hot pixels, amp glow and the camera's offset out of every frame. Record a dark video with the telescope covered, at the planet's exposure, gain and temperature, click **Choose…** and pick it, or dark images. Up to 500 of its frames are averaged into a master dark, which is then taken from every video opened in either tab, as recorded and before debayering. The line under the buttons says which dark is in use.
+
+- The dark must be the size of the video; a dark of another size is not used, and a notification says so.
+- Pre-process's results have the dark taken already, so **Stacking →** does not take it again.
+- Pixels clipped in a frame stay at full scale.
+- **Remove** goes back to the frames as recorded. The dark is kept until Sidralune closes.
+
+### Clipped areas
+
+**Show clipped areas** hatches every pixel at full scale in any colour with magenta stripes (red in night vision mode). Those pixels were brighter than the camera or the file could hold, and their detail is lost. The box is in Pre-process, Lucky stacking and Sharpen & deconvolve, and one setting serves all three.
+
+- In a recording, lower the gain or the exposure until none show on the planet.
+- A stack keeps a pixel clipped where most of the frames used there were, so it shows what the video lost.
+- In Sharpen & deconvolve, the hatching shows where sharpening or the tone settings push detail past white.
+
 ## Lucky stacking
 
 The **Lucky stacking** tab is a lucky-imaging stacker with multi-point alignment.
@@ -90,11 +117,31 @@ What happens:
 5. **Local frame selection**: with **Local quality** on, each alignment point uses the best frames for that area, not just the globally best frames, since seeing varies across the image.
 6. **Stacking**: the selected parts of the selected frames are combined with smooth blending between alignment points. **Drizzle scale** (1, 1.5, 2 or 3) can increase resolution for undersampled data. **Normalize** equalises brightness between frames.
 
-**Next stack** cycles through the stacks you made. **Save stacks…** writes them as 16-bit TIFF files, named with the WinJUPOS convention and the percentage (for example `2026-10-18-2215_3_0000_p25.tif`) when the video has time stamps. When the video's name or folder names the planet, its one-letter code follows the time (`2026-10-18-2215_3-J_0000_p25.tif`), so the Sharpen & deconvolve tab knows which profile to use. **Sharpen →** sends the current stack to the next tab.
+**Next stack** cycles through the stacks you made, each with its own line under the image (see [How sharp the stack is](#how-sharp-the-stack-is)). **Save stacks…** writes them as 16-bit TIFF files, named with the WinJUPOS convention and the percentage (for example `2026-10-18-2215_3_0000_p25.tif`) when the video has time stamps. When the video's name or folder names the planet, its one-letter code follows the time (`2026-10-18-2215_3-J_0000_p25.tif`), so the Sharpen & deconvolve tab knows which profile to use. **Sharpen →** sends the current stack to the next tab.
 
 **Derotate** on the toolbar (Jupiter, Saturn, Mars or Venus; off by default) turns every frame back to the middle time of the frames before it is used, so a video longer than the planet allows, or several in a row, stacks without smearing. To stack several videos as one, select them all in **Open source…**; they must be the same size and kind, and their frames keep their own time stamps (SER videos have them; derotation needs them). The pole comes from the ephemeris, turned by the **Image north angle (°)** and **Mirrored** set in the Derotation tab; when the planet turns at least 4.5° during the frames, the stacker measures both from the frames themselves instead, as **Measure orientation** does. The stack's time is the middle time, and the notification says how far the planet turned.
 
 Other options: **Use field derotation** applies the per-frame rotation from pre-processing; **Max frames in memory** limits memory use for long videos; **Sharpen** applies a quick wavelet sharpening to the output.
+
+### How sharp the stack is
+
+The line under the image describes the stack shown, for example *Best 25%: 312 frames · signal down to 3.1 px (0.42″) · the telescope's limit 0.41″ (λ/D at 550 nm) · the quality curve's knee suggests 18%*:
+
+| Part | Meaning |
+|---|---|
+| **Best 25%: 312 frames** | The frames used, at least at one alignment point |
+| **signal down to 3.1 px (0.42″)** | The finest detail the stack really holds. The frames are also stacked in two halves, taking turns down the quality order, and the halves are compared scale by scale (Fourier ring correlation): detail on the planet is the same in both, noise is not. The finest scale at which they still agree is given in the stack's pixels and, with the scale of the equipment in use (or the Caption's **Scale**, less for a drizzled stack), in arcseconds |
+| **the telescope's limit** | The finest detail the telescope can pass, λ/D at 550 nm. Seeing and noise usually keep a stack well above it |
+| **signal down to the pixels (2 px)** | The detail reaches the pixel grid: the image is undersampled, and a longer focal ratio would show more |
+| **the quality curve's knee suggests 18%** | Where the quality curve bends, marked **knee** on the plot. With seeing that varies in the usual way, it is where the few sharpest frames give way to the ordinary run of them; when the curve has no such bend, it is where the worst frames (clouds, a planet at the edge) fall away. **Use the knee** puts it in **Stack %** for the next run |
+
+More frames lower the noise and sharper frames raise the detail, so compare the stacks of different sizes. Too few frames (fewer than four) cannot be measured.
+
+### Jupiter's moons
+
+A stack of Jupiter shows Io, Europa, Ganymede and Callisto where they were at the stack's time, a moon in transit on the disc, and the moons' shadows on it (dashed circles). The stack is Jupiter's when the video's name or folder names it, or when **Derotate** is set to Jupiter, and it needs the video's time stamps.
+
+When moons are in the frame, the labels are placed by finding them there, so the camera's turn need not be known. Otherwise the pole comes from the ephemeris, turned by the Derotation tab's **Image north angle (°)** and **Mirrored**, or as measured when derotating. The labels are drawn on the view only, not in saved stacks; untick **Label Jupiter's moons**, under **Show clipped areas**, to hide them.
 
 ## Sharpen & deconvolve
 
@@ -254,7 +301,7 @@ After **Derotate & stack to target time**, click a feature on the planet (a spot
 | Button | What it makes |
 |---|---|
 | **Map** | A cylindrical map of the planet from the images in the list, each at its own time and central meridian: longitude across, from 360° at the left to 0° at the right (Jupiter in System II), latitude from +90° at the top to -90° at the bottom, with a 30° grid. Where several images show a place, the one that sees it most squarely counts most, and the edges of the disc are left out. The map is shown in the tab; **Save result…** saves it |
-| **Animation…** | An animated GIF: **Animation frames** pictures of the planet at evenly spaced times from the first image to the last, each derotated and combined from all the images as **Derotate & stack to target time** does, shown at **Frames per second** and looping. With the caption on, each picture has its own time and central meridian |
+| **Animation…** | An animated GIF, or an MP4 video (H.264, made by Windows) when you choose that type or name: **Animation frames** pictures of the planet at evenly spaced times from the first image to the last, each derotated and combined from all the images as **Derotate & stack to target time** does, shown at **Frames per second** and looping. With the caption on, each picture has its own time and central meridian |
 | **Report…** | An observation report as one web page, with its pictures inside it: the observer, site, instrument, scale, target time and central meridian, the derotated result, the map, and a table of the images with their filter, time, central meridian, how far each was turned and its weight. Open it in a browser to read or print it, or to save it as a PDF |
 
 ## Solar & lunar

@@ -3210,8 +3210,36 @@ msgid "The SX AO reports firmware 000: it needs its firmware flashed again."
 msgstr "SX AO programmata interna 000 nuntiat: ea iterum inscribenda sunt."
 
 #: Sidralune.Imaging/IO/FrameSources.cs
+msgid "The dark is {0}×{1}, the video {2}×{3}: they must be the same size, from the same camera and settings"
+msgstr "Imago obscura est {0}×{1}, pellicula {2}×{3}: eiusdem magnitudinis esse debent, ex eadem camera iisdemque optionibus"
+
+#: Sidralune.Imaging/IO/FrameSources.cs
 msgid "{0} is not the same size or kind of video as {1}"
 msgstr "{0} non est pellicula eiusdem magnitudinis vel generis ac {1}"
+
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "Windows Media Foundation is not available on this computer (on the N editions of Windows, install the Media Feature Pack)"
+msgstr "Windows Media Foundation in hoc computatro non adest (in editionibus N Windows, Media Feature Pack institue)"
+
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "{0} was not found"
+msgstr "{0} non inventum est"
+
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "{0} could not be opened as a video: {1}"
+msgstr "{0} ut pellicula aperiri non potuit: {1}"
+
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "Windows has no decoder for the video in {0} (0x{1:X8}); for HEVC, install the HEVC Video Extensions from the Microsoft Store"
+msgstr "Windows decodificatorem pelliculae in {0} non habet (0x{1:X8}); pro HEVC, HEVC Video Extensions ex Microsoft Store institue"
+
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "The frame size changes during {0}"
+msgstr "Magnitudo imaginum in {0} mutatur"
+
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "No video frames found in {0}"
+msgstr "Nullae imagines pelliculae in {0} inventae"
 
 #: Sidralune/Views/ObservatoryView.Guiding.cs
 msgid "The AO is not calibrated yet: it is calibrated after the mount when guiding starts."
@@ -5830,12 +5858,30 @@ msgid "Opening sequence"
 msgstr "Series aperitur"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "The dark is {0}×{1} and the video {2}×{3}: the dark is not taken from it"
+msgstr "Imago obscura est {0}×{1} et pellicula {2}×{3}: imago obscura ab ea non deducitur"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Dark frames: a video or images taken with the telescope covered, at the planet's exposure, gain and temperature"
+msgstr "Imagines obscurae: pellicula vel imagines telescopio operto captae, eadem expositione, lucro et temperatura qua planeta"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Making the master dark"
+msgstr "Imago obscura principalis conficitur"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "{0}, {1} frame"
+msgid_plural "{0}, {1} frames"
+msgstr[0] "{0}, {1} imago"
+msgstr[1] "{0}, {1} imagines"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "{0}: {1} frames, {2}×{3}, {4}-bit"
 msgstr "{0}: {1} imagines, {2}×{3}, {4} bitorum"
 
 #: Sidralune/Views/PlanetaryView.cs
-msgid "Open a SER/AVI video or an image sequence"
-msgstr "Pelliculam SER/AVI aut seriem imaginum aperi"
+msgid "Open a SER/AVI/MP4/MOV video or an image sequence"
+msgstr "Pelliculam SER/AVI/MP4/MOV aut seriem imaginum aperi"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Frame quality"
@@ -5902,8 +5948,8 @@ msgid "Reading frame"
 msgstr "Imago legitur"
 
 #: Sidralune/Views/PlanetaryView.cs
-msgid "Open a SER/AVI (ideally centred in Pre-process) and press Stack"
-msgstr "SER/AVI aperi (optime in Praeparatione centratam) et Examina et acerva preme"
+msgid "Open a SER/AVI/MP4/MOV (ideally centred in Pre-process) and press Stack"
+msgstr "SER/AVI/MP4/MOV aperi (optime in Praeparatione centratam) et Examina et acerva preme"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Frame quality (sorted)"
@@ -5926,12 +5972,20 @@ msgid "Analyse & stack"
 msgstr "Examina et acerva"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "knee {0}%"
+msgstr "genu {0}%"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "Nothing stacked yet: open a sequence and click Analyse & stack"
 msgstr "Nihil adhuc acervatum: seriem aperi et Examina et acerva preme"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Next stack"
 msgstr "Acervus proximus"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Use the knee"
+msgstr "Genu adhibe"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Save stacks…"
@@ -5944,6 +5998,40 @@ msgstr "Acuere →"
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Stacking options"
 msgstr "Optiones acervationis"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Label Jupiter's moons"
+msgstr "Lunas Iovis nota"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Best {0}%: {1} frame"
+msgid_plural "Best {0}%: {1} frames"
+msgstr[0] "Optimae {0}%: {1} imago"
+msgstr[1] "Optimae {0}%: {1} imagines"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "too few frames to measure the detail"
+msgstr "imagines paucae ad singula metienda"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "signal down to the pixels (2 px): finer sampling would show more"
+msgstr "signum usque ad elementa imaginis (2 px): densior exceptio plura ostenderet"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "signal down to {0:0.0} px"
+msgstr "signum usque ad {0:0.0} px"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "the telescope's limit {0:0.00}″ (λ/D at 550 nm)"
+msgstr "limes telescopii {0:0.00}″ (λ/D ad 550 nm)"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "the quality curve's knee suggests {0}%"
+msgstr "genu curvae qualitatis {0}% suadet"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "{0}'s shadow"
+msgstr "umbra {0}"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Applying the profile"
@@ -6291,6 +6379,10 @@ msgid "Animated GIF"
 msgstr "GIF animata"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "MP4 video"
+msgstr "Pellicula MP4"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "Making the animation"
 msgstr "Animatio conficitur"
 
@@ -6445,8 +6537,8 @@ msgid "Solar & lunar tools"
 msgstr "Instrumenta Solis et Lunae"
 
 #: Sidralune/Views/PlanetaryView.cs
-msgid "Planetary: open video (SER/AVI)"
-msgstr "Planetae: pelliculam aperi (SER/AVI)"
+msgid "Planetary: open video (SER/AVI/MP4/MOV)"
+msgstr "Planetae: pelliculam aperi (SER/AVI/MP4/MOV)"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Planetary: lucky stacking"
@@ -8220,6 +8312,18 @@ msgstr "Modus reddendi probationis"
 #: Sidralune/Views/SettingsView.cs
 msgid "Choose…"
 msgstr "Elige…"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "None: the frames are used as recorded"
+msgstr "Nulla: imagines ut receptae adhibentur"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Taken from each video: {0}"
+msgstr "Ab omni pellicula deducitur: {0}"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Show clipped areas"
+msgstr "Regiones praecisas ostende"
 
 #: Sidralune/Views/SettingsView.cs
 msgid "Gamut warning colour"

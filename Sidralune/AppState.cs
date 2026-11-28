@@ -47,6 +47,10 @@ namespace Sidralune
         public double CaptionScale;
         /// <summary>Solar system → Planets &amp; moons: the longitude last looked up for central meridian transits.</summary>
         public double CmLongitude;
+        /// <summary>Planetary: clipped areas hatched in the tabs' images.</summary>
+        public bool ShowClipping;
+        /// <summary>Planetary → Lucky stacking: Jupiter's moons labelled on its stacks (on the view only).</summary>
+        public bool LabelMoons = true;
         public string NovaApiKey = "";
         public string AavsoObserverCode = "";
         public string MpcStationCode = "500";

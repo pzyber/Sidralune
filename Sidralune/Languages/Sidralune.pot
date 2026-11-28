@@ -3210,7 +3210,35 @@ msgid "The SX AO reports firmware 000: it needs its firmware flashed again."
 msgstr ""
 
 #: Sidralune.Imaging/IO/FrameSources.cs
+msgid "The dark is {0}×{1}, the video {2}×{3}: they must be the same size, from the same camera and settings"
+msgstr ""
+
+#: Sidralune.Imaging/IO/FrameSources.cs
 msgid "{0} is not the same size or kind of video as {1}"
+msgstr ""
+
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "Windows Media Foundation is not available on this computer (on the N editions of Windows, install the Media Feature Pack)"
+msgstr ""
+
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "{0} was not found"
+msgstr ""
+
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "{0} could not be opened as a video: {1}"
+msgstr ""
+
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "Windows has no decoder for the video in {0} (0x{1:X8}); for HEVC, install the HEVC Video Extensions from the Microsoft Store"
+msgstr ""
+
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "The frame size changes during {0}"
+msgstr ""
+
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "No video frames found in {0}"
 msgstr ""
 
 #: Sidralune/Views/ObservatoryView.Guiding.cs
@@ -5830,11 +5858,29 @@ msgid "Opening sequence"
 msgstr ""
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "The dark is {0}×{1} and the video {2}×{3}: the dark is not taken from it"
+msgstr ""
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Dark frames: a video or images taken with the telescope covered, at the planet's exposure, gain and temperature"
+msgstr ""
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Making the master dark"
+msgstr ""
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "{0}, {1} frame"
+msgid_plural "{0}, {1} frames"
+msgstr[0] ""
+msgstr[1] ""
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "{0}: {1} frames, {2}×{3}, {4}-bit"
 msgstr ""
 
 #: Sidralune/Views/PlanetaryView.cs
-msgid "Open a SER/AVI video or an image sequence"
+msgid "Open a SER/AVI/MP4/MOV video or an image sequence"
 msgstr ""
 
 #: Sidralune/Views/PlanetaryView.cs
@@ -5902,7 +5948,7 @@ msgid "Reading frame"
 msgstr ""
 
 #: Sidralune/Views/PlanetaryView.cs
-msgid "Open a SER/AVI (ideally centred in Pre-process) and press Stack"
+msgid "Open a SER/AVI/MP4/MOV (ideally centred in Pre-process) and press Stack"
 msgstr ""
 
 #: Sidralune/Views/PlanetaryView.cs
@@ -5926,11 +5972,19 @@ msgid "Analyse & stack"
 msgstr ""
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "knee {0}%"
+msgstr ""
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "Nothing stacked yet: open a sequence and click Analyse & stack"
 msgstr ""
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Next stack"
+msgstr ""
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Use the knee"
 msgstr ""
 
 #: Sidralune/Views/PlanetaryView.cs
@@ -5943,6 +5997,40 @@ msgstr ""
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Stacking options"
+msgstr ""
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Label Jupiter's moons"
+msgstr ""
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Best {0}%: {1} frame"
+msgid_plural "Best {0}%: {1} frames"
+msgstr[0] ""
+msgstr[1] ""
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "too few frames to measure the detail"
+msgstr ""
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "signal down to the pixels (2 px): finer sampling would show more"
+msgstr ""
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "signal down to {0:0.0} px"
+msgstr ""
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "the telescope's limit {0:0.00}″ (λ/D at 550 nm)"
+msgstr ""
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "the quality curve's knee suggests {0}%"
+msgstr ""
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "{0}'s shadow"
 msgstr ""
 
 #: Sidralune/Views/PlanetaryView.cs
@@ -6291,6 +6379,10 @@ msgid "Animated GIF"
 msgstr ""
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "MP4 video"
+msgstr ""
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "Making the animation"
 msgstr ""
 
@@ -6445,7 +6537,7 @@ msgid "Solar & lunar tools"
 msgstr ""
 
 #: Sidralune/Views/PlanetaryView.cs
-msgid "Planetary: open video (SER/AVI)"
+msgid "Planetary: open video (SER/AVI/MP4/MOV)"
 msgstr ""
 
 #: Sidralune/Views/PlanetaryView.cs
@@ -8219,6 +8311,18 @@ msgstr ""
 
 #: Sidralune/Views/SettingsView.cs
 msgid "Choose…"
+msgstr ""
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "None: the frames are used as recorded"
+msgstr ""
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Taken from each video: {0}"
+msgstr ""
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Show clipped areas"
 msgstr ""
 
 #: Sidralune/Views/SettingsView.cs

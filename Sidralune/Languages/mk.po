@@ -3210,8 +3210,36 @@ msgid "The SX AO reports firmware 000: it needs its firmware flashed again."
 msgstr "SX AO пријавува фирмвер 000: фирмверот треба повторно да се запише."
 
 #: Sidralune.Imaging/IO/FrameSources.cs
+msgid "The dark is {0}×{1}, the video {2}×{3}: they must be the same size, from the same camera and settings"
+msgstr "Темниот кадар е {0}×{1}, видеото {2}×{3}: мора да се со иста големина, од иста камера и поставки"
+
+#: Sidralune.Imaging/IO/FrameSources.cs
 msgid "{0} is not the same size or kind of video as {1}"
 msgstr "{0} не е видео со иста големина или вид како {1}"
+
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "Windows Media Foundation is not available on this computer (on the N editions of Windows, install the Media Feature Pack)"
+msgstr "Windows Media Foundation не е достапен на овој компјутер (на N изданијата на Windows инсталирајте Media Feature Pack)"
+
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "{0} was not found"
+msgstr "{0} не е пронајден"
+
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "{0} could not be opened as a video: {1}"
+msgstr "{0} не може да се отвори како видео: {1}"
+
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "Windows has no decoder for the video in {0} (0x{1:X8}); for HEVC, install the HEVC Video Extensions from the Microsoft Store"
+msgstr "Windows нема декодер за видеото во {0} (0x{1:X8}); за HEVC инсталирајте HEVC Video Extensions од Microsoft Store"
+
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "The frame size changes during {0}"
+msgstr "Големината на кадрите се менува во {0}"
+
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "No video frames found in {0}"
+msgstr "Не се пронајдени видеокадри во {0}"
 
 #: Sidralune/Views/ObservatoryView.Guiding.cs
 msgid "The AO is not calibrated yet: it is calibrated after the mount when guiding starts."
@@ -5830,12 +5858,30 @@ msgid "Opening sequence"
 msgstr "Се отвора секвенца"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "The dark is {0}×{1} and the video {2}×{3}: the dark is not taken from it"
+msgstr "Темниот кадар е {0}×{1}, а видеото {2}×{3}: темниот кадар не се одзема од него"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Dark frames: a video or images taken with the telescope covered, at the planet's exposure, gain and temperature"
+msgstr "Темни кадри: видео или слики снимени со покриен телескоп, со експозицијата, засилувањето и температурата на планетата"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Making the master dark"
+msgstr "Се прави главниот темен кадар"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "{0}, {1} frame"
+msgid_plural "{0}, {1} frames"
+msgstr[0] "{0}, {1} кадар"
+msgstr[1] "{0}, {1} кадри"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "{0}: {1} frames, {2}×{3}, {4}-bit"
 msgstr "{0}: {1} кадри, {2}×{3}, {4}-битни"
 
 #: Sidralune/Views/PlanetaryView.cs
-msgid "Open a SER/AVI video or an image sequence"
-msgstr "Отворете видео SER/AVI или секвенца слики"
+msgid "Open a SER/AVI/MP4/MOV video or an image sequence"
+msgstr "Отворете видео SER/AVI/MP4/MOV или секвенца слики"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Frame quality"
@@ -5902,8 +5948,8 @@ msgid "Reading frame"
 msgstr "Се чита кадар"
 
 #: Sidralune/Views/PlanetaryView.cs
-msgid "Open a SER/AVI (ideally centred in Pre-process) and press Stack"
-msgstr "Отворете SER/AVI (идеално центриран во Предобработка) и кликнете Анализирај и собери"
+msgid "Open a SER/AVI/MP4/MOV (ideally centred in Pre-process) and press Stack"
+msgstr "Отворете SER/AVI/MP4/MOV (идеално центриран во Предобработка) и кликнете Анализирај и собери"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Frame quality (sorted)"
@@ -5926,12 +5972,20 @@ msgid "Analyse & stack"
 msgstr "Анализирај и собери"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "knee {0}%"
+msgstr "колено {0}%"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "Nothing stacked yet: open a sequence and click Analyse & stack"
 msgstr "Сè уште ништо не е собрано: отворете секвенца и кликнете Анализирај и собери"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Next stack"
 msgstr "Следен збир"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Use the knee"
+msgstr "Користи го коленото"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Save stacks…"
@@ -5944,6 +5998,40 @@ msgstr "Изострување →"
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Stacking options"
 msgstr "Опции за собирање"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Label Jupiter's moons"
+msgstr "Означи ги месечините на Јупитер"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Best {0}%: {1} frame"
+msgid_plural "Best {0}%: {1} frames"
+msgstr[0] "Најдобрите {0}%: {1} кадар"
+msgstr[1] "Најдобрите {0}%: {1} кадри"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "too few frames to measure the detail"
+msgstr "премалку кадри за мерење на деталите"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "signal down to the pixels (2 px): finer sampling would show more"
+msgstr "сигнал сè до пикселите (2 px): погусто земање примероци би покажало повеќе"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "signal down to {0:0.0} px"
+msgstr "сигнал до {0:0.0} px"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "the telescope's limit {0:0.00}″ (λ/D at 550 nm)"
+msgstr "границата на телескопот {0:0.00}″ (λ/D при 550 nm)"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "the quality curve's knee suggests {0}%"
+msgstr "коленото на кривата на квалитет предлага {0}%"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "{0}'s shadow"
+msgstr "сенката на {0}"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Applying the profile"
@@ -6291,6 +6379,10 @@ msgid "Animated GIF"
 msgstr "Анимиран GIF"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "MP4 video"
+msgstr "MP4 видео"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "Making the animation"
 msgstr "Се прави анимацијата"
 
@@ -6445,8 +6537,8 @@ msgid "Solar & lunar tools"
 msgstr "Алатки за Сонцето и Месечината"
 
 #: Sidralune/Views/PlanetaryView.cs
-msgid "Planetary: open video (SER/AVI)"
-msgstr "Планети: отвори видео (SER/AVI)"
+msgid "Planetary: open video (SER/AVI/MP4/MOV)"
+msgstr "Планети: отвори видео (SER/AVI/MP4/MOV)"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Planetary: lucky stacking"
@@ -8220,6 +8312,18 @@ msgstr "Начин на рендерирање на пробата"
 #: Sidralune/Views/SettingsView.cs
 msgid "Choose…"
 msgstr "Избери…"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "None: the frames are used as recorded"
+msgstr "Нема: кадрите се користат како што се снимени"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Taken from each video: {0}"
+msgstr "Се одзема од секое видео: {0}"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Show clipped areas"
+msgstr "Прикажи отсечени области"
 
 #: Sidralune/Views/SettingsView.cs
 msgid "Gamut warning colour"

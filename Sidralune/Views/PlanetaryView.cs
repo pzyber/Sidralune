@@ -42,27 +42,128 @@ namespace Sidralune.Views
         private static Card Side(string title, int width) => new Card(title) { Dock = DockStyle.Right, Width = width, AutoScroll = true };
 
         /// <summary>The files of a video or image sequence chosen by the user, or null; asked only when the tab's own job is idle.</summary>
-        private static List<string> PickSource(JobSlot job)
+        private static List<string> PickSource(JobSlot job, string title = null)
         {
             if (job.Refuse()) return null;
-            using (var d = new OpenFileDialog { Filter = T("Video & images") + "|*.ser;*.avi;*.fit;*.fits;*.tif;*.tiff;*.png;*.bmp;*.jpg|" + T("All") + "|*.*", Multiselect = true })
+            using (var d = new OpenFileDialog { Filter = T("Video & images") + "|*.ser;*.avi;*.mp4;*.mov;*.m4v;*.fit;*.fits;*.tif;*.tiff;*.png;*.bmp;*.jpg|" + T("All") + "|*.*", Multiselect = true })
+            {
+                if (title != null) d.Title = title;
                 return d.ShowDialog() == DialogResult.OK ? d.FileNames.OrderBy(f => f).ToList() : null;
+            }
         }
 
         /// <summary>
-        /// Opens a source in the background as the tab's job (an image sequence loads its first image, and the first frame is
-        /// prepared for display), then makes it the tab's source and shows that frame.
+        /// Opens a source in the background as the tab's job (an MP4 or MOV is decoded, an image sequence loads its first
+        /// image, and the first frame is prepared for display), then makes it the tab's source and shows that frame. A
+        /// video as recorded has the dark frames taken from it.
         /// </summary>
-        private void OpenSourceInBackground(JobSlot job, Func<IFrameSource> open, Func<IFrameSource, AstroImage> firstFrame, Action<IFrameSource, AstroImage> opened)
+        private void OpenSourceInBackground(JobSlot job, Func<IFrameSource> open, Func<IFrameSource, AstroImage> firstFrame, Action<IFrameSource, AstroImage> opened, bool recorded = true)
         {
             IFrameSource src = null;
             AstroImage first = null;
             job.Run(T("Opening sequence"), t =>
             {
-                src = open();
+                IFrameSource raw;
+                using (FrameSourceFactory.Reporting(new Progress<double>(f => Tasks.Report(t, f)), t.Cts.Token)) raw = open();
+                src = recorded ? Calibrated(raw) : raw;
                 try { first = firstFrame(src); }
                 catch { src.Dispose(); throw; }
-            }, () => opened(src, first));
+            }, () => { if (recorded) WarnDark(src); opened(src, first); });
+        }
+
+        // ------------------------------------------------------------------ dark frames and clipping
+
+        // the master dark taken from the videos opened in Pre-process and Lucky stacking as recorded (not from Pre-process's
+        // results sent on to stacking, which have it taken already), what it was made from, and each tab's display of it
+        private AstroImage _dark;
+        private string _darkName;
+        private readonly List<Action> _darkChanged = new List<Action>();
+        private bool _luckyRecorded = true; // Lucky stacking's video is as recorded
+        private readonly List<CheckBox> _clipBoxes = new List<CheckBox>();
+        private readonly List<ImageViewer> _clipViewers = new List<ImageViewer>();
+
+        private static IFrameSource Unwrap(IFrameSource s) { var d = s as DarkSubtractedSource; return d != null ? d.Inner : s; }
+
+        /// <summary>A video as recorded, less the dark when there is one of its size.</summary>
+        private IFrameSource Calibrated(IFrameSource raw) => DarkSubtractedSource.Fits(raw, _dark) ? new DarkSubtractedSource(raw, _dark) : raw;
+
+        private void WarnDark(IFrameSource src)
+        {
+            if (_dark != null && !(src is DarkSubtractedSource))
+                MainForm.Instance.Toast(T("The dark is {0}×{1} and the video {2}×{3}: the dark is not taken from it", _dark.Width, _dark.Height, src.Width, src.Height), Icons.Warning);
+        }
+
+        /// <summary>Asks for dark frames and makes their master dark as the tab's job.</summary>
+        private void ChooseDark(JobSlot job)
+        {
+            var files = PickSource(job, T("Dark frames: a video or images taken with the telescope covered, at the planet's exposure, gain and temperature"));
+            if (files == null) return;
+            AstroImage master = null;
+            int used = 0;
+            job.Run(T("Making the master dark"), t =>
+            {
+                using (FrameSourceFactory.Reporting(new Progress<double>(f => Tasks.Report(t, f * 0.5)), t.Cts.Token))
+                using (var src = FrameSourceFactory.Open(files))
+                {
+                    used = Math.Min(src.FrameCount, 500);
+                    master = DarkSubtractedSource.Master(src, 500, new Progress<double>(f => Tasks.Report(t, 0.5 + f * 0.5)), t.Cts.Token);
+                }
+            }, () =>
+            {
+                SetDark(master, Tn("{0}, {1} frame", "{0}, {1} frames", used, files.Count == 1 ? Path.GetFileName(files[0]) : Path.GetFileName(files[0]) + "…", used));
+                foreach (var s in new[] { _ppSource, _luckyRecorded ? _luckySource : null }) if (s != null) WarnDark(s);
+            });
+        }
+
+        /// <summary>The dark taken from the tabs' videos as recorded from now on, or none.</summary>
+        private void SetDark(AstroImage master, string name)
+        {
+            _dark = master; _darkName = name;
+            if (_ppSource != null) _ppSource = Calibrated(Unwrap(_ppSource));
+            if (_luckySource != null && _luckyRecorded) _luckySource = Calibrated(Unwrap(_luckySource));
+            foreach (var a in _darkChanged) a();
+            Availability.Sync();
+        }
+
+        /// <summary>
+        /// The rows at the top of a tab's options: the dark frames, and the clipped areas shown in its image. A change
+        /// of dark shows the tab's frame again.
+        /// </summary>
+        private FormGrid DarkAndDisplay(JobSlot job, ImageViewer viewer, Action reshow)
+        {
+            var g = new FormGrid(110);
+            var row = new FlowLayoutPanel { Height = 38, WrapContents = false };
+            var choose = new FlatButton(T("Choose…"), Icons.Open, (s, e) => ChooseDark(job)) { Kind = ButtonKind.Normal };
+            choose.AutoSizeToText();
+            var remove = new FlatButton(T("Remove"), Icons.Close, (s, e) => SetDark(null, null)) { Kind = ButtonKind.Subtle };
+            remove.AutoSizeToText();
+            row.Controls.Add(choose); row.Controls.Add(remove);
+            g.Row(T("Dark frames"), row);
+            var label = new Label { Tag = "dim", AutoSize = true, MaximumSize = new Size(340, 0) };
+            g.Full(label);
+            Action show = () => label.Text = _dark == null ? T("None: the frames are used as recorded") : T("Taken from each video: {0}", _darkName);
+            show();
+            _darkChanged.Add(() => { show(); reshow?.Invoke(); });
+            job.Guard(choose, remove);
+            Availability.When(remove, () => _dark != null);
+            ClippingBox(g.Row(T("Display"), new CheckBox { Text = T("Show clipped areas") }), viewer);
+            return g;
+        }
+
+        /// <summary>A checkbox showing clipped areas in a viewer; all the tabs' boxes and viewers follow one setting.</summary>
+        private void ClippingBox(CheckBox box, ImageViewer viewer)
+        {
+            box.Checked = AppState.Settings.ShowClipping;
+            viewer.ShowClipping = box.Checked;
+            _clipBoxes.Add(box); _clipViewers.Add(viewer);
+            box.CheckedChanged += (s, e) =>
+            {
+                if (AppState.Settings.ShowClipping == box.Checked) return;
+                AppState.Settings.ShowClipping = box.Checked;
+                AppState.Save();
+                foreach (var b in _clipBoxes) b.Checked = box.Checked;
+                foreach (var v in _clipViewers) v.ShowClipping = box.Checked;
+            };
         }
 
         /// <summary>Closes a tab's old source and announces the new one.</summary>
@@ -74,7 +175,7 @@ namespace Sidralune.Views
         }
 
         private Action<Func<IFrameSource>> _openPreprocess;
-        private Action<Func<IFrameSource>, Action> _openLucky;
+        private Action<Func<IFrameSource>, Action> _openLucky, _openLuckyProcessed;
 
         /// <summary>Open a recorded video in the Pre-process tab (Observatory → Imaging → Open in Planetary).</summary>
         public void OpenVideo(string path)
@@ -90,7 +191,7 @@ namespace Sidralune.Views
         {
             var panel = new Panel { Dock = DockStyle.Fill };
             // frames as recorded, like every planetary tab: an automatic stretch would blow the black sky up into noise
-            var viewer = new ImageViewer { Dock = DockStyle.Fill, Stretch = DisplayStretch.None, EmptyText = T("Open a SER/AVI video or an image sequence") };
+            var viewer = new ImageViewer { Dock = DockStyle.Fill, Stretch = DisplayStretch.None, EmptyText = T("Open a SER/AVI/MP4/MOV video or an image sequence") };
             var scrub = new Slider { Dock = DockStyle.Bottom, Height = 30, TickStyle = TickStyle.None };
             var plot = new PlotControl { Dock = DockStyle.Bottom, Height = 150, Title = T("Frame quality"), XLabel = T("frame"), ShowLegend = true };
             var opt = new PippOptions { OutputFolder = Path.Combine(AppState.Settings.ImageFolder, "Planetary") };
@@ -150,19 +251,21 @@ namespace Sidralune.Views
                 bool video = output[0].EndsWith(".ser", StringComparison.OrdinalIgnoreCase) || output[0].EndsWith(".avi", StringComparison.OrdinalIgnoreCase);
                 var files = output;
                 _tabs.Select(1);
-                _openLucky(() => video ? FrameSourceFactory.Open(files[0]) : FrameSourceFactory.Open(files), () =>
+                // pre-processed: the dark is taken already
+                _openLuckyProcessed(() => video ? FrameSourceFactory.Open(files[0]) : FrameSourceFactory.Open(files), () =>
                 {
                     if (video && files.Count > 1) MainForm.Instance.Toast(T("Opened the first of {0} video files", files.Count), Icons.Info);
                 });
             }, ButtonKind.Subtle));
             // a frame is read in the background, and only the newest one asked for is shown
-            scrub.ValueChanged += (s, e) =>
+            Action showFrame = () =>
             {
-                if (settingScrub || _ppSource == null) return;
+                if (_ppSource == null) return;
                 var src = _ppSource; int i = scrub.Value;
                 AstroImage frame = null;
                 _scrubJob.Replace(T("Reading frame"), t => { try { frame = Preprocessor.PrepareFrame(src, i, opt); } catch { } }, () => { if (frame != null && src == _ppSource) viewer.SetImage(frame, false); });
             };
+            scrub.ValueChanged += (s, e) => { if (!settingScrub) showFrame(); };
             viewer.PaintOverlay += (g, map) =>
             {
                 if (viewer.Image == null) return;
@@ -172,6 +275,7 @@ namespace Sidralune.Views
                 using (var pen = new Pen(Theme.Current.Success, 1.5f)) { g.DrawRectangle(pen, a.X, a.Y, b2.X - a.X, b2.Y - a.Y); g.DrawLine(pen, c.X - 8, c.Y, c.X + 8, c.Y); g.DrawLine(pen, c.X, c.Y - 8, c.X, c.Y + 8); }
             };
             side.Controls.Add(props);
+            side.Controls.Add(DarkAndDisplay(_ppJob, viewer, showFrame));
             // Stop, after Process, ends pre-processing; the rest of the toolbar waits for the job
             var ppStop = _ppJob.StopButton(n => n == T("Pre-processing"));
             _ppJob.Guard(bar.Controls.Cast<Control>().Concat(new Control[] { scrub }).ToArray());
@@ -189,23 +293,38 @@ namespace Sidralune.Views
         private Control BuildLucky()
         {
             var panel = new Panel { Dock = DockStyle.Fill };
-            var viewer = new ImageViewer { Dock = DockStyle.Fill, Stretch = DisplayStretch.None, EmptyText = T("Open a SER/AVI (ideally centred in Pre-process) and press Stack") };
+            var viewer = new ImageViewer { Dock = DockStyle.Fill, Stretch = DisplayStretch.None, EmptyText = T("Open a SER/AVI/MP4/MOV (ideally centred in Pre-process) and press Stack") };
             var stacker = new LuckyStacker();
             var props = new PropertyGrid { Dock = DockStyle.Fill, HelpVisible = false, SelectedObject = new GridAdapter(stacker.Options, T("Lucky stacking")), PropertySort = PropertySort.NoSort };
             var plot = new PlotControl { Dock = DockStyle.Bottom, Height = 160, Title = T("Frame quality (sorted)"), XLabel = T("frames (%)"), YLabel = T("quality") };
             var percents = new TextBox { Text = "10, 25, 50", Width = 120 };
             var bar = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 44 };
+            // under the image: the shown stack's frames, its resolution and the stack size the quality curve suggests
+            var readout = new Label { Dock = DockStyle.Bottom, Height = 26, Tag = "dim", TextAlign = ContentAlignment.MiddleLeft, Padding = new Padding(6, 0, 0, 0), UseMnemonic = false };
             LuckyResult result = null;
             LuckyOptions resultOptions = null; // the options the shown result was made with
             string resultPath = null; // and the video it was made from, which names the object
+            PlanetRotation jupiter = null; // for a stack of Jupiter, its orientation (measured when derotated), for its moons
+            List<MoonLabel> moons = null; // Jupiter's moons on the stack shown
             int shown = 0;
             Func<string, string, Action, ButtonKind, FlatButton> btn = (t, i, a, k) => { var b = new FlatButton(t, i, (s, e) => a()) { Kind = k }; b.AutoSizeToText(); bar.Controls.Add(b); return b; };
-            _openLucky = (open, done) => OpenSourceInBackground(_luckyJob, open, src => src.ReadFrame(0), (src, first) =>
+            Action<Func<IFrameSource>, Action, bool> openAs = (open, done, recorded) => OpenSourceInBackground(_luckyJob, open, src => src.ReadFrame(0), (src, first) =>
             {
                 _luckySource = Replace(_luckySource, src);
+                _luckyRecorded = recorded;
                 viewer.SetImage(first);
                 done?.Invoke();
-            });
+            }, recorded);
+            _openLucky = (open, done) => openAs(open, done, true);
+            _openLuckyProcessed = (open, done) => openAs(open, done, false);
+            // the stack shown, with its line and Jupiter's moons
+            Action show = () =>
+            {
+                _stacked = result.Stacks[shown];
+                viewer.SetImage(_stacked); // fitted only when the size changes (another drizzle)
+                readout.Text = StackReadout(result, resultOptions, shown);
+                moons = jupiter != null && _stacked.DateObs.HasValue ? MoonLabels(_stacked, _stacked.DateObs.Value, jupiter.PoleAngleDeg, jupiter.Mirrored) : null;
+            };
             btn(T("Open source…"), Icons.Open, () => { var files = PickSource(_luckyJob); if (files != null) _openLucky(() => FrameSourceFactory.Open(files), null); }, ButtonKind.Normal);
             bar.Controls.Add(new Label { Text = T("Stack %:"), AutoSize = true, Margin = new Padding(6, 8, 4, 0), Tag = "dim" });
             bar.Controls.Add(percents);
@@ -222,27 +341,40 @@ namespace Sidralune.Views
                 var src = _luckySource;
                 // the run works on a copy of the options, which stay editable for the next run
                 var run = new LuckyStacker { Options = stacker.Options.Clone() };
+                Body? body = rotate.SelectedIndex > 0 ? rotateBodies[rotate.SelectedIndex - 1] : PlanetaryObject.FromPath(src.Path);
                 if (rotate.SelectedIndex > 0) run.Derotation = FrameRotation(rotateBodies[rotate.SelectedIndex - 1], src);
+                // Jupiter's orientation for its moons: as derotated, else from the ephemeris and the image north angle
+                var turn = body == Body.Jupiter ? run.Derotation ?? FrameRotation(Body.Jupiter, src) : null;
                 LuckyResult res = null;
                 _luckyJob.Run(T("Lucky stacking"), t => res = run.Run(src, new Progress<string>(s => t.Status = s), new Progress<double>(f => Tasks.Report(t, f)), t.Cts.Token), () =>
                 {
                     result = res;
                     resultOptions = run.Options;
                     resultPath = src.Path;
+                    jupiter = turn;
+                    if (turn != null && run.DerotatedDisc != null) { turn.PoleAngleDeg = run.DerotatedDisc.PoleAngleDeg; turn.Mirrored = run.DerotatedDisc.Mirrored; }
                     shown = 0;
-                    _stacked = result.Stacks[0];
-                    viewer.SetImage(_stacked);
+                    show();
                     plot.Clear();
                     var q = result.Frames.Select(f => f.Quality).OrderByDescending(x => x).ToList();
                     var s = plot.AddSeries(T("quality"));
                     for (int i = 0; i < q.Count; i++) s.Add(100.0 * i / q.Count, q[i] / q[0]);
                     foreach (var pct in resultOptions.StackPercents) plot.Markers.Add(new PlotMarker { X = pct, Label = pct + "%" });
+                    if (!double.IsNaN(result.SuggestedPercent)) plot.Markers.Add(new PlotMarker { X = result.SuggestedPercent, Label = T("knee {0}%", result.SuggestedPercent), ThemeColor = p => p.Success });
                     plot.Invalidate();
+                    Availability.Sync();
                     MainForm.Instance.Toast(result.Report, Icons.Check, Theme.Current.Success);
                 });
             }, ButtonKind.Primary);
             Func<bool> stacked = () => { if (result != null && result.Stacks.Count > 0) return true; MainForm.Instance.Toast(T("Nothing stacked yet: open a sequence and click Analyse & stack"), Icons.Info); return false; };
-            btn(T("Next stack"), Icons.Right, () => { if (stacked()) { shown = (shown + 1) % result.Stacks.Count; _stacked = result.Stacks[shown]; viewer.SetImage(_stacked, false); MainForm.Instance.SetStatus("Showing best " + resultOptions.StackPercents[shown] + "%"); } }, ButtonKind.Subtle);
+            btn(T("Next stack"), Icons.Right, () => { if (stacked()) { shown = (shown + 1) % result.Stacks.Count; show(); } }, ButtonKind.Subtle);
+            // the knee of the last run's quality curve as the stack size for the next
+            var useKnee = btn(T("Use the knee"), Icons.Check, () =>
+            {
+                if (result == null || double.IsNaN(result.SuggestedPercent)) return;
+                percents.Text = result.SuggestedPercent.ToString(CultureInfo.InvariantCulture);
+            }, ButtonKind.Subtle);
+            Availability.When(useKnee, () => result != null && !double.IsNaN(result.SuggestedPercent));
             btn(T("Save stacks…"), Icons.Save, () =>
             {
                 if (!stacked()) return;
@@ -261,24 +393,172 @@ namespace Sidralune.Views
             viewer.PaintOverlay += (g, map) =>
             {
                 if (result == null || viewer.Image != result.Reference && viewer.Image != _stacked) return;
+                // the alignment points are on the frames' grid, which drizzling enlarges
+                double k = viewer.Image.Width / (double)result.Reference.Width;
                 using (var pen = new Pen(Theme.WithAlpha(Theme.Current.Accent, 120)))
                     foreach (var ap in result.AlignmentPoints.Where(a => a[2] == resultOptions.ApSize))
                     {
-                        var p1 = map(ap[0] - ap[2] / 2.0, ap[1] - ap[2] / 2.0); var p2 = map(ap[0] + ap[2] / 2.0, ap[1] + ap[2] / 2.0);
+                        var p1 = map((ap[0] - ap[2] / 2.0) * k, (ap[1] - ap[2] / 2.0) * k); var p2 = map((ap[0] + ap[2] / 2.0) * k, (ap[1] + ap[2] / 2.0) * k);
                         g.DrawRectangle(pen, p1.X, p1.Y, p2.X - p1.X, p2.Y - p1.Y);
                     }
+                if (viewer.Image == _stacked && moons != null && AppState.Settings.LabelMoons) DrawMoonLabels(g, map, moons, viewer.Font);
             };
             var side = Side(T("Stacking options"), 360);
             side.Controls.Add(props);
+            var luckyDisplay = DarkAndDisplay(_luckyJob, viewer, () => { if (_luckySource != null && _luckyRecorded && (result == null || viewer.Image != _stacked)) { try { viewer.SetImage(_luckySource.ReadFrame(0), false); } catch (IOException) { } } });
+            // Jupiter's moons on its stacks, under the clipped areas; the labels are drawn on the view only
+            var labelMoons = luckyDisplay.Row("", new CheckBox { Text = T("Label Jupiter's moons"), Checked = AppState.Settings.LabelMoons });
+            labelMoons.CheckedChanged += (s, e) =>
+            {
+                if (AppState.Settings.LabelMoons == labelMoons.Checked) return;
+                AppState.Settings.LabelMoons = labelMoons.Checked;
+                AppState.Save();
+                viewer.Invalidate();
+            };
+            side.Controls.Add(luckyDisplay);
             // Stop, after Analyse & stack, ends lucky stacking; the rest of the toolbar waits for the job
             var luckyStop = _luckyJob.StopButton(n => n == T("Lucky stacking"));
             _luckyJob.Guard(bar.Controls.Cast<Control>().ToArray());
             Ui.InsertAfter(bar, luckyStop, T("Analyse & stack"));
             panel.Controls.Add(viewer);
+            panel.Controls.Add(readout);
             panel.Controls.Add(plot);
             panel.Controls.Add(side);
             panel.Controls.Add(bar);
             return panel;
+        }
+
+        /// <summary>
+        /// The line under a stack: its frames, the finest detail with signal (by comparing two half stacks), in arcseconds
+        /// with the scale of the equipment (less for a drizzled stack) against the telescope's limit, and the stack size
+        /// the quality curve's knee suggests.
+        /// </summary>
+        internal static string StackReadout(LuckyResult r, LuckyOptions o, int i)
+        {
+            var parts = new List<string>();
+            int used = i < r.FramesUsed.Count ? r.FramesUsed[i] : 0;
+            parts.Add(Tn("Best {0}%: {1} frame", "Best {0}%: {1} frames", used, o.StackPercents[i], used));
+            double px = i < r.ResolutionPx.Count ? r.ResolutionPx[i] : double.NaN;
+            var st = AppState.Settings;
+            var rig = AppState.ImagingRig;
+            double scale = (st.CaptionScale > 0 ? st.CaptionScale : rig.PixelScaleArcsec) / Math.Max(1, o.DrizzleScale);
+            if (double.IsNaN(px)) parts.Add(T("too few frames to measure the detail"));
+            else
+            {
+                string s = px <= 2 ? T("signal down to the pixels (2 px): finer sampling would show more") : T("signal down to {0:0.0} px", px);
+                if (scale > 0) s += string.Format(CultureInfo.InvariantCulture, " ({0:0.00}″)", px * scale);
+                parts.Add(s);
+                double lim = StackResolution.TelescopeLimitArcsec(rig.ApertureMm);
+                if (scale > 0 && !double.IsNaN(lim)) parts.Add(T("the telescope's limit {0:0.00}″ (λ/D at 550 nm)", lim));
+            }
+            if (!double.IsNaN(r.SuggestedPercent)) parts.Add(T("the quality curve's knee suggests {0}%", r.SuggestedPercent));
+            return string.Join("  ·  ", parts);
+        }
+
+        // ------------------------------------------------------------------ Jupiter's moons on a stack
+
+        internal class MoonLabel { public string Text; public double X, Y, Radius; public bool Shadow, OnDisc; }
+
+        /// <summary>
+        /// Jupiter's Galilean moons on an image of it taken at a time: the disc found in the image, turned by the pole
+        /// angle and mirroring given or, when moons are in the frame, as they are found there (the camera's turn need
+        /// not be known then). Moons hidden behind the planet are left out; shadows on the disc are given too. Null
+        /// when the disc is not found.
+        /// </summary>
+        internal static List<MoonLabel> MoonLabels(AstroImage img, DateTime utc, double poleAngleDeg, bool mirrored) { bool m; return MoonLabels(img, utc, poleAngleDeg, mirrored, out m); }
+
+        internal static List<MoonLabel> MoonLabels(AstroImage img, DateTime utc, double poleAngleDeg, bool mirrored, out bool fromMoons)
+        {
+            fromMoons = false;
+            int w = img.Width, h = img.Height;
+            var lum = img.Luminance();
+            var ob = ObjectDetection.Detect(lum, w, h);
+            if (!ob.Found) return null;
+            var circ = ObjectDetection.FitLimb(lum, w, h, ob) ?? new[] { ob.Cx, ob.Cy, ob.Radius };
+            var moons = Science.SolarSystem.GalileanMoons.Positions(new SkyContext(AppState.Site, AstroTime.FromDateTime(utc)).JdTDB);
+            // the limb's circle runs between the equator and the poles; the moons' distances are in equatorial radii
+            double q = PlanetPhysics.PolarRadiusKm(Body.Jupiter) / PlanetPhysics.EquatorialRadiusKm(Body.Jupiter);
+            var g = new DiscGeometry { Cx = circ[0], Cy = circ[1], Radius = circ[2] * 2 / (1 + q), PoleAngleDeg = poleAngleDeg, Mirrored = mirrored };
+            // the sky's level and noise outside the disc, and the image a little smoothed, to find the moons' light in
+            var sky = new List<float>();
+            for (int i = 0; i < lum.Length; i += 13) { double dx = i % w - g.Cx, dy = i / w - g.Cy; if (dx * dx + dy * dy > 2.25 * g.Radius * g.Radius) sky.Add(lum[i]); }
+            if (sky.Count > 50)
+            {
+                sky.Sort();
+                float level = sky[sky.Count / 2];
+                // (at least a little of the planet's brightness, for a sky without noise)
+                double noise = Math.Max(0.002 * lum.Max(), 1.4826 * sky.Select(v => Math.Abs(v - level)).OrderBy(v => v).ElementAt(sky.Count / 2));
+                var smooth = Filters.GaussianBlur(lum, w, h, 1.5);
+                var visible = moons.Where(m => !m.Occulted && m.X * m.X + m.Y * m.Y > 1.44).ToList();
+                // how many moons a turn, mirroring and scale put on light in the frame, and how much light
+                Func<double, bool, double, double[]> score = (pa, mir, k) =>
+                {
+                    var t = new DiscGeometry { Cx = g.Cx, Cy = g.Cy, Radius = g.Radius * k, PoleAngleDeg = pa, Mirrored = mir };
+                    double hits = 0, light = 0;
+                    foreach (var m in visible)
+                    {
+                        double x, y; SphereDerotation.ImagePoint(t, m.X, m.Y, out x, out y);
+                        if (x < 3 || y < 3 || x > w - 4 || y > h - 4) continue;
+                        double v = (Geometry.SampleAt(smooth, w, h, x, y, Interpolation.Bilinear) - level) / noise;
+                        if (v > 6) hits++;
+                        light += Math.Max(0, v);
+                    }
+                    return new[] { hits, light };
+                };
+                double bestPa = 0, bestK = 1; bool bestMir = mirrored; double[] best = { -1, -1 };
+                Func<double[], double[], bool> better = (a, b) => a[0] > b[0] || a[0] == b[0] && a[1] > b[1];
+                foreach (bool mir in new[] { mirrored, !mirrored })
+                    for (double pa = 0; pa < 360; pa += 0.5)
+                    {
+                        var s = score(pa, mir, 1);
+                        if (better(s, best)) { best = s; bestPa = pa; bestMir = mir; }
+                    }
+                if (best[0] >= 1)
+                {
+                    // finer, with the scale free a little: the disc's fitted radius is not exactly the equator's
+                    double pa0 = bestPa;
+                    for (double pa = pa0 - 0.6; pa <= pa0 + 0.6; pa += 0.05)
+                        for (double k = 0.96; k <= 1.04; k += 0.005)
+                        {
+                            var s = score(pa, bestMir, k);
+                            if (better(s, best)) { best = s; bestPa = pa; bestK = k; }
+                        }
+                    g.PoleAngleDeg = (bestPa % 360 + 360) % 360; g.Mirrored = bestMir; g.Radius *= bestK;
+                    fromMoons = true;
+                }
+            }
+            var list = new List<MoonLabel>();
+            foreach (var m in moons)
+            {
+                double x, y;
+                if (!m.Occulted)
+                {
+                    SphereDerotation.ImagePoint(g, m.X, m.Y, out x, out y);
+                    if (x >= 0 && y >= 0 && x < w && y < h) list.Add(new MoonLabel { Text = m.Name, X = x, Y = y, Radius = Math.Max(3, m.Radius * g.Radius), OnDisc = m.Transit });
+                }
+                if (m.ShadowOnDisc)
+                {
+                    SphereDerotation.ImagePoint(g, m.ShadowX, m.ShadowY, out x, out y);
+                    list.Add(new MoonLabel { Text = T("{0}'s shadow", m.Name), X = x, Y = y, Radius = Math.Max(3, m.Radius * g.Radius * 1.3), Shadow = true, OnDisc = true });
+                }
+            }
+            return list;
+        }
+
+        private static void DrawMoonLabels(Graphics g, Func<double, double, PointF> map, List<MoonLabel> moons, Font font)
+        {
+            var c = Theme.Current.Accent;
+            using (var pen = new Pen(c, 1.5f))
+            using (var dashed = new Pen(c, 1.5f) { DashStyle = System.Drawing.Drawing2D.DashStyle.Dash })
+            using (var brush = new SolidBrush(c))
+                foreach (var m in moons)
+                {
+                    var p = map(m.X, m.Y);
+                    var e = map(m.X + m.Radius, m.Y);
+                    float r = Math.Max(6, Math.Abs(e.X - p.X) + 4);
+                    g.DrawEllipse(m.Shadow ? dashed : pen, p.X - r, p.Y - r, 2 * r, 2 * r);
+                    g.DrawString(m.Text, font, brush, p.X + r + 2, p.Y - font.Height / 2f);
+                }
         }
 
         // ================================================================== sharpening
@@ -467,6 +747,7 @@ namespace Sidralune.Views
             };
             _applyProfile = g.Row(T("When opening"), new CheckBox { Text = T("Apply the profile"), Checked = AppState.Settings.ApplySharpenProfile });
             _applyProfile.CheckedChanged += (s, e) => { AppState.Settings.ApplySharpenProfile = _applyProfile.Checked; AppState.Save(); };
+            ClippingBox(g.Row(T("Display"), new CheckBox { Text = T("Show clipped areas") }), _sharpViewer);
             var buttons = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown };
             Func<FlowLayoutPanel, string, string, Action, ButtonKind, FlatButton> btn = (bar, t, i, a, k) => { var b = new FlatButton(t, i, (s, e) => a()) { Kind = k, Width = 300 }; bar.Controls.Add(b); return b; };
             btn(buttons, T("Open image…"), Icons.Open, () =>
@@ -998,6 +1279,18 @@ namespace Sidralune.Views
             return lines;
         }
 
+        /// <summary>
+        /// An animation as an MP4 video (H.264, by Windows; a grey one stays grey) or, for any other name, an animated
+        /// GIF. A video's size is cut to even numbers.
+        /// </summary>
+        internal static void WriteAnimation(string path, IList<AstroImage> frames, int delayCs, double fps)
+        {
+            if (!path.EndsWith(".mp4", StringComparison.OrdinalIgnoreCase)) { GifWriter.Write(path, frames, delayCs); return; }
+            var first = frames[0];
+            using (var wr = new Mp4Writer(path, first.Width, first.Height, fps, frames.All(f => f.Channels == 1)))
+                foreach (var f in frames) wr.Write(f);
+        }
+
         private static string PngData(AstroImage img)
         {
             string tmp = Path.Combine(Path.GetTempPath(), "Sidralune report " + Guid.NewGuid().ToString("N") + ".png");
@@ -1258,12 +1551,13 @@ namespace Sidralune.Views
                 if (run == null) return;
                 if (run.Items.Count < 2 || run.Items.Last().Time <= run.Items.First().Time) { MainForm.Instance.Toast(T("An animation needs images taken at different times"), Icons.Info); return; }
                 string path;
-                using (var d = new SaveFileDialog { Filter = T("Animated GIF") + "|*.gif", FileName = BodyNames.Name(run.Body) + " " + run.Items[0].Time.ToString("yyyy-MM-dd HHmm", CultureInfo.InvariantCulture) + ".gif" })
+                using (var d = new SaveFileDialog { Filter = T("Animated GIF") + "|*.gif|" + T("MP4 video") + "|*.mp4", FileName = BodyNames.Name(run.Body) + " " + run.Items[0].Time.ToString("yyyy-MM-dd HHmm", CultureInfo.InvariantCulture) + ".gif" })
                 {
                     if (d.ShowDialog() != DialogResult.OK) return;
                     path = d.FileName;
                 }
                 int count = (int)frames.Value, delay = (int)Math.Round(100 / (double)fps.Value);
+                double rate = (double)fps.Value;
                 bool caption = AppState.Settings.CaptionOn;
                 _deroJob.Run(T("Making the animation"), t =>
                 {
@@ -1279,7 +1573,7 @@ namespace Sidralune.Views
                         var frame = DerotateTo(run, at, t.Cts.Token).Image;
                         shots.Add(caption ? PlanetaryCaption.Render(frame, CaptionLines(run.Body, at)) : frame);
                     }
-                    GifWriter.Write(path, shots, delay);
+                    WriteAnimation(path, shots, delay, rate);
                 }, () => MainForm.Instance.Toast(Tn("Animation saved: {0} frame", "Animation saved: {0} frames", count), Icons.Check, Theme.Current.Success));
             }, ButtonKind.Normal);
             btn(T("Report…"), Icons.Print, () =>
@@ -1487,7 +1781,7 @@ namespace Sidralune.Views
 
         public IEnumerable<AppCommand> GetCommands()
         {
-            yield return new AppCommand { Title = T("Planetary: open video (SER/AVI)"), Icon = Icons.Open, Run = () => { MainForm.Instance.Navigate("planetary"); _tabs.Select(0); } };
+            yield return new AppCommand { Title = T("Planetary: open video (SER/AVI/MP4/MOV)"), Icon = Icons.Open, Run = () => { MainForm.Instance.Navigate("planetary"); _tabs.Select(0); } };
             yield return new AppCommand { Title = T("Planetary: lucky stacking"), Run = () => { MainForm.Instance.Navigate("planetary"); _tabs.Select(1); } };
             yield return new AppCommand { Title = T("Planetary: wavelet sharpening"), Run = () => { MainForm.Instance.Navigate("planetary"); _tabs.Select(2); } };
             yield return new AppCommand { Title = T("Planetary: derotation"), Run = () => { MainForm.Instance.Navigate("planetary"); _tabs.Select(3); } };

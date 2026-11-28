@@ -3222,8 +3222,36 @@ msgid "The SX AO reports firmware 000: it needs its firmware flashed again."
 msgstr "SX AO zgłasza oprogramowanie 000: trzeba ponownie wgrać oprogramowanie."
 
 #: Sidralune.Imaging/IO/FrameSources.cs
+msgid "The dark is {0}×{1}, the video {2}×{3}: they must be the same size, from the same camera and settings"
+msgstr "Ciemna klatka ma {0}×{1}, wideo {2}×{3}: muszą mieć ten sam rozmiar, z tej samej kamery i ustawień"
+
+#: Sidralune.Imaging/IO/FrameSources.cs
 msgid "{0} is not the same size or kind of video as {1}"
 msgstr "{0} nie jest filmem tej samej wielkości lub rodzaju co {1}"
+
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "Windows Media Foundation is not available on this computer (on the N editions of Windows, install the Media Feature Pack)"
+msgstr "Windows Media Foundation nie jest dostępny na tym komputerze (w wersjach N systemu Windows zainstaluj Media Feature Pack)"
+
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "{0} was not found"
+msgstr "Nie znaleziono {0}"
+
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "{0} could not be opened as a video: {1}"
+msgstr "Nie można otworzyć {0} jako wideo: {1}"
+
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "Windows has no decoder for the video in {0} (0x{1:X8}); for HEVC, install the HEVC Video Extensions from the Microsoft Store"
+msgstr "Windows nie ma dekodera dla wideo w {0} (0x{1:X8}); dla HEVC zainstaluj Rozszerzenia wideo HEVC ze Sklepu Microsoft"
+
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "The frame size changes during {0}"
+msgstr "Rozmiar klatek zmienia się w {0}"
+
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "No video frames found in {0}"
+msgstr "Nie znaleziono klatek wideo w {0}"
 
 #: Sidralune/Views/ObservatoryView.Guiding.cs
 msgid "The AO is not calibrated yet: it is calibrated after the mount when guiding starts."
@@ -5847,12 +5875,31 @@ msgid "Opening sequence"
 msgstr "Otwieranie sekwencji"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "The dark is {0}×{1} and the video {2}×{3}: the dark is not taken from it"
+msgstr "Ciemna klatka ma {0}×{1}, a wideo {2}×{3}: ciemna klatka nie jest od niego odejmowana"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Dark frames: a video or images taken with the telescope covered, at the planet's exposure, gain and temperature"
+msgstr "Ciemne klatki: wideo lub obrazy wykonane z zakrytym teleskopem, z ekspozycją, wzmocnieniem i temperaturą planety"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Making the master dark"
+msgstr "Tworzenie głównej ciemnej klatki"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "{0}, {1} frame"
+msgid_plural "{0}, {1} frames"
+msgstr[0] "{0}, {1} klatka"
+msgstr[1] "{0}, {1} klatki"
+msgstr[2] "{0}, {1} klatek"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "{0}: {1} frames, {2}×{3}, {4}-bit"
 msgstr "{0}: {1} klatek, {2}×{3}, {4}-bit"
 
 #: Sidralune/Views/PlanetaryView.cs
-msgid "Open a SER/AVI video or an image sequence"
-msgstr "Otwórz wideo SER/AVI lub sekwencję obrazów"
+msgid "Open a SER/AVI/MP4/MOV video or an image sequence"
+msgstr "Otwórz wideo SER/AVI/MP4/MOV lub sekwencję obrazów"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Frame quality"
@@ -5919,8 +5966,8 @@ msgid "Reading frame"
 msgstr "Odczyt klatki"
 
 #: Sidralune/Views/PlanetaryView.cs
-msgid "Open a SER/AVI (ideally centred in Pre-process) and press Stack"
-msgstr "Otwórz SER/AVI (najlepiej wycentrowany we Wstępnej obróbce) i kliknij Analizuj i składaj"
+msgid "Open a SER/AVI/MP4/MOV (ideally centred in Pre-process) and press Stack"
+msgstr "Otwórz SER/AVI/MP4/MOV (najlepiej wycentrowany we Wstępnej obróbce) i kliknij Analizuj i składaj"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Frame quality (sorted)"
@@ -5943,12 +5990,20 @@ msgid "Analyse & stack"
 msgstr "Analizuj i składaj"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "knee {0}%"
+msgstr "kolano {0}%"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "Nothing stacked yet: open a sequence and click Analyse & stack"
 msgstr "Nic jeszcze nie złożono: otwórz sekwencję i kliknij Analizuj i składaj"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Next stack"
 msgstr "Następny stos"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Use the knee"
+msgstr "Użyj kolana"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Save stacks…"
@@ -5961,6 +6016,41 @@ msgstr "Wyostrzanie →"
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Stacking options"
 msgstr "Opcje składania"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Label Jupiter's moons"
+msgstr "Podpisz księżyce Jowisza"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Best {0}%: {1} frame"
+msgid_plural "Best {0}%: {1} frames"
+msgstr[0] "Najlepsze {0}%: {1} klatka"
+msgstr[1] "Najlepsze {0}%: {1} klatki"
+msgstr[2] "Najlepsze {0}%: {1} klatek"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "too few frames to measure the detail"
+msgstr "za mało klatek, by zmierzyć szczegóły"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "signal down to the pixels (2 px): finer sampling would show more"
+msgstr "sygnał aż do pikseli (2 px): gęstsze próbkowanie pokazałoby więcej"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "signal down to {0:0.0} px"
+msgstr "sygnał do {0:0.0} px"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "the telescope's limit {0:0.00}″ (λ/D at 550 nm)"
+msgstr "granica teleskopu {0:0.00}″ (λ/D przy 550 nm)"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "the quality curve's knee suggests {0}%"
+msgstr "kolano krzywej jakości sugeruje {0}%"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "{0}'s shadow"
+msgstr "cień {0}"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Applying the profile"
@@ -6312,6 +6402,10 @@ msgid "Animated GIF"
 msgstr "Animowany GIF"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "MP4 video"
+msgstr "Wideo MP4"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "Making the animation"
 msgstr "Tworzenie animacji"
 
@@ -6467,8 +6561,8 @@ msgid "Solar & lunar tools"
 msgstr "Narzędzia słoneczne i księżycowe"
 
 #: Sidralune/Views/PlanetaryView.cs
-msgid "Planetary: open video (SER/AVI)"
-msgstr "Planety: otwórz wideo (SER/AVI)"
+msgid "Planetary: open video (SER/AVI/MP4/MOV)"
+msgstr "Planety: otwórz wideo (SER/AVI/MP4/MOV)"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Planetary: lucky stacking"
@@ -8248,6 +8342,18 @@ msgstr "Metoda konwersji próby"
 #: Sidralune/Views/SettingsView.cs
 msgid "Choose…"
 msgstr "Wybierz…"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "None: the frames are used as recorded"
+msgstr "Brak: klatki są używane tak, jak zostały nagrane"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Taken from each video: {0}"
+msgstr "Odejmowana od każdego wideo: {0}"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Show clipped areas"
+msgstr "Pokaż przycięte obszary"
 
 #: Sidralune/Views/SettingsView.cs
 msgid "Gamut warning colour"

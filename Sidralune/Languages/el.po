@@ -3210,8 +3210,36 @@ msgid "The SX AO reports firmware 000: it needs its firmware flashed again."
 msgstr "Η SX AO αναφέρει υλικολογισμικό 000: πρέπει να ξαναγραφτεί."
 
 #: Sidralune.Imaging/IO/FrameSources.cs
+msgid "The dark is {0}×{1}, the video {2}×{3}: they must be the same size, from the same camera and settings"
+msgstr "Το σκοτεινό καρέ είναι {0}×{1}, το βίντεο {2}×{3}: πρέπει να έχουν το ίδιο μέγεθος, από την ίδια κάμερα και ρυθμίσεις"
+
+#: Sidralune.Imaging/IO/FrameSources.cs
 msgid "{0} is not the same size or kind of video as {1}"
 msgstr "Το {0} δεν είναι βίντεο ίδιου μεγέθους ή είδους με το {1}"
+
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "Windows Media Foundation is not available on this computer (on the N editions of Windows, install the Media Feature Pack)"
+msgstr "Το Windows Media Foundation δεν είναι διαθέσιμο σε αυτόν τον υπολογιστή (στις εκδόσεις N των Windows, εγκαταστήστε το Media Feature Pack)"
+
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "{0} was not found"
+msgstr "Το {0} δεν βρέθηκε"
+
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "{0} could not be opened as a video: {1}"
+msgstr "Το {0} δεν άνοιξε ως βίντεο: {1}"
+
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "Windows has no decoder for the video in {0} (0x{1:X8}); for HEVC, install the HEVC Video Extensions from the Microsoft Store"
+msgstr "Τα Windows δεν έχουν αποκωδικοποιητή για το βίντεο στο {0} (0x{1:X8}); για HEVC, εγκαταστήστε τις Επεκτάσεις βίντεο HEVC από το Microsoft Store"
+
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "The frame size changes during {0}"
+msgstr "Το μέγεθος των καρέ αλλάζει στο {0}"
+
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "No video frames found in {0}"
+msgstr "Δεν βρέθηκαν καρέ βίντεο στο {0}"
 
 #: Sidralune/Views/ObservatoryView.Guiding.cs
 msgid "The AO is not calibrated yet: it is calibrated after the mount when guiding starts."
@@ -5830,12 +5858,30 @@ msgid "Opening sequence"
 msgstr "Άνοιγμα ακολουθίας"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "The dark is {0}×{1} and the video {2}×{3}: the dark is not taken from it"
+msgstr "Το σκοτεινό καρέ είναι {0}×{1} και το βίντεο {2}×{3}: το σκοτεινό καρέ δεν αφαιρείται από αυτό"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Dark frames: a video or images taken with the telescope covered, at the planet's exposure, gain and temperature"
+msgstr "Σκοτεινά καρέ: βίντεο ή εικόνες με καλυμμένο τηλεσκόπιο, με την έκθεση, το κέρδος και τη θερμοκρασία του πλανήτη"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Making the master dark"
+msgstr "Δημιουργία του κύριου σκοτεινού καρέ"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "{0}, {1} frame"
+msgid_plural "{0}, {1} frames"
+msgstr[0] "{0}, {1} καρέ"
+msgstr[1] "{0}, {1} καρέ"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "{0}: {1} frames, {2}×{3}, {4}-bit"
 msgstr "{0}: {1} καρέ, {2}×{3}, {4}-bit"
 
 #: Sidralune/Views/PlanetaryView.cs
-msgid "Open a SER/AVI video or an image sequence"
-msgstr "Ανοίξτε βίντεο SER/AVI ή ακολουθία εικόνων"
+msgid "Open a SER/AVI/MP4/MOV video or an image sequence"
+msgstr "Ανοίξτε βίντεο SER/AVI/MP4/MOV ή ακολουθία εικόνων"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Frame quality"
@@ -5902,8 +5948,8 @@ msgid "Reading frame"
 msgstr "Ανάγνωση καρέ"
 
 #: Sidralune/Views/PlanetaryView.cs
-msgid "Open a SER/AVI (ideally centred in Pre-process) and press Stack"
-msgstr "Ανοίξτε ένα SER/AVI (ιδανικά κεντραρισμένο στην Προεπεξεργασία) και πατήστε Ανάλυση και στοίβαξη"
+msgid "Open a SER/AVI/MP4/MOV (ideally centred in Pre-process) and press Stack"
+msgstr "Ανοίξτε ένα SER/AVI/MP4/MOV (ιδανικά κεντραρισμένο στην Προεπεξεργασία) και πατήστε Ανάλυση και στοίβαξη"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Frame quality (sorted)"
@@ -5926,12 +5972,20 @@ msgid "Analyse & stack"
 msgstr "Ανάλυση και στοίβαξη"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "knee {0}%"
+msgstr "γόνατο {0}%"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "Nothing stacked yet: open a sequence and click Analyse & stack"
 msgstr "Τίποτα δεν έχει στοιβαχτεί ακόμη: ανοίξτε μια ακολουθία και πατήστε Ανάλυση και στοίβαξη"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Next stack"
 msgstr "Επόμενη στοίβα"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Use the knee"
+msgstr "Χρήση του γονάτου"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Save stacks…"
@@ -5944,6 +5998,40 @@ msgstr "Όξυνση →"
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Stacking options"
 msgstr "Επιλογές στοίβαξης"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Label Jupiter's moons"
+msgstr "Ετικέτες στους δορυφόρους του Δία"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Best {0}%: {1} frame"
+msgid_plural "Best {0}%: {1} frames"
+msgstr[0] "Καλύτερο {0}%: {1} καρέ"
+msgstr[1] "Καλύτερο {0}%: {1} καρέ"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "too few frames to measure the detail"
+msgstr "πολύ λίγα καρέ για μέτρηση της λεπτομέρειας"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "signal down to the pixels (2 px): finer sampling would show more"
+msgstr "σήμα μέχρι τα εικονοστοιχεία (2 px): πυκνότερη δειγματοληψία θα έδειχνε περισσότερα"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "signal down to {0:0.0} px"
+msgstr "σήμα έως {0:0.0} px"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "the telescope's limit {0:0.00}″ (λ/D at 550 nm)"
+msgstr "όριο του τηλεσκοπίου {0:0.00}″ (λ/D στα 550 nm)"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "the quality curve's knee suggests {0}%"
+msgstr "το γόνατο της καμπύλης ποιότητας προτείνει {0}%"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "{0}'s shadow"
+msgstr "σκιά του {0}"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Applying the profile"
@@ -6291,6 +6379,10 @@ msgid "Animated GIF"
 msgstr "Κινούμενο GIF"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "MP4 video"
+msgstr "Βίντεο MP4"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "Making the animation"
 msgstr "Δημιουργία της κινούμενης εικόνας"
 
@@ -6445,8 +6537,8 @@ msgid "Solar & lunar tools"
 msgstr "Εργαλεία Ηλίου και Σελήνης"
 
 #: Sidralune/Views/PlanetaryView.cs
-msgid "Planetary: open video (SER/AVI)"
-msgstr "Πλανήτες: άνοιγμα βίντεο (SER/AVI)"
+msgid "Planetary: open video (SER/AVI/MP4/MOV)"
+msgstr "Πλανήτες: άνοιγμα βίντεο (SER/AVI/MP4/MOV)"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Planetary: lucky stacking"
@@ -8220,6 +8312,18 @@ msgstr "Πρόθεση απόδοσης δοκιμής"
 #: Sidralune/Views/SettingsView.cs
 msgid "Choose…"
 msgstr "Επιλογή…"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "None: the frames are used as recorded"
+msgstr "Κανένα: τα καρέ χρησιμοποιούνται όπως καταγράφηκαν"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Taken from each video: {0}"
+msgstr "Αφαιρείται από κάθε βίντεο: {0}"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Show clipped areas"
+msgstr "Εμφάνιση ψαλιδισμένων περιοχών"
 
 #: Sidralune/Views/SettingsView.cs
 msgid "Gamut warning colour"

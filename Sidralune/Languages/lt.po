@@ -3222,8 +3222,36 @@ msgid "The SX AO reports firmware 000: it needs its firmware flashed again."
 msgstr "SX AO praneša programinę įrangą 000: ją reikia įrašyti iš naujo."
 
 #: Sidralune.Imaging/IO/FrameSources.cs
+msgid "The dark is {0}×{1}, the video {2}×{3}: they must be the same size, from the same camera and settings"
+msgstr "Tamsusis kadras yra {0}×{1}, vaizdo įrašas {2}×{3}: jie turi būti vienodo dydžio, iš tos pačios kameros ir su tais pačiais nustatymais"
+
+#: Sidralune.Imaging/IO/FrameSources.cs
 msgid "{0} is not the same size or kind of video as {1}"
 msgstr "{0} nėra tokio paties dydžio ar rūšies vaizdo įrašas kaip {1}"
+
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "Windows Media Foundation is not available on this computer (on the N editions of Windows, install the Media Feature Pack)"
+msgstr "Windows Media Foundation šiame kompiuteryje nėra (Windows N leidimuose įdiekite Media Feature Pack)"
+
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "{0} was not found"
+msgstr "{0} nerastas"
+
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "{0} could not be opened as a video: {1}"
+msgstr "{0} nepavyko atidaryti kaip vaizdo įrašo: {1}"
+
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "Windows has no decoder for the video in {0} (0x{1:X8}); for HEVC, install the HEVC Video Extensions from the Microsoft Store"
+msgstr "Windows neturi dekoderio vaizdo įrašui faile {0} (0x{1:X8}); HEVC atveju įdiekite HEVC vaizdo plėtinius iš Microsoft Store"
+
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "The frame size changes during {0}"
+msgstr "Kadro dydis keičiasi faile {0}"
+
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "No video frames found in {0}"
+msgstr "Faile {0} nerasta vaizdo įrašo kadrų"
 
 #: Sidralune/Views/ObservatoryView.Guiding.cs
 msgid "The AO is not calibrated yet: it is calibrated after the mount when guiding starts."
@@ -5847,12 +5875,31 @@ msgid "Opening sequence"
 msgstr "Atidaroma seka"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "The dark is {0}×{1} and the video {2}×{3}: the dark is not taken from it"
+msgstr "Tamsusis kadras yra {0}×{1}, o vaizdo įrašas {2}×{3}: tamsusis kadras iš jo neatimamas"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Dark frames: a video or images taken with the telescope covered, at the planet's exposure, gain and temperature"
+msgstr "Tamsieji kadrai: vaizdo įrašas ar vaizdai, padaryti uždengtu teleskopu, su planetos ekspozicija, stiprinimu ir temperatūra"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Making the master dark"
+msgstr "Kuriamas pagrindinis tamsusis kadras"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "{0}, {1} frame"
+msgid_plural "{0}, {1} frames"
+msgstr[0] "{0}, {1} kadras"
+msgstr[1] "{0}, {1} kadrai"
+msgstr[2] "{0}, {1} kadrų"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "{0}: {1} frames, {2}×{3}, {4}-bit"
 msgstr "{0}: kadrų {1}, {2}×{3}, {4} bitų"
 
 #: Sidralune/Views/PlanetaryView.cs
-msgid "Open a SER/AVI video or an image sequence"
-msgstr "Atidarykite SER/AVI vaizdo įrašą arba vaizdų seką"
+msgid "Open a SER/AVI/MP4/MOV video or an image sequence"
+msgstr "Atidarykite SER/AVI/MP4/MOV vaizdo įrašą arba vaizdų seką"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Frame quality"
@@ -5919,8 +5966,8 @@ msgid "Reading frame"
 msgstr "Skaitomas kadras"
 
 #: Sidralune/Views/PlanetaryView.cs
-msgid "Open a SER/AVI (ideally centred in Pre-process) and press Stack"
-msgstr "Atidarykite SER/AVI (geriausia sucentruotą Paruošime) ir spustelėkite Analizuoti ir sudėti"
+msgid "Open a SER/AVI/MP4/MOV (ideally centred in Pre-process) and press Stack"
+msgstr "Atidarykite SER/AVI/MP4/MOV (geriausia sucentruotą Paruošime) ir spustelėkite Analizuoti ir sudėti"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Frame quality (sorted)"
@@ -5943,12 +5990,20 @@ msgid "Analyse & stack"
 msgstr "Analizuoti ir sudėti"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "knee {0}%"
+msgstr "lūžis {0}%"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "Nothing stacked yet: open a sequence and click Analyse & stack"
 msgstr "Dar nieko nesudėta: atidarykite seką ir spustelėkite Analizuoti ir sudėti"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Next stack"
 msgstr "Kita sudėtis"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Use the knee"
+msgstr "Naudoti lūžį"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Save stacks…"
@@ -5961,6 +6016,41 @@ msgstr "Ryškinimas →"
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Stacking options"
 msgstr "Sudėjimo parinktys"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Label Jupiter's moons"
+msgstr "Žymėti Jupiterio palydovus"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Best {0}%: {1} frame"
+msgid_plural "Best {0}%: {1} frames"
+msgstr[0] "Geriausi {0}%: {1} kadras"
+msgstr[1] "Geriausi {0}%: {1} kadrai"
+msgstr[2] "Geriausi {0}%: {1} kadrų"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "too few frames to measure the detail"
+msgstr "per mažai kadrų detalėms išmatuoti"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "signal down to the pixels (2 px): finer sampling would show more"
+msgstr "signalas iki pat pikselių (2 px): tankesnė diskretizacija parodytų daugiau"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "signal down to {0:0.0} px"
+msgstr "signalas iki {0:0.0} px"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "the telescope's limit {0:0.00}″ (λ/D at 550 nm)"
+msgstr "teleskopo riba {0:0.00}″ (λ/D esant 550 nm)"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "the quality curve's knee suggests {0}%"
+msgstr "kokybės kreivės lūžis siūlo {0}%"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "{0}'s shadow"
+msgstr "{0} šešėlis"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Applying the profile"
@@ -6312,6 +6402,10 @@ msgid "Animated GIF"
 msgstr "Animuotas GIF"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "MP4 video"
+msgstr "MP4 vaizdo įrašas"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "Making the animation"
 msgstr "Kuriama animacija"
 
@@ -6467,8 +6561,8 @@ msgid "Solar & lunar tools"
 msgstr "Saulės ir Mėnulio įrankiai"
 
 #: Sidralune/Views/PlanetaryView.cs
-msgid "Planetary: open video (SER/AVI)"
-msgstr "Planetos: atidaryti vaizdo įrašą (SER/AVI)"
+msgid "Planetary: open video (SER/AVI/MP4/MOV)"
+msgstr "Planetos: atidaryti vaizdo įrašą (SER/AVI/MP4/MOV)"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Planetary: lucky stacking"
@@ -8248,6 +8342,18 @@ msgstr "Bandymo atvaizdavimo būdas"
 #: Sidralune/Views/SettingsView.cs
 msgid "Choose…"
 msgstr "Pasirinkti…"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "None: the frames are used as recorded"
+msgstr "Nėra: kadrai naudojami tokie, kokie įrašyti"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Taken from each video: {0}"
+msgstr "Atimamas iš kiekvieno vaizdo įrašo: {0}"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Show clipped areas"
+msgstr "Rodyti nukirptas sritis"
 
 #: Sidralune/Views/SettingsView.cs
 msgid "Gamut warning colour"

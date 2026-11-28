@@ -317,7 +317,7 @@ namespace Sidralune.Tests
             {
                 var nf = wav.Clone(); nf.NoiseFilter = f; nf.NoiseStrength = 1.5;
                 double e1 = off(nf.Finish(noisy));
-                CheckTrue(f + " takes noise off", e1 < 0.85 * e0, e0.ToString("E2") + " → " + e1.ToString("E2"));
+                CheckTrue(f + " takes noise off", e1 < 0.85 * e0, e0.ToString("E2") + " â†’ " + e1.ToString("E2"));
             }
 
             // halos: sharpened pixels held within the brightest and darkest of their neighbours as they were
@@ -337,7 +337,7 @@ namespace Sidralune.Tests
                 var lo = Filters.Morphology(img.Data[c], w, h, 2, false); var hi = Filters.Morphology(img.Data[c], w, h, 2, true);
                 for (int i = 0; i < w * h; i++) pastBefore = Math.Max(pastBefore, Math.Max(sres.Data[c][i] - hi[i], lo[i] - sres.Data[c][i]));
             }
-            CheckTrue("Suppress halos at full strength: nothing past its neighbours", past < 1e-6 && pastBefore > 0.02, pastBefore.ToString("0.000") + " → " + past.ToString("E2"));
+            CheckTrue("Suppress halos at full strength: nothing past its neighbours", past < 1e-6 && pastBefore > 0.02, pastBefore.ToString("0.000") + " â†’ " + past.ToString("E2"));
 
             // the limb: no sharpening on it, the inside as before
             var limb = strong.Clone(); limb.ProtectLimb = 1;
@@ -426,7 +426,7 @@ namespace Sidralune.Tests
             {
                 var im = blurred.Clone();
                 SharpenProfile.ApplyStep(im, step);
-                CheckTrue(string.Format("{0} with {1} sharpens", step.Method, step.PsfFile.Length > 0 ? "the recorded PSF" : "a Gaussian"), err(im) < 0.85 * err(blurred), err(blurred).ToString("0.0000") + " → " + err(im).ToString("0.0000"));
+                CheckTrue(string.Format("{0} with {1} sharpens", step.Method, step.PsfFile.Length > 0 ? "the recorded PSF" : "a Gaussian"), err(im) < 0.85 * err(blurred), err(blurred).ToString("0.0000") + " â†’ " + err(im).ToString("0.0000"));
             }
             bool missing = false;
             try { SharpenProfile.ApplyStep(blurred.Clone(), new SharpenStep { Kind = SharpenStepKind.Deconvolution, PsfFile = Path.Combine(dir, "gone.fits") }); }
@@ -490,8 +490,8 @@ namespace Sidralune.Tests
                 var b = PlanetRenderer.Render(w, h, gt, mins * 60, per);
                 var est = OrientationEstimator.Estimate(a, gt, t0, b, gt, t0.AddMinutes(mins), per);
                 double off = est == null ? 999 : Math.Abs(Math.IEEERemainder(est.PoleAngleDeg - trial.Pa, 360));
-                CheckTrue(string.Format("Orientation {0}° {1}: found", trial.Pa, trial.Mirror ? "mirrored" : "not mirrored"), est != null && off < 2 && est.Mirrored == trial.Mirror,
-                    est == null ? "none" : string.Format("{0:0.0}° {1} (score {2:0.000}, other {3:0.000})", est.PoleAngleDeg, est.Mirrored ? "mirrored" : "not mirrored", est.Score, est.OtherMirrorScore));
+                CheckTrue(string.Format("Orientation {0}Â° {1}: found", trial.Pa, trial.Mirror ? "mirrored" : "not mirrored"), est != null && off < 2 && est.Mirrored == trial.Mirror,
+                    est == null ? "none" : string.Format("{0:0.0}Â° {1} (score {2:0.000}, other {3:0.000})", est.PoleAngleDeg, est.Mirrored ? "mirrored" : "not mirrored", est.Score, est.OtherMirrorScore));
             }
             CheckTrue("Too little rotation: no measurement", OrientationEstimator.Estimate(at(0), jup, t0, at(1), jup, t0.AddMinutes(1), jp) == null);
 
@@ -613,14 +613,14 @@ namespace Sidralune.Tests
                 var derotated = turned.Run(src);
                 double m0 = match(plain.Stacks[0]), m1 = match(derotated.Stacks[0]);
                 // what is left unmatched (1 - match): a quarter or less of the plain stack's
-                CheckTrue("Derotated frames stack to the planet at the middle time", m1 > 0.995 && 1 - m1 < 0.25 * (1 - m0), m0.ToString("0.0000") + " → " + m1.ToString("0.0000"));
+                CheckTrue("Derotated frames stack to the planet at the middle time", m1 > 0.995 && 1 - m1 < 0.25 * (1 - m0), m0.ToString("0.0000") + " â†’ " + m1.ToString("0.0000"));
                 CheckTrue("The stack's time is that middle time", derotated.Stacks[0].DateObs.HasValue && Math.Abs((derotated.Stacks[0].DateObs.Value - mid).TotalSeconds) < 1 && derotated.Report.Contains("derotated to"), derotated.Report);
                 // a wrong pole angle is put right from the frames themselves
                 var guess = new PlanetRotation { PeriodHours = period, Flattening = 0.935, PoleAngleDeg = 60, SubObserverLatDeg = 3, MeasureOrientation = true };
                 var measuring = new LuckyStacker { Options = opt.Clone(), Derotation = guess };
                 var measured = measuring.Run(src);
                 double off = Math.Abs(Math.IEEERemainder(measuring.DerotatedDisc.PoleAngleDeg - 20, 360));
-                CheckTrue("The orientation is measured from the frames", off < 3 && !measuring.DerotatedDisc.Mirrored && 1 - match(measured.Stacks[0]) < 0.25 * (1 - m0), measuring.DerotatedDisc.PoleAngleDeg.ToString("0.0") + "°, " + match(measured.Stacks[0]).ToString("0.0000"));
+                CheckTrue("The orientation is measured from the frames", off < 3 && !measuring.DerotatedDisc.Mirrored && 1 - match(measured.Stacks[0]) < 0.25 * (1 - m0), measuring.DerotatedDisc.PoleAngleDeg.ToString("0.0") + "Â°, " + match(measured.Stacks[0]).ToString("0.0000"));
             }
             // the videos must be alike
             var first = FrameSourceFactory.Open(files[0]);
@@ -659,7 +659,7 @@ namespace Sidralune.Tests
             int w = 220, h = 200;
             double period = 9.92492;
             var disc = new DiscGeometry { Cx = 110, Cy = 100, Radius = 80, Flattening = 0.935, PoleAngleDeg = 10, SubObserverLatDeg = 3 };
-            double secs = 40 / 360.0 * period * 3600; // 40° of rotation apart
+            double secs = 40 / 360.0 * period * 3600; // 40Â° of rotation apart
             var a = PlanetRenderer.Render(w, h, disc, 0, period);
             var b = PlanetRenderer.Render(w, h, disc, secs, period);
             // the renderer turns the texture with time, so the central meridian moves on by the same angle
@@ -677,13 +677,13 @@ namespace Sidralune.Tests
                 string.Format("{0:0.0000} over {1} px; with the wrong meridian {2:0.0000}", right[0], right[1], off[0]));
             var both = PlanetMap.Project(new[] { a, b }, new[] { disc, disc }, new[] { 0.0, 40.0 }, 360);
             int covA = mapA.Data[0].Count(v => v > 0), covBoth = both.Data[0].Count(v => v > 0);
-            CheckTrue("Two images cover more of the map than one", covBoth > covA * 1.15, covA + " → " + covBoth);
+            CheckTrue("Two images cover more of the map than one", covBoth > covA * 1.15, covA + " â†’ " + covBoth);
             var grid = PlanetMap.DrawGrid(both, 30);
-            // the 180° meridian is the middle column; the grid brightens it in the dark polar region
+            // the 180Â° meridian is the middle column; the grid brightens it in the dark polar region
             CheckTrue("The grid is drawn", grid.Data[0][5 * 360 + 179] > both.Data[0][5 * 360 + 179] + 0.2 || grid.Data[0][5 * 360 + 180] > both.Data[0][5 * 360 + 180] + 0.2);
 
             // a caption under the image, the image itself untouched
-            var cap = PlanetaryCaption.Render(a, new[] { "Jupiter  2026-11-28 21:30:00 UT", "CM I 12.3°  II 45.6°  III 78.9°", "", "Observer" });
+            var cap = PlanetaryCaption.Render(a, new[] { "Jupiter  2026-11-28 21:30:00 UT", "CM I 12.3Â°  II 45.6Â°  III 78.9Â°", "", "Observer" });
             CheckTrue("The caption is a band under the image", cap.Width == w && cap.Height > h + 30 && Enumerable.Range(0, w * h).All(i => cap.Data[0][i] == a.Data[0][i]) && cap.Data[0].Skip(w * h).Max() > 0.5);
             CheckTrue("No lines: no caption", PlanetaryCaption.Render(a, new[] { "", " " }) == a);
 
@@ -721,6 +721,167 @@ namespace Sidralune.Tests
                 int i = 100 * w + 110;
                 CheckTrue("A mono frame keeps its greys", Math.Abs(bmp.GetPixel(110, 100).R - Math.Round(Math.Min(1, a.Data[0][i]) * 255)) <= 1);
             }
+        }
+
+        [TestMethod]
+        public void TestQualityKneeAndResolution()
+        {
+            // the knee of the sorted quality: seeing spread normally bends where the lucky ~11 % end
+            var rng = new Random(4);
+            Func<double> gauss = () => Math.Sqrt(-2 * Math.Log(1 - rng.NextDouble())) * Math.Cos(2 * Math.PI * rng.NextDouble());
+            var normal = Enumerable.Range(0, 2000).Select(i => 1 + 0.15 * gauss()).ToList();
+            double kn = QualityKnee.SuggestPercent(normal);
+            CheckTrue("Normal seeing: the knee after the lucky frames", kn >= 7 && kn <= 16, kn.ToString());
+            // a steady run of good frames, then clouds: the knee where they come
+            var clouds = Enumerable.Range(0, 1000).Select(i => i < 700 ? 1 - 0.0001 * i : 0.2 * rng.NextDouble()).ToList();
+            double kc = QualityKnee.SuggestPercent(clouds);
+            CheckTrue("Clouds over the last 30 %: the knee where they begin", kc >= 66 && kc <= 74, kc.ToString());
+            CheckTrue("A straight fall has no knee, nor do a few frames", double.IsNaN(QualityKnee.SuggestPercent(Enumerable.Range(0, 500).Select(i => 1 - i / 500.0))) && double.IsNaN(QualityKnee.SuggestPercent(new double[] { 3, 2, 1 })));
+
+            // the resolution: a detailed disc blurred more, with the same noise, keeps signal only to coarser scales
+            int w = 256, h = 256;
+            var texRng = new Random(1);
+            var tex = new float[w * h];
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    double dx = x - 128, dy = y - 128;
+                    if (dx * dx + dy * dy < 95 * 95) tex[y * w + x] = (float)(0.5 + 0.25 * texRng.NextDouble());
+                }
+            Func<double, int, float[]> half = (sigma, seed) =>
+            {
+                var b = sigma > 0 ? Filters.GaussianBlur(tex, w, h, sigma) : (float[])tex.Clone();
+                var r = new Random(seed);
+                for (int i = 0; i < b.Length; i++) b[i] += (float)(0.01 * Math.Sqrt(-2 * Math.Log(1 - r.NextDouble())) * Math.Cos(2 * Math.PI * r.NextDouble()));
+                return b;
+            };
+            double fine = StackResolution.Measure(half(1.0, 11), half(1.0, 12), w, h, 128, 128, 95);
+            double coarse = StackResolution.Measure(half(2.5, 13), half(2.5, 14), w, h, 128, 128, 95);
+            CheckTrue("Blurred 2.5 times as much, the signal stops at a scale about 2.5 times as large", fine > 2 && fine < 8 && coarse / fine > 1.8 && coarse / fine < 3.2, string.Format("{0:0.00} px and {1:0.00} px", fine, coarse));
+            CheckTrue("The same image twice: signal down to the pixels", StackResolution.Measure(tex, tex, w, h, 128, 128, 95) == 2);
+            var noiseA = half(0, 21).Select((v, i) => v - tex[i]).ToArray(); var noiseB = half(0, 22).Select((v, i) => v - tex[i]).ToArray();
+            CheckTrue("Two unrelated noise images: nothing", double.IsNaN(StackResolution.Measure(noiseA, noiseB, w, h, 128, 128, 95)));
+            CheckTrue("A 280 mm telescope passes 0.41â€³ at 550 nm", Math.Abs(StackResolution.TelescopeLimitArcsec(280) - 0.405) < 0.002);
+
+            // the stacker: a suggested size from the curve, and a resolution per stack, finer for the best frames
+            int sw = 160, sh = 160;
+            string p = Path.Combine(Path.GetTempPath(), "SidraluneTests", "lucky-measures.ser");
+            Directory.CreateDirectory(Path.GetDirectoryName(p));
+            var srng = new Random(9);
+            using (var wr = new SerWriter(p, sw, sh, 16, 1))
+                for (int i = 0; i < 120; i++)
+                {
+                    double blur = 0.7 + Math.Abs(gauss()) * 1.6;
+                    var f = Synthetic.Planet(sw, sh, 80 + srng.NextDouble() * 4 - 2, 80 + srng.NextDouble() * 4 - 2, 50, 0, blur, 0.02, 300 + i);
+                    for (int k = 0; k < f.PixelCount; k++) { double dx = k % sw - 80, dy = k / sw - 80; if (dx * dx + dy * dy < 2300) f.Data[0][k] += (float)(0.04 * Math.Sin(k % sw * 1.3) * Math.Sin(k / sw * 1.1)); }
+                    // an over-exposed patch, moving with the planet
+                    int px = (int)Math.Round(ObjectDetection.Detect(f.Data[0], sw, sh).Cx), py = (int)Math.Round(ObjectDetection.Detect(f.Data[0], sw, sh).Cy);
+                    for (int y = py - 8; y < py + 8; y++) for (int x = px - 8; x < px + 8; x++) f.Data[0][y * sw + x] = 1;
+                    wr.Write(f);
+                }
+            var st = new LuckyStacker();
+            st.Options.StackPercents = new[] { 10.0, 80.0 };
+            st.Options.ApSize = 32;
+            using (var src = new SerReader(p))
+            {
+                var r = st.Run(src);
+                CheckTrue("A suggested stack size", !double.IsNaN(r.SuggestedPercent) && r.SuggestedPercent >= 3 && r.SuggestedPercent <= 90, r.SuggestedPercent.ToString());
+                var centre = ObjectDetection.Detect(r.Stacks[1].Data[0], sw, sh);
+                int ci = (int)Math.Round(centre.Cy) * sw + (int)Math.Round(centre.Cx);
+                CheckTrue("What every frame had clipped stays clipped in the stacks, whatever the frames' brightness", r.Stacks.All(s => s.Data[0][ci] == 1f) && r.Stacks[1].Data[0].Count(v => v == 1f) < 16 * 16 * 1.3,
+                    string.Join(", ", r.Stacks.Select(s => s.Data[0][ci].ToString("0.0000"))) + "; " + r.Stacks[1].Data[0].Count(v => v == 1f) + " px");
+                CheckTrue("A resolution for each stack, and the frames each used", r.ResolutionPx.Count == 2 && r.ResolutionPx.All(x => x >= 2 && x < 40) && r.FramesUsed.Count == 2 && r.FramesUsed[0] >= 12 && r.FramesUsed[1] > r.FramesUsed[0],
+                    string.Join(", ", r.ResolutionPx.Select(x => x.ToString("0.00"))) + " px; " + string.Join(", ", r.FramesUsed));
+            }
+        }
+
+        [TestMethod]
+        public void TestDarkSubtraction()
+        {
+            // the planet's video and a dark video from the same camera: hot pixels, a glow in a corner, a bias offset
+            int w = 120, h = 100;
+            var pattern = new float[w * h];
+            var rng = new Random(5);
+            for (int i = 0; i < pattern.Length; i++) pattern[i] = 0.03f + 0.05f * (i % w) / w * (i / w) / h;
+            var hot = Enumerable.Range(0, 40).Select(k => rng.Next(pattern.Length)).Distinct().ToList();
+            foreach (int i in hot) pattern[i] = 0.15f;
+            string dir = Path.Combine(Path.GetTempPath(), "SidraluneTests", "dark");
+            Directory.CreateDirectory(dir);
+            string lights = Path.Combine(dir, "planet.ser"), darks = Path.Combine(dir, "dark.ser");
+            // kept below full scale with the dark on top, as a well exposed video is
+            var truth = Synthetic.Planet(w, h, 60, 50, 30, 0, 1, 0, 1).Data[0].Select(v => v * 0.6f).ToArray();
+            Func<int, float[], float[]> frame = (seed, signal) => { var r = new Random(seed); return signal.Select((v, i) => (float)(v + pattern[i] + 0.004 * (r.NextDouble() - 0.5))).ToArray(); };
+            int over = 50 * w + 60; // a pixel the planet over-exposes
+            using (var wr = new SerWriter(lights, w, h, 16, 1)) for (int i = 0; i < 6; i++) { var d = frame(10 + i, truth); d[over] = 1; wr.Write(new AstroImage(w, h, new[] { d })); }
+            using (var wr = new SerWriter(darks, w, h, 16, 1)) for (int i = 0; i < 30; i++) wr.Write(new AstroImage(w, h, new[] { frame(100 + i, new float[w * h]) }));
+            AstroImage master;
+            using (var d = FrameSourceFactory.Open(darks)) master = DarkSubtractedSource.Master(d);
+            CheckTrue("The master dark is the dark pattern", hot.All(i => Math.Abs(master.Data[0][i] - 0.15) < 0.002) && Math.Abs(master.Data[0][0] - pattern[0]) < 0.002);
+            using (var src = new DarkSubtractedSource(FrameSourceFactory.Open(lights), master))
+            {
+                var f = src.ReadFrame(3);
+                // the planet less the 0.02 sky Synthetic adds, the hot pixels and glow gone
+                double worst = hot.Max(i => Math.Abs(f.Data[0][i] - Math.Max(0, truth[i])));
+                double rms = Math.Sqrt(Enumerable.Range(0, w * h).Where(i => i != over).Average(i => Math.Pow(f.Data[0][i] - truth[i], 2)));
+                CheckTrue("A clipped pixel stays at full scale", f.Data[0][over] == 1f);
+                CheckTrue("The frames less the dark: the hot pixels and glow are gone", worst < 0.01 && rms < 0.004, string.Format("hot {0:0.0000}, rms {1:0.0000}", worst, rms));
+                CheckTrue("It keeps the video's size, frames and times", src.FrameCount == 6 && src.Width == w && src.Path == lights && src.Timestamp(2) != null);
+            }
+            CheckTrue("A dark of another size is refused", !DarkSubtractedSource.Fits(new SerReader(lights), new AstroImage(w / 2, h, 1)));
+        }
+
+        [TestMethod]
+        public void TestMediaFoundationVideo()
+        {
+            string dir = Path.Combine(Path.GetTempPath(), "SidraluneTests", "mp4");
+            Directory.CreateDirectory(dir);
+            // a grey video goes to the encoder as its own luma, so it tells which way up the decoder's frames are: a
+            // bright band along the top, and a square moving right, 3 px a frame
+            int w = 160, h = 120, n = 30;
+            string grey = Path.Combine(dir, "grey.mp4");
+            Func<int, AstroImage> greyFrame = k =>
+            {
+                var d = new float[w * h];
+                for (int y = 0; y < h; y++)
+                    for (int x = 0; x < w; x++)
+                        d[y * w + x] = y < 20 ? 0.9f : x >= 10 + 3 * k && x < 26 + 3 * k && y >= 50 && y < 66 ? 0.8f : 0.2f;
+                return new AstroImage(w, h, new[] { d });
+            };
+            using (var wr = new Mp4Writer(grey, w, h, 10, true)) for (int k = 0; k < n; k++) wr.Write(greyFrame(k));
+            using (var src = FrameSourceFactory.Open(grey))
+            {
+                CheckTrue("The MP4 opens as a video of its frames, grey", src is MediaFoundationReader && FrameSourceFactory.IsVideo(grey) && src.FrameCount == n && src.Width == w && src.Height == h && src.Channels == 1,
+                    string.Format("{0} frames {1}Ã—{2}, {3} channels", src.FrameCount, src.Width, src.Height, src.Channels));
+                var f = src.ReadFrame(20);
+                Func<int, int, double> at = (x, y) => f.Data[0][y * w + x];
+                CheckTrue("The right way up, the top band bright", Math.Abs(at(80, 8) - 0.9) < 0.05 && Math.Abs(at(80, 110) - 0.2) < 0.05, string.Format("{0:0.000} {1:0.000}", at(80, 8), at(80, 110)));
+                CheckTrue("Its frames in order: the square where frame 20 has it", at(78, 58) > 0.65 && at(60, 58) < 0.35 && at(95, 58) < 0.35);
+                double step = (src.Timestamp(10).Value - src.Timestamp(0).Value).TotalSeconds;
+                CheckTrue("Each frame has its time, a tenth of a second apart", Math.Abs(step - 1.0) < 0.02, step.ToString("0.000"));
+            }
+            // colour, through the encoder's own conversion
+            string colour = Path.Combine(dir, "colour.mp4");
+            var c = new AstroImage(w, h, 3);
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    int i = y * w + x;
+                    if (y < 30) c.Data[1][i] = 0.8f;
+                    else if (x < w / 2) c.Data[0][i] = 0.8f;
+                    else c.Data[2][i] = 0.8f;
+                }
+            using (var wr = new Mp4Writer(colour, w, h, 25)) for (int k = 0; k < 10; k++) wr.Write(c);
+            using (var src = FrameSourceFactory.Open(colour))
+            {
+                var f = src.ReadFrame(5);
+                Func<int, int, int, double> px = (ch, x, y) => f.Data[ch][y * w + x];
+                CheckTrue("A colour MP4 keeps its colours where they were", src.Channels == 3 && px(1, 80, 10) > 0.6 && px(0, 80, 10) < 0.2 && px(0, 30, 80) > 0.6 && px(2, 30, 80) < 0.2 && px(2, 130, 80) > 0.6 && px(0, 130, 80) < 0.2,
+                    string.Format("top {0:0.00}/{1:0.00}/{2:0.00}", px(0, 80, 10), px(1, 80, 10), px(2, 80, 10)));
+            }
+            CheckTrue("The decoded copy is deleted when closed", Directory.GetFiles(Path.Combine(Path.GetTempPath(), "Sidralune", "Video"), "*.ser").All(f => File.GetLastWriteTimeUtc(f) < DateTime.UtcNow.AddMinutes(-5)));
+            // the movie header's creation time, which the sink writer sets to now
+            var made = MediaFoundationReader.CreationTime(grey);
+            CheckTrue("The video's creation time is read", made.HasValue && Math.Abs((made.Value - File.GetLastWriteTimeUtc(grey)).TotalMinutes) < 5, made.ToString());
         }
     }
 }

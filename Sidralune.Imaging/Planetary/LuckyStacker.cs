@@ -50,6 +50,12 @@ namespace Sidralune.Imaging.Planetary
         public List<int[]> AlignmentPoints = new List<int[]>(); // x, y, size
         public AstroImage Reference;
         public string Report;
+        /// <summary>The stack size the quality curve's knee suggests (%), or NaN.</summary>
+        public double SuggestedPercent = double.NaN;
+        /// <summary>Per stack: the finest period with signal (pixels of the stack, 2 at the pixel grid), or NaN when too few frames.</summary>
+        public List<double> ResolutionPx = new List<double>();
+        /// <summary>Per stack: the frames used, at least at one alignment point.</summary>
+        public List<int> FramesUsed = new List<int>();
     }
 
     /// <summary>Lucky-imaging stacker with global alignment, multi-point local alignment and per-AP frame selection.</summary>
@@ -116,6 +122,7 @@ namespace Sidralune.Imaging.Planetary
                 if ((d & 31) == 0) progress?.Report(0.3 * d / n);
             });
             res.Frames = frames.ToList();
+            res.SuggestedPercent = QualityKnee.SuggestPercent(frames.Select(f => f.Quality));
             var ranked = frames.OrderByDescending(f => f.Quality).ToList();
             // surface mode: global alignment by phase correlation to the best frame
             int pcs = Fft.NextPowerOfTwo(Math.Min(w, h)) / 2;
@@ -232,6 +239,13 @@ namespace Sidralune.Imaging.Planetary
                 var acc = new double[ch][];
                 for (int c = 0; c < ch; c++) acc[c] = new double[ow * oh];
                 var wsum = new double[ow * oh];
+                // the luminance of the frames stacked in two halves, by turns down the quality order, for the resolution
+                var halfAcc = new[] { new double[ow * oh], new double[ow * oh] };
+                var halfW = new[] { new double[ow * oh], new double[ow * oh] };
+                var halfCount = new int[2];
+                // per channel, the weight of the samples that were clipped: where most were, the stack stays clipped
+                var clipAcc = new double[ch][];
+                for (int c = 0; c < ch; c++) clipAcc[c] = new double[ow * oh];
                 // per-AP frame selection
                 var chosen = new List<int>[aps.Count];
                 for (int a = 0; a < aps.Count; a++)
@@ -251,6 +265,8 @@ namespace Sidralune.Imaging.Planetary
                     var localAcc = new double[ch][];
                     for (int c = 0; c < ch; c++) localAcc[c] = new double[ow * oh];
                     var localW = new double[ow * oh];
+                    var localClip = new double[ch][];
+                    for (int c = 0; c < ch; c++) localClip[c] = new double[ow * oh];
                     for (int a = 0; a < aps.Count; a++)
                     {
                         if (!chosen[a].Contains(k)) continue;
@@ -271,7 +287,9 @@ namespace Sidralune.Imaging.Planetary
                                 for (int c = 0; c < ch; c++)
                                 {
                                     float v = Geometry.SampleAt(img.Data[Math.Min(c, img.Channels - 1)], w, h, sx, sy, scale > 1 ? Interpolation.Bilinear : Interpolation.Bicubic);
-                                    if (!float.IsNaN(v)) localAcc[c][oi] += v * bnorm * wt;
+                                    if (float.IsNaN(v)) continue;
+                                    localAcc[c][oi] += v * bnorm * wt;
+                                    if (v >= Clipping.Level) localClip[c][oi] += wt;
                                 }
                                 localW[oi] += wt;
                             }
@@ -280,9 +298,31 @@ namespace Sidralune.Imaging.Planetary
                     lock (lockObj)
                     {
                         for (int c = 0; c < ch; c++) { var A = acc[c]; var L = localAcc[c]; for (int i = 0; i < A.Length; i++) A[i] += L[i]; }
+                        for (int c = 0; c < ch; c++) { var C = clipAcc[c]; var L = localClip[c]; for (int i = 0; i < C.Length; i++) C[i] += L[i]; }
                         for (int i = 0; i < wsum.Length; i++) wsum[i] += localW[i];
+                        int part = k & 1;
+                        var H = halfAcc[part]; var HW = halfW[part];
+                        for (int i = 0; i < H.Length; i++)
+                        {
+                            if (localW[i] <= 0) continue;
+                            double l = 0; for (int c = 0; c < ch; c++) l += localAcc[c][i];
+                            H[i] += l / ch; HW[i] += localW[i];
+                        }
+                        halfCount[part]++;
                     }
                 });
+                res.FramesUsed.Add(used.Count);
+                // the two halves compared where both have frames, around the planet
+                double resolution = double.NaN;
+                if (halfCount[0] >= 2 && halfCount[1] >= 2)
+                {
+                    var ha = new float[ow * oh]; var hb = new float[ow * oh];
+                    for (int i = 0; i < ha.Length; i++)
+                        if (halfW[0][i] > 1e-6 && halfW[1][i] > 1e-6) { ha[i] = (float)(halfAcc[0][i] / halfW[0][i]); hb[i] = (float)(halfAcc[1][i] / halfW[1][i]); }
+                    bool disc = o.Align == GlobalAlignMode.Planet && obj0.Found;
+                    resolution = StackResolution.Measure(ha, hb, ow, oh, (disc ? obj0.Cx : w / 2.0) * scale, (disc ? obj0.Cy : h / 2.0) * scale, (disc ? obj0.Radius : Math.Min(w, h) / 2.4) * scale);
+                }
+                res.ResolutionPx.Add(resolution);
                 // areas not covered by APs fall back to the reference
                 var outImg = new AstroImage(ow, oh, ch);
                 for (int c = 0; c < ch; c++)
@@ -290,7 +330,7 @@ namespace Sidralune.Imaging.Planetary
                         for (int x = 0; x < ow; x++)
                         {
                             int i = y * ow + x;
-                            outImg.Data[c][i] = wsum[i] > 1e-6 ? (float)(acc[c][i] / wsum[i]) : Geometry.SampleAt(reference.Data[c], w, h, x / scale, y / scale, Interpolation.Bicubic);
+                            outImg.Data[c][i] = wsum[i] > 1e-6 ? (clipAcc[c][i] > 0.5 * wsum[i] ? 1f : (float)(acc[c][i] / wsum[i])) : Geometry.SampleAt(reference.Data[c], w, h, x / scale, y / scale, Interpolation.Bicubic);
                         }
                 if (!debayer && first.Profile != null && first.Channels == ch) outImg.Profile = first.Profile; // frames of an image sequence that carry a profile
                 outImg.Header.Set("NCOMBINE", take);
