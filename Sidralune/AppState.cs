@@ -41,6 +41,12 @@ namespace Sidralune
         /// <summary>Planetary → Sharpen &amp; deconvolve: the settings kept for each object, and whether opening an image applies its object's.</summary>
         public List<Imaging.Planetary.SharpenProfile> SharpenProfiles = new List<Imaging.Planetary.SharpenProfile>();
         public bool ApplySharpenProfile = true;
+        /// <summary>Planetary captions and reports: whether results get a caption, the observer, the instrument ("" for the equipment's), the scale (″/px, 0 for the equipment's) and notes.</summary>
+        public bool CaptionOn;
+        public string ObserverName = "", CaptionInstrument = "", CaptionNotes = "";
+        public double CaptionScale;
+        /// <summary>Solar system → Planets &amp; moons: the longitude last looked up for central meridian transits.</summary>
+        public double CmLongitude;
         public string NovaApiKey = "";
         public string AavsoObserverCode = "";
         public string MpcStationCode = "500";

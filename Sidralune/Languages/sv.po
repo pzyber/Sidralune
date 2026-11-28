@@ -6100,6 +6100,22 @@ msgstr "Bevakar {0}"
 msgid "Sharpened {0}"
 msgstr "Skärpt: {0}"
 
+#: Sidralune/Views/PlanetaryView.cs Sidralune/Views/SolarSystemView.cs
+msgid "System I"
+msgstr "System I"
+
+#: Sidralune/Views/PlanetaryView.cs Sidralune/Views/SolarSystemView.cs
+msgid "System III"
+msgstr "System III"
+
+#: Sidralune/Views/PlanetaryView.cs Sidralune/Views/SolarSystemView.cs
+msgid "System II"
+msgstr "System II"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Observation report"
+msgstr "Observationsrapport"
+
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Add stacked images of the same planet (times from FITS DATE-OBS or WinJUPOS file names)"
 msgstr "Lägg till stackade bilder av samma planet (tider från FITS DATE-OBS eller WinJUPOS-filnamn)"
@@ -6123,6 +6139,18 @@ msgstr "Bilden är spegelvänd"
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Target time (UTC)"
 msgstr "Måltid (UTC)"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Central meridian (I / II / III)"
+msgstr "Centralmeridian (I / II / III)"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Central meridian"
+msgstr "Centralmeridian"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Images"
+msgstr "Bilder"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Limb darkening comp."
@@ -6149,10 +6177,38 @@ msgid "Follow moons and shadows"
 msgstr "Följ månar och skuggor"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "Animation frames"
+msgstr "Animationsbilder"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Frames per second"
+msgstr "Bilder per sekund"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "{0} image"
 msgid_plural "{0} images, in time order"
 msgstr[0] "{0} bild"
 msgstr[1] "{0} bilder, i tidsordning"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "span {0:0.0} min"
+msgstr "spann {0:0.0} min"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Derotated to the target time"
+msgstr "Deroterad till måltiden"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Map"
+msgstr "Karta"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Map in System II longitudes, from 360° at the left to 0° at the right, latitudes +90° to -90°"
+msgstr "Karta i System II-longituder, från 360° till vänster till 0° till höger, latituder +90° till -90°"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Map in longitudes from 360° at the left to 0° at the right, latitudes +90° to -90°"
+msgstr "Karta i longituder från 360° till vänster till 0° till höger, latituder +90° till -90°"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Loading {0} image"
@@ -6205,6 +6261,60 @@ msgstr "Färgbilder med {0} som luminans"
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Colour needs R, G and B: these filters were stacked together"
 msgstr "Färg kräver R, G och B: dessa filter staplades tillsammans"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Click a feature on the planet for its longitude"
+msgstr "Klicka på en detalj på planeten för dess longitud"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Longitude {0:0.0}° ({1}), latitude {2:+0.0;-0.0}°"
+msgstr "Longitud {0:0.0}° ({1}), latitud {2:+0.0;-0.0}°"
+
+#: Sidralune/Views/PlanetaryView.cs Sidralune/Views/SolarSystemView.cs
+msgid "Central meridian transits"
+msgstr "Centralmeridianpassager"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Making the map"
+msgstr "Gör kartan"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Animation…"
+msgstr "Animation…"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "An animation needs images taken at different times"
+msgstr "En animation kräver bilder tagna vid olika tider"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Animated GIF"
+msgstr "Animerad GIF"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Making the animation"
+msgstr "Gör animationen"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Animation saved: {0} frame"
+msgid_plural "Animation saved: {0} frames"
+msgstr[0] "Animationen sparad: {0} bild"
+msgstr[1] "Animationen sparad: {0} bilder"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Report…"
+msgstr "Rapport…"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Web page"
+msgstr "Webbsida"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Writing the report"
+msgstr "Skriver rapporten"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Report saved. Open it in a browser to read, print or save it as a PDF."
+msgstr "Rapporten sparad. Öppna den i en webbläsare för att läsa, skriva ut eller spara den som PDF."
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Measure orientation"
@@ -6991,6 +7101,10 @@ msgid "Colour & tone"
 msgstr "Färg och ton"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "Add a caption under the image"
+msgstr "Lägg till en bildtext under bilden"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "Sharpening presets"
 msgstr "Skärpningsförinställningar"
 
@@ -7749,6 +7863,10 @@ msgstr "Om"
 msgid "Site"
 msgstr "Plats"
 
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Scale"
+msgstr "Skala"
+
 #: Sidralune/Views/SettingsView.cs
 msgid "Latitude (°, N positive)"
 msgstr "Latitud (°, N positiv)"
@@ -7966,6 +8084,22 @@ msgstr "Inget laddas ner automatiskt. Rekommenderade datamängder är förvalda.
 #: Sidralune/Views/SettingsView.cs Sidralune/Views/SolarSystemView.cs
 msgid "Observer"
 msgstr "Observatör"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Instrument"
+msgstr "Instrument"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Scale (″/px)"
+msgstr "Skala (″/px)"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "The object, the time and the central meridian come from the image; the instrument and the scale start from the equipment in use."
+msgstr "Objektet, tiden och centralmeridianen tas från bilden; instrumentet och skalan utgår från utrustningen som används."
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Caption"
+msgstr "Bildtext"
 
 #: Sidralune/Views/SettingsView.cs
 msgid "Age (affects dark-adapted pupil)"
@@ -9048,8 +9182,8 @@ msgid "Moon: libration l = {0:+0.00;-0.00}°, b = {1:+0.00;-0.00}°, axis PA {2:
 msgstr "Månen: libration l = {0:+0.00;-0.00}°, b = {1:+0.00;-0.00}°, axelns PA {2:0.0}°, kolongitud {3:0.0}°"
 
 #: Sidralune/Views/SolarSystemView.cs
-msgid "Jupiter: CM System I {0:0.0}°, II {1:0.0}°, III {2:0.0}°  (GRS transits when System II ≈ GRS longitude, see JUPOS)"
-msgstr "Jupiter: CM System I {0:0.0}°, II {1:0.0}°, III {2:0.0}°  (GRS passerar när System II ≈ GRS longitud, se JUPOS)"
+msgid "Jupiter: CM System I {0:0.0}°, II {1:0.0}°, III {2:0.0}°"
+msgstr "Jupiter: CM System I {0:0.0}°, II {1:0.0}°, III {2:0.0}°"
 
 #: Sidralune/Views/SolarSystemView.cs
 msgid "Saturn: ring tilt B = {0:+0.00;-0.00}°, P = {1:0.00}°"
@@ -9072,6 +9206,22 @@ msgid "Transits and occultations (local time); ✓ = Jupiter above 10° in a dar
 msgstr "Passager och ockultationer (lokal tid); ✓ = Jupiter över 10° på mörk himmel"
 
 #: Sidralune/Views/SolarSystemView.cs
+msgid "{0}: longitude {1:0.0}° on the central meridian (local time); ✓ = above 10° in a dark sky"
+msgstr "{0}: longitud {1:0.0}° på centralmeridianen (lokal tid); ✓ = över 10° på mörk himmel"
+
+#: Sidralune/Views/SolarSystemView.cs
+msgid "altitude {0:0}°"
+msgstr "höjd {0:0}°"
+
+#: Sidralune/Views/SolarSystemView.cs
+msgid "Central meridian transits (7 days)"
+msgstr "Centralmeridianpassager (7 dagar)"
+
+#: Sidralune/Views/SolarSystemView.cs
+msgid "Longitude (°)"
+msgstr "Longitud (°)"
+
+#: Sidralune/Views/SolarSystemView.cs
 msgid "Jupiter's Galilean moons (as seen in binoculars: north up, west right)"
 msgstr "Jupiters galileiska månar (som i en kikare: norr upp, väster åt höger)"
 
@@ -9082,6 +9232,14 @@ msgstr "Händelse"
 #: Sidralune/Views/SolarSystemView.cs
 msgid "Time (UTC)"
 msgstr "Tid (UTC)"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Weight (%)"
+msgstr "Vikt (%)"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Made with Sidralune {0}"
+msgstr "Gjord med Sidralune {0}"
 
 #: Sidralune/Views/SolarSystemView.cs
 msgid "Star mag"

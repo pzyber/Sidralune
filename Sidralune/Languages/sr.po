@@ -6118,6 +6118,22 @@ msgstr "Prati se {0}"
 msgid "Sharpened {0}"
 msgstr "Izoštreno: {0}"
 
+#: Sidralune/Views/PlanetaryView.cs Sidralune/Views/SolarSystemView.cs
+msgid "System I"
+msgstr "Sistem I"
+
+#: Sidralune/Views/PlanetaryView.cs Sidralune/Views/SolarSystemView.cs
+msgid "System III"
+msgstr "Sistem III"
+
+#: Sidralune/Views/PlanetaryView.cs Sidralune/Views/SolarSystemView.cs
+msgid "System II"
+msgstr "Sistem II"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Observation report"
+msgstr "Izveštaj o posmatranju"
+
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Add stacked images of the same planet (times from FITS DATE-OBS or WinJUPOS file names)"
 msgstr "Dodajte složene slike iste planete (vremena iz FITS DATE-OBS ili naziva datoteka WinJUPOS)"
@@ -6141,6 +6157,18 @@ msgstr "Slika je ogledalski okrenuta"
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Target time (UTC)"
 msgstr "Ciljno vreme (UTC)"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Central meridian (I / II / III)"
+msgstr "Centralni meridijan (I / II / III)"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Central meridian"
+msgstr "Centralni meridijan"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Images"
+msgstr "Slike"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Limb darkening comp."
@@ -6167,11 +6195,39 @@ msgid "Follow moons and shadows"
 msgstr "Prati mesece i senke"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "Animation frames"
+msgstr "Sličice animacije"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Frames per second"
+msgstr "Sličica u sekundi"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "{0} image"
 msgid_plural "{0} images, in time order"
 msgstr[0] "{0} slika"
 msgstr[1] "{0} slike, vremenskim redom"
 msgstr[2] "{0} slika, vremenskim redom"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "span {0:0.0} min"
+msgstr "raspon {0:0.0} min"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Derotated to the target time"
+msgstr "Derotirano na ciljno vreme"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Map"
+msgstr "Karta"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Map in System II longitudes, from 360° at the left to 0° at the right, latitudes +90° to -90°"
+msgstr "Karta u dužinama sistema II, od 360° levo do 0° desno, širine od +90° do -90°"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Map in longitudes from 360° at the left to 0° at the right, latitudes +90° to -90°"
+msgstr "Karta u dužinama od 360° levo do 0° desno, širine od +90° do -90°"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Loading {0} image"
@@ -6226,6 +6282,61 @@ msgstr "Slike u boji sa {0} kao luminansom"
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Colour needs R, G and B: these filters were stacked together"
 msgstr "Boja traži R, G i B: ovi filteri su složeni zajedno"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Click a feature on the planet for its longitude"
+msgstr "Kliknite detalj na planeti za njegovu dužinu"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Longitude {0:0.0}° ({1}), latitude {2:+0.0;-0.0}°"
+msgstr "Dužina {0:0.0}° ({1}), širina {2:+0.0;-0.0}°"
+
+#: Sidralune/Views/PlanetaryView.cs Sidralune/Views/SolarSystemView.cs
+msgid "Central meridian transits"
+msgstr "Prolasci kroz centralni meridijan"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Making the map"
+msgstr "Pravljenje karte"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Animation…"
+msgstr "Animacija…"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "An animation needs images taken at different times"
+msgstr "Animacija traži slike snimljene u različito vreme"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Animated GIF"
+msgstr "Animirani GIF"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Making the animation"
+msgstr "Pravljenje animacije"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Animation saved: {0} frame"
+msgid_plural "Animation saved: {0} frames"
+msgstr[0] "Animacija sačuvana: {0} sličica"
+msgstr[1] "Animacija sačuvana: {0} sličice"
+msgstr[2] "Animacija sačuvana: {0} sličica"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Report…"
+msgstr "Izveštaj…"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Web page"
+msgstr "Veb-stranica"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Writing the report"
+msgstr "Pisanje izveštaja"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Report saved. Open it in a browser to read, print or save it as a PDF."
+msgstr "Izveštaj sačuvan. Otvorite ga u pregledaču da ga pročitate, odštampate ili sačuvate kao PDF."
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Measure orientation"
@@ -7016,6 +7127,10 @@ msgid "Colour & tone"
 msgstr "Boja i ton"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "Add a caption under the image"
+msgstr "Dodaj natpis ispod slike"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "Sharpening presets"
 msgstr "Šabloni izoštravanja"
 
@@ -7775,6 +7890,10 @@ msgstr "O programu"
 msgid "Site"
 msgstr "Mesto"
 
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Scale"
+msgstr "Razmera"
+
 #: Sidralune/Views/SettingsView.cs
 msgid "Latitude (°, N positive)"
 msgstr "Širina (°, N pozitivna)"
@@ -7993,6 +8112,22 @@ msgstr "Ništa se ne preuzima automatski. Preporučeni skupovi podataka su unapr
 #: Sidralune/Views/SettingsView.cs Sidralune/Views/SolarSystemView.cs
 msgid "Observer"
 msgstr "Posmatrač"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Instrument"
+msgstr "Instrument"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Scale (″/px)"
+msgstr "Razmera (″/px)"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "The object, the time and the central meridian come from the image; the instrument and the scale start from the equipment in use."
+msgstr "Objekat, vreme i centralni meridijan dolaze iz slike; instrument i razmera polaze od opreme koja se koristi."
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Caption"
+msgstr "Natpis"
 
 #: Sidralune/Views/SettingsView.cs
 msgid "Age (affects dark-adapted pupil)"
@@ -9075,8 +9210,8 @@ msgid "Moon: libration l = {0:+0.00;-0.00}°, b = {1:+0.00;-0.00}°, axis PA {2:
 msgstr "Mesec: libracija l = {0:+0.00;-0.00}°, b = {1:+0.00;-0.00}°, PA ose {2:0.0}°, kolongituda {3:0.0}°"
 
 #: Sidralune/Views/SolarSystemView.cs
-msgid "Jupiter: CM System I {0:0.0}°, II {1:0.0}°, III {2:0.0}°  (GRS transits when System II ≈ GRS longitude, see JUPOS)"
-msgstr "Jupiter: CM System I {0:0.0}°, II {1:0.0}°, III {2:0.0}°  (GRS prolazi kad je System II ≈ dužina GRS-a, vidi JUPOS)"
+msgid "Jupiter: CM System I {0:0.0}°, II {1:0.0}°, III {2:0.0}°"
+msgstr "Jupiter: CM sistem I {0:0.0}°, II {1:0.0}°, III {2:0.0}°"
 
 #: Sidralune/Views/SolarSystemView.cs
 msgid "Saturn: ring tilt B = {0:+0.00;-0.00}°, P = {1:0.00}°"
@@ -9099,6 +9234,22 @@ msgid "Transits and occultations (local time); ✓ = Jupiter above 10° in a dar
 msgstr "Prolasci i okultacije (lokalno vreme); ✓ = Jupiter iznad 10° na tamnom nebu"
 
 #: Sidralune/Views/SolarSystemView.cs
+msgid "{0}: longitude {1:0.0}° on the central meridian (local time); ✓ = above 10° in a dark sky"
+msgstr "{0}: dužina {1:0.0}° na centralnom meridijanu (lokalno vreme); ✓ = iznad 10° na tamnom nebu"
+
+#: Sidralune/Views/SolarSystemView.cs
+msgid "altitude {0:0}°"
+msgstr "visina {0:0}°"
+
+#: Sidralune/Views/SolarSystemView.cs
+msgid "Central meridian transits (7 days)"
+msgstr "Prolasci kroz centralni meridijan (7 dana)"
+
+#: Sidralune/Views/SolarSystemView.cs
+msgid "Longitude (°)"
+msgstr "Dužina (°)"
+
+#: Sidralune/Views/SolarSystemView.cs
 msgid "Jupiter's Galilean moons (as seen in binoculars: north up, west right)"
 msgstr "Jupiterovi Galilejevi meseci (kao u dvogledu: sever gore, zapad desno)"
 
@@ -9109,6 +9260,14 @@ msgstr "Događaj"
 #: Sidralune/Views/SolarSystemView.cs
 msgid "Time (UTC)"
 msgstr "Vreme (UTC)"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Weight (%)"
+msgstr "Težina (%)"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Made with Sidralune {0}"
+msgstr "Napravljeno u Sidralune {0}"
 
 #: Sidralune/Views/SolarSystemView.cs
 msgid "Star mag"

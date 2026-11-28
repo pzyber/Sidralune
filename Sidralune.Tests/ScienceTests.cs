@@ -57,6 +57,26 @@ namespace Sidralune.Tests
         }
 
         [TestMethod]
+        public void TestCentralMeridianTransits()
+        {
+            // Meeus example 43.a: 1992 Dec 16 0h TD, CM I 268.06°, CM II 72.74° (his lower-accuracy method)
+            double jd = 2448972.5;
+            double cm1 = CentralMeridians.At(Core.Ephemeris.Body.Jupiter, 1, jd), cm2 = CentralMeridians.At(Core.Ephemeris.Body.Jupiter, 2, jd);
+            CheckTrue("Jupiter's central meridian, System I and II, as Meeus gives them", Math.Abs(Math.IEEERemainder(cm1 - 268.06, 360)) < 0.1 && Math.Abs(Math.IEEERemainder(cm2 - 72.74, 360)) < 0.1, cm1.ToString("0.00") + ", " + cm2.ToString("0.00"));
+            // a longitude crosses once a rotation, and is on the meridian when it does
+            double start = Core.Time.AstroTime.CalendarToJd(2026, 11, 28);
+            foreach (var c in new[] { Tuple.Create(Core.Ephemeris.Body.Jupiter, 2, 9.9259), Tuple.Create(Core.Ephemeris.Body.Jupiter, 1, 9.8411), Tuple.Create(Core.Ephemeris.Body.Mars, 3, 24.66), Tuple.Create(Core.Ephemeris.Body.Saturn, 3, 10.656) })
+            {
+                var times = CentralMeridians.Transits(c.Item1, c.Item2, 123.4, start, 4);
+                double worst = times.Max(t => Math.Abs(Math.IEEERemainder(CentralMeridians.At(c.Item1, c.Item2, t) - 123.4, 360)));
+                var gaps = times.Zip(times.Skip(1), (a, b) => (b - a) * 24).ToList();
+                CheckTrue(string.Format("{0} System {1}: on the meridian at each transit, one rotation apart", c.Item1, c.Item2),
+                    times.Count >= (int)(4 * 24 / c.Item3) && worst < 0.01 && gaps.All(g => Math.Abs(g - c.Item3) < 0.005 * c.Item3),
+                    times.Count + " transits, worst " + worst.ToString("E1") + "°, gaps " + string.Join(" ", gaps.Take(3).Select(g => g.ToString("0.000")) ) + " h");
+            }
+        }
+
+        [TestMethod]
         public void TestPlanetMoonsList()
         {
             // the moons of each planet (and Pluto)

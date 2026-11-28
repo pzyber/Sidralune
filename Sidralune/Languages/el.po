@@ -6100,6 +6100,22 @@ msgstr "Παρακολουθείται: {0}"
 msgid "Sharpened {0}"
 msgstr "Οξύνθηκε: {0}"
 
+#: Sidralune/Views/PlanetaryView.cs Sidralune/Views/SolarSystemView.cs
+msgid "System I"
+msgstr "Σύστημα I"
+
+#: Sidralune/Views/PlanetaryView.cs Sidralune/Views/SolarSystemView.cs
+msgid "System III"
+msgstr "Σύστημα III"
+
+#: Sidralune/Views/PlanetaryView.cs Sidralune/Views/SolarSystemView.cs
+msgid "System II"
+msgstr "Σύστημα II"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Observation report"
+msgstr "Αναφορά παρατήρησης"
+
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Add stacked images of the same planet (times from FITS DATE-OBS or WinJUPOS file names)"
 msgstr "Προσθέστε στοιβαγμένες εικόνες του ίδιου πλανήτη (χρόνοι από FITS DATE-OBS ή ονόματα αρχείων WinJUPOS)"
@@ -6123,6 +6139,18 @@ msgstr "Η εικόνα είναι κατοπτρικά αντεστραμμέν
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Target time (UTC)"
 msgstr "Χρόνος-στόχος (UTC)"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Central meridian (I / II / III)"
+msgstr "Κεντρικός μεσημβρινός (I / II / III)"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Central meridian"
+msgstr "Κεντρικός μεσημβρινός"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Images"
+msgstr "Εικόνες"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Limb darkening comp."
@@ -6149,10 +6177,38 @@ msgid "Follow moons and shadows"
 msgstr "Παρακολούθηση δορυφόρων και σκιών"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "Animation frames"
+msgstr "Καρέ κινούμενης εικόνας"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Frames per second"
+msgstr "Καρέ ανά δευτερόλεπτο"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "{0} image"
 msgid_plural "{0} images, in time order"
 msgstr[0] "{0} εικόνα"
 msgstr[1] "{0} εικόνες, σε χρονική σειρά"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "span {0:0.0} min"
+msgstr "διάστημα {0:0.0} λεπτά"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Derotated to the target time"
+msgstr "Αποπεριστράφηκε στον χρόνο-στόχο"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Map"
+msgstr "Χάρτης"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Map in System II longitudes, from 360° at the left to 0° at the right, latitudes +90° to -90°"
+msgstr "Χάρτης σε μήκη του συστήματος II, από 360° αριστερά ως 0° δεξιά, πλάτη +90° ως -90°"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Map in longitudes from 360° at the left to 0° at the right, latitudes +90° to -90°"
+msgstr "Χάρτης σε μήκη από 360° αριστερά ως 0° δεξιά, πλάτη +90° ως -90°"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Loading {0} image"
@@ -6205,6 +6261,60 @@ msgstr "Έγχρωμες εικόνες με το {0} ως φωτεινότητ�
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Colour needs R, G and B: these filters were stacked together"
 msgstr "Το χρώμα χρειάζεται R, G και B: αυτά τα φίλτρα στοιβάχτηκαν μαζί"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Click a feature on the planet for its longitude"
+msgstr "Κάντε κλικ σε μια λεπτομέρεια του πλανήτη για το μήκος της"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Longitude {0:0.0}° ({1}), latitude {2:+0.0;-0.0}°"
+msgstr "Μήκος {0:0.0}° ({1}), πλάτος {2:+0.0;-0.0}°"
+
+#: Sidralune/Views/PlanetaryView.cs Sidralune/Views/SolarSystemView.cs
+msgid "Central meridian transits"
+msgstr "Διελεύσεις από τον κεντρικό μεσημβρινό"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Making the map"
+msgstr "Δημιουργία του χάρτη"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Animation…"
+msgstr "Κινούμενη εικόνα…"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "An animation needs images taken at different times"
+msgstr "Μια κινούμενη εικόνα χρειάζεται εικόνες από διαφορετικούς χρόνους"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Animated GIF"
+msgstr "Κινούμενο GIF"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Making the animation"
+msgstr "Δημιουργία της κινούμενης εικόνας"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Animation saved: {0} frame"
+msgid_plural "Animation saved: {0} frames"
+msgstr[0] "Η κινούμενη εικόνα αποθηκεύτηκε: {0} καρέ"
+msgstr[1] "Η κινούμενη εικόνα αποθηκεύτηκε: {0} καρέ"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Report…"
+msgstr "Αναφορά…"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Web page"
+msgstr "Ιστοσελίδα"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Writing the report"
+msgstr "Σύνταξη της αναφοράς"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Report saved. Open it in a browser to read, print or save it as a PDF."
+msgstr "Η αναφορά αποθηκεύτηκε. Ανοίξτε την σε πρόγραμμα περιήγησης για να τη διαβάσετε, να την εκτυπώσετε ή να την αποθηκεύσετε ως PDF."
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Measure orientation"
@@ -6991,6 +7101,10 @@ msgid "Colour & tone"
 msgstr "Χρώμα και τόνος"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "Add a caption under the image"
+msgstr "Προσθήκη λεζάντας κάτω από την εικόνα"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "Sharpening presets"
 msgstr "Προρρυθμίσεις όξυνσης"
 
@@ -7749,6 +7863,10 @@ msgstr "Πληροφορίες"
 msgid "Site"
 msgstr "Τόπος"
 
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Scale"
+msgstr "Κλίμακα"
+
 #: Sidralune/Views/SettingsView.cs
 msgid "Latitude (°, N positive)"
 msgstr "Πλάτος (°, N θετικό)"
@@ -7966,6 +8084,22 @@ msgstr "Τίποτα δεν λαμβάνεται αυτόματα. Τα προτ
 #: Sidralune/Views/SettingsView.cs Sidralune/Views/SolarSystemView.cs
 msgid "Observer"
 msgstr "Παρατηρητής"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Instrument"
+msgstr "Όργανο"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Scale (″/px)"
+msgstr "Κλίμακα (″/px)"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "The object, the time and the central meridian come from the image; the instrument and the scale start from the equipment in use."
+msgstr "Το αντικείμενο, ο χρόνος και ο κεντρικός μεσημβρινός προέρχονται από την εικόνα· το όργανο και η κλίμακα ξεκινούν από τον εξοπλισμό σε χρήση."
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Caption"
+msgstr "Λεζάντα"
 
 #: Sidralune/Views/SettingsView.cs
 msgid "Age (affects dark-adapted pupil)"
@@ -9048,8 +9182,8 @@ msgid "Moon: libration l = {0:+0.00;-0.00}°, b = {1:+0.00;-0.00}°, axis PA {2:
 msgstr "Σελήνη: λικνισμός l = {0:+0.00;-0.00}°, b = {1:+0.00;-0.00}°, PA άξονα {2:0.0}°, συμπλήρωμα γεωγρ. μήκους {3:0.0}°"
 
 #: Sidralune/Views/SolarSystemView.cs
-msgid "Jupiter: CM System I {0:0.0}°, II {1:0.0}°, III {2:0.0}°  (GRS transits when System II ≈ GRS longitude, see JUPOS)"
-msgstr "Δίας: CM System I {0:0.0}°, II {1:0.0}°, III {2:0.0}°  (η GRS διέρχεται όταν System II ≈ μήκος της GRS, βλ. JUPOS)"
+msgid "Jupiter: CM System I {0:0.0}°, II {1:0.0}°, III {2:0.0}°"
+msgstr "Δίας: ΚΜ σύστημα I {0:0.0}°, II {1:0.0}°, III {2:0.0}°"
 
 #: Sidralune/Views/SolarSystemView.cs
 msgid "Saturn: ring tilt B = {0:+0.00;-0.00}°, P = {1:0.00}°"
@@ -9072,6 +9206,22 @@ msgid "Transits and occultations (local time); ✓ = Jupiter above 10° in a dar
 msgstr "Διαβάσεις και επικαλύψεις (τοπική ώρα)· ✓ = Δίας πάνω από 10° σε σκοτεινό ουρανό"
 
 #: Sidralune/Views/SolarSystemView.cs
+msgid "{0}: longitude {1:0.0}° on the central meridian (local time); ✓ = above 10° in a dark sky"
+msgstr "{0}: μήκος {1:0.0}° στον κεντρικό μεσημβρινό (τοπική ώρα)· ✓ = πάνω από 10° με σκοτεινό ουρανό"
+
+#: Sidralune/Views/SolarSystemView.cs
+msgid "altitude {0:0}°"
+msgstr "ύψος {0:0}°"
+
+#: Sidralune/Views/SolarSystemView.cs
+msgid "Central meridian transits (7 days)"
+msgstr "Διελεύσεις από τον κεντρικό μεσημβρινό (7 ημέρες)"
+
+#: Sidralune/Views/SolarSystemView.cs
+msgid "Longitude (°)"
+msgstr "Μήκος (°)"
+
+#: Sidralune/Views/SolarSystemView.cs
 msgid "Jupiter's Galilean moons (as seen in binoculars: north up, west right)"
 msgstr "Οι Γαλιλαίοι δορυφόροι του Δία (όπως στα κιάλια: βορράς πάνω, δύση δεξιά)"
 
@@ -9082,6 +9232,14 @@ msgstr "Γεγονός"
 #: Sidralune/Views/SolarSystemView.cs
 msgid "Time (UTC)"
 msgstr "Χρόνος (UTC)"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Weight (%)"
+msgstr "Βάρος (%)"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Made with Sidralune {0}"
+msgstr "Φτιαγμένο με το Sidralune {0}"
 
 #: Sidralune/Views/SolarSystemView.cs
 msgid "Star mag"

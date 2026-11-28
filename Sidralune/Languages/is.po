@@ -6100,6 +6100,22 @@ msgstr "Vaktar {0}"
 msgid "Sharpened {0}"
 msgstr "Skerpt: {0}"
 
+#: Sidralune/Views/PlanetaryView.cs Sidralune/Views/SolarSystemView.cs
+msgid "System I"
+msgstr "Kerfi I"
+
+#: Sidralune/Views/PlanetaryView.cs Sidralune/Views/SolarSystemView.cs
+msgid "System III"
+msgstr "Kerfi III"
+
+#: Sidralune/Views/PlanetaryView.cs Sidralune/Views/SolarSystemView.cs
+msgid "System II"
+msgstr "Kerfi II"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Observation report"
+msgstr "Athugunarskýrsla"
+
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Add stacked images of the same planet (times from FITS DATE-OBS or WinJUPOS file names)"
 msgstr "Bættu við stöfluðum myndum af sömu reikistjörnu (tímar úr FITS DATE-OBS eða WinJUPOS-skráarheitum)"
@@ -6123,6 +6139,18 @@ msgstr "Myndin er spegluð"
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Target time (UTC)"
 msgstr "Markatími (UTC)"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Central meridian (I / II / III)"
+msgstr "Miðlengdarbaugur (I / II / III)"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Central meridian"
+msgstr "Miðlengdarbaugur"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Images"
+msgstr "Myndir"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Limb darkening comp."
@@ -6149,10 +6177,38 @@ msgid "Follow moons and shadows"
 msgstr "Fylgja tunglum og skuggum"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "Animation frames"
+msgstr "Rammar hreyfimyndar"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Frames per second"
+msgstr "Rammar á sekúndu"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "{0} image"
 msgid_plural "{0} images, in time order"
 msgstr[0] "{0} mynd"
 msgstr[1] "{0} myndir, í tímaröð"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "span {0:0.0} min"
+msgstr "tímabil {0:0.0} mín"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Derotated to the target time"
+msgstr "Afsnúið til markatíma"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Map"
+msgstr "Kort"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Map in System II longitudes, from 360° at the left to 0° at the right, latitudes +90° to -90°"
+msgstr "Kort í lengdum kerfis II, frá 360° til vinstri að 0° til hægri, breiddir +90° til -90°"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Map in longitudes from 360° at the left to 0° at the right, latitudes +90° to -90°"
+msgstr "Kort í lengdum frá 360° til vinstri að 0° til hægri, breiddir +90° til -90°"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Loading {0} image"
@@ -6205,6 +6261,60 @@ msgstr "Litmyndir með {0} sem birtustig"
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Colour needs R, G and B: these filters were stacked together"
 msgstr "Litur krefst R, G og B: þessar síur voru staflaðar saman"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Click a feature on the planet for its longitude"
+msgstr "Smelltu á smáatriði á reikistjörnunni til að fá lengd þess"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Longitude {0:0.0}° ({1}), latitude {2:+0.0;-0.0}°"
+msgstr "Lengd {0:0.0}° ({1}), breidd {2:+0.0;-0.0}°"
+
+#: Sidralune/Views/PlanetaryView.cs Sidralune/Views/SolarSystemView.cs
+msgid "Central meridian transits"
+msgstr "Þverganir um miðlengdarbaug"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Making the map"
+msgstr "Gerir kortið"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Animation…"
+msgstr "Hreyfimynd…"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "An animation needs images taken at different times"
+msgstr "Hreyfimynd þarf myndir teknar á ólíkum tímum"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Animated GIF"
+msgstr "Hreyfð GIF-mynd"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Making the animation"
+msgstr "Gerir hreyfimyndina"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Animation saved: {0} frame"
+msgid_plural "Animation saved: {0} frames"
+msgstr[0] "Hreyfimynd vistuð: {0} rammi"
+msgstr[1] "Hreyfimynd vistuð: {0} rammar"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Report…"
+msgstr "Skýrsla…"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Web page"
+msgstr "Vefsíða"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Writing the report"
+msgstr "Skrifar skýrsluna"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Report saved. Open it in a browser to read, print or save it as a PDF."
+msgstr "Skýrslan vistuð. Opnaðu hana í vafra til að lesa, prenta eða vista sem PDF."
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Measure orientation"
@@ -6991,6 +7101,10 @@ msgid "Colour & tone"
 msgstr "Litur og tónn"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "Add a caption under the image"
+msgstr "Bæta myndatexta undir myndina"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "Sharpening presets"
 msgstr "Skerpingarforstillingar"
 
@@ -7749,6 +7863,10 @@ msgstr "Um"
 msgid "Site"
 msgstr "Staður"
 
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Scale"
+msgstr "Kvarði"
+
 #: Sidralune/Views/SettingsView.cs
 msgid "Latitude (°, N positive)"
 msgstr "Breidd (°, N jákvætt)"
@@ -7966,6 +8084,22 @@ msgstr "Ekkert er sótt sjálfkrafa. Ráðlögð gagnasöfn eru forvalin. DE440s
 #: Sidralune/Views/SettingsView.cs Sidralune/Views/SolarSystemView.cs
 msgid "Observer"
 msgstr "Athugandi"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Instrument"
+msgstr "Tæki"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Scale (″/px)"
+msgstr "Kvarði (″/px)"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "The object, the time and the central meridian come from the image; the instrument and the scale start from the equipment in use."
+msgstr "Fyrirbærið, tíminn og miðlengdarbaugurinn koma úr myndinni; tækið og kvarðinn byrja á búnaðinum sem er notaður."
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Caption"
+msgstr "Myndatexti"
 
 #: Sidralune/Views/SettingsView.cs
 msgid "Age (affects dark-adapted pupil)"
@@ -9048,8 +9182,8 @@ msgid "Moon: libration l = {0:+0.00;-0.00}°, b = {1:+0.00;-0.00}°, axis PA {2:
 msgstr "Tungl: vik l = {0:+0.00;-0.00}°, b = {1:+0.00;-0.00}°, PA áss {2:0.0}°, samlengd {3:0.0}°"
 
 #: Sidralune/Views/SolarSystemView.cs
-msgid "Jupiter: CM System I {0:0.0}°, II {1:0.0}°, III {2:0.0}°  (GRS transits when System II ≈ GRS longitude, see JUPOS)"
-msgstr "Júpíter: CM System I {0:0.0}°, II {1:0.0}°, III {2:0.0}°  (Rauði bletturinn fer yfir þegar System II ≈ lengd blettsins, sjá JUPOS)"
+msgid "Jupiter: CM System I {0:0.0}°, II {1:0.0}°, III {2:0.0}°"
+msgstr "Júpíter: ML kerfi I {0:0.0}°, II {1:0.0}°, III {2:0.0}°"
 
 #: Sidralune/Views/SolarSystemView.cs
 msgid "Saturn: ring tilt B = {0:+0.00;-0.00}°, P = {1:0.00}°"
@@ -9072,6 +9206,22 @@ msgid "Transits and occultations (local time); ✓ = Jupiter above 10° in a dar
 msgstr "Þvergöngur og myrkvar (staðartími); ✓ = Júpíter yfir 10° á dimmum himni"
 
 #: Sidralune/Views/SolarSystemView.cs
+msgid "{0}: longitude {1:0.0}° on the central meridian (local time); ✓ = above 10° in a dark sky"
+msgstr "{0}: lengd {1:0.0}° á miðlengdarbaug (staðartími); ✓ = yfir 10° á dimmum himni"
+
+#: Sidralune/Views/SolarSystemView.cs
+msgid "altitude {0:0}°"
+msgstr "hæð {0:0}°"
+
+#: Sidralune/Views/SolarSystemView.cs
+msgid "Central meridian transits (7 days)"
+msgstr "Þverganir um miðlengdarbaug (7 dagar)"
+
+#: Sidralune/Views/SolarSystemView.cs
+msgid "Longitude (°)"
+msgstr "Lengd (°)"
+
+#: Sidralune/Views/SolarSystemView.cs
 msgid "Jupiter's Galilean moons (as seen in binoculars: north up, west right)"
 msgstr "Galíleótungl Júpíters (eins og í handsjónauka: norður upp, vestur til hægri)"
 
@@ -9082,6 +9232,14 @@ msgstr "Atburður"
 #: Sidralune/Views/SolarSystemView.cs
 msgid "Time (UTC)"
 msgstr "Tími (UTC)"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Weight (%)"
+msgstr "Vægi (%)"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Made with Sidralune {0}"
+msgstr "Gert með Sidralune {0}"
 
 #: Sidralune/Views/SolarSystemView.cs
 msgid "Star mag"

@@ -192,8 +192,9 @@ namespace Sidralune.Core.Ephemeris
             double cm3, lat, pa;
             Orientation(Body.Jupiter, jdTDB, toBody, lightTime, out cm3, out lat, out pa);
             double d = jdTDB - lightTime - 2451545.0;
-            // System I/II rotate at 877.90 and 870.27 deg/day; offsets from WGCCRE W0 values
-            double wI = 67.1 + 877.900 * d, wII = 43.3 + 870.270 * d, wIII = 284.95 + 870.536 * d;
+            // System I/II rotate at 877.90 and 870.27 deg/day by definition; their offsets from System III make Meeus'
+            // example 43.a (1992 Dec 16 0h TD: CM I 268.06°, CM II 72.74°) come out
+            double wI = 68.22 + 877.900 * d, wII = 44.48 + 870.270 * d, wIII = 284.95 + 870.536 * d;
             sysIII = cm3;
             sysI = AstroMath.NormalizeDeg(cm3 + (wI - wIII));
             sysII = AstroMath.NormalizeDeg(cm3 + (wII - wIII));

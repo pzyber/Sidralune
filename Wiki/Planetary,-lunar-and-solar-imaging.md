@@ -22,6 +22,7 @@ The **Planetary** workspace processes high-frame-rate videos of the planets, the
   - [Noise reduction](#noise-reduction)
   - [Limb & halos](#limb--halos)
   - [Colour & tone](#colour--tone)
+  - [Caption](#caption)
   - [Profiles](#profiles)
   - [Sharpening many images](#sharpening-many-images)
 - [Derotation](#derotation)
@@ -29,6 +30,8 @@ The **Planetary** workspace processes high-frame-rate videos of the planets, the
   - [Filters and colour](#filters-and-colour)
   - [Measuring the orientation](#measuring-the-orientation)
   - [Moons, shadows and rings](#moons-shadows-and-rings)
+  - [Clicking a feature](#clicking-a-feature)
+  - [Maps, animations and reports](#maps-animations-and-reports)
 - [Solar & lunar](#solar--lunar)
 - [Field rotation on alt-az mounts](#field-rotation-on-alt-az-mounts)
 - [WinJUPOS file names](#winjupos-file-names)
@@ -163,6 +166,17 @@ Sharpening leaves a bright rim inside a planet's limb and a dark ring outside it
 
 The **Solar & lunar** tab has a separate **Wavelet sharpen** button with fixed settings, for quick full-disc sharpening.
 
+### Caption
+
+With **Add a caption under the image**, a black band with the observation's details is put under the image, in the preview, in **Save result…** and in what **Sharpen files…** and **Watch folder…** save:
+
+- the object and the time (from FITS `DATE-OBS` or the WinJUPOS file name), in UT;
+- the central meridian at that time: Systems I, II and III for Jupiter, the one longitude for Saturn, Mars and Venus;
+- the **Instrument** and the **Scale (″/px)**, which start from the equipment in use (the telescope with its reducer or Barlow, and the camera) and can be changed;
+- the **Observer** and the site, and any **Notes**.
+
+The object is the one chosen in **Profile**, else the one the file name gives. The caption's settings are kept with the other settings, and the Derotation tab's results, animations and reports use them too.
+
 ### Profiles
 
 Jupiter, Saturn, Mars and the Moon each need their own sharpening, so the tab keeps a **profile** for each object: the steps, the deconvolution settings and all the live settings. **Profile** shows the object the settings are for: **Other** (images whose object is not known), the Sun, the Moon or a planet.
@@ -231,6 +245,18 @@ Jupiter's moons and their shadows move along the moons' orbits, not with the pla
 
 Saturn's rings look the same as the planet turns, so they are kept as they are wherever they are seen, beside the globe or in front of it, and only the globe is derotated. Saturn's disc is found from the rings' length (they always reach 2.27 equatorial radii along their long axis) rather than from its limb, which the rings hide.
 
+### Clicking a feature
+
+After **Derotate & stack to target time**, click a feature on the planet (a spot, a festoon, a dark marking on Mars). A notification gives its longitude at the target time and its latitude: for Jupiter in System I within 10° of the equator and in System II elsewhere, for Saturn in System III, for Mars in its own longitudes. **Central meridian transits** then opens [Solar system → Planets & moons](Solar-system#planets--moons) with that longitude, listing when the feature is on the central meridian over the coming week, and so best placed to be imaged again.
+
+### Maps, animations and reports
+
+| Button | What it makes |
+|---|---|
+| **Map** | A cylindrical map of the planet from the images in the list, each at its own time and central meridian: longitude across, from 360° at the left to 0° at the right (Jupiter in System II), latitude from +90° at the top to -90° at the bottom, with a 30° grid. Where several images show a place, the one that sees it most squarely counts most, and the edges of the disc are left out. The map is shown in the tab; **Save result…** saves it |
+| **Animation…** | An animated GIF: **Animation frames** pictures of the planet at evenly spaced times from the first image to the last, each derotated and combined from all the images as **Derotate & stack to target time** does, shown at **Frames per second** and looping. With the caption on, each picture has its own time and central meridian |
+| **Report…** | An observation report as one web page, with its pictures inside it: the observer, site, instrument, scale, target time and central meridian, the derotated result, the map, and a table of the images with their filter, time, central meridian, how far each was turned and its weight. Open it in a browser to read or print it, or to save it as a PDF |
+
 ## Solar & lunar
 
 Tools for full-disc and close-up images of the Sun and Moon. Click **Open image…**.
@@ -264,6 +290,6 @@ WinJUPOS identifies images by the time in their file names, in the form `YYYY-MM
 2. **Pre-process** each: Object mode Planetary, Centre object, Reject edge frames, Keep best percent 100, Format Ser, Win jupos naming on.
 3. **Lucky stacking**: Stack % `25`, Ap size 48, Local quality on. **Save stacks…**.
 4. **Derotation**: add the five stacks, planet Jupiter, target time in the middle, **Derotate & stack to target time**, **Save result…**.
-5. **Sharpen & deconvolve**: open the derotated image, deconvolve gently, then wavelet sharpen with layer 2 strongest, **Align RGB channels (ADC)**, raise **Protect limb** if a bright rim shows, and **Save result…**. These settings become the Jupiter profile.
+5. **Sharpen & deconvolve**: open the derotated image, deconvolve gently, then wavelet sharpen with layer 2 strongest, **Align RGB channels (ADC)**, raise **Protect limb** if a bright rim shows, turn on the **Caption**, and **Save result…**. These settings become the Jupiter profile.
 6. Optionally fine-tune colour and levels in [Process](Image-processing).
 7. On later nights, **Sharpen files…** sharpens all the Jupiter stacks with that profile in one go, or **Watch folder…** sharpens each stack as soon as it is saved.

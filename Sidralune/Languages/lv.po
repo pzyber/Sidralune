@@ -6118,6 +6118,22 @@ msgstr "Uzrauga {0}"
 msgid "Sharpened {0}"
 msgstr "Asināts: {0}"
 
+#: Sidralune/Views/PlanetaryView.cs Sidralune/Views/SolarSystemView.cs
+msgid "System I"
+msgstr "Sistēma I"
+
+#: Sidralune/Views/PlanetaryView.cs Sidralune/Views/SolarSystemView.cs
+msgid "System III"
+msgstr "Sistēma III"
+
+#: Sidralune/Views/PlanetaryView.cs Sidralune/Views/SolarSystemView.cs
+msgid "System II"
+msgstr "Sistēma II"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Observation report"
+msgstr "Novērojumu pārskats"
+
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Add stacked images of the same planet (times from FITS DATE-OBS or WinJUPOS file names)"
 msgstr "Pievienojiet tās pašas planētas sakrautus attēlus (laiki no FITS DATE-OBS vai WinJUPOS failu nosaukumiem)"
@@ -6141,6 +6157,18 @@ msgstr "Attēls ir spoguļots"
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Target time (UTC)"
 msgstr "Mērķa laiks (UTC)"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Central meridian (I / II / III)"
+msgstr "Centrālais meridiāns (I / II / III)"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Central meridian"
+msgstr "Centrālais meridiāns"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Images"
+msgstr "Attēli"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Limb darkening comp."
@@ -6167,11 +6195,39 @@ msgid "Follow moons and shadows"
 msgstr "Sekot pavadoņiem un ēnām"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "Animation frames"
+msgstr "Animācijas kadri"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Frames per second"
+msgstr "Kadri sekundē"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "{0} image"
 msgid_plural "{0} images, in time order"
 msgstr[0] "{0} attēls"
 msgstr[1] "{0} attēli, laika secībā"
 msgstr[2] "{0} attēlu, laika secībā"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "span {0:0.0} min"
+msgstr "laika posms {0:0.0} min"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Derotated to the target time"
+msgstr "Derotēts uz mērķa laiku"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Map"
+msgstr "Karte"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Map in System II longitudes, from 360° at the left to 0° at the right, latitudes +90° to -90°"
+msgstr "Karte II sistēmas garumos, no 360° pa kreisi līdz 0° pa labi, platumi no +90° līdz -90°"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Map in longitudes from 360° at the left to 0° at the right, latitudes +90° to -90°"
+msgstr "Karte garumos no 360° pa kreisi līdz 0° pa labi, platumi no +90° līdz -90°"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Loading {0} image"
@@ -6226,6 +6282,61 @@ msgstr "Krāsainie attēli ar {0} kā spožumu"
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Colour needs R, G and B: these filters were stacked together"
 msgstr "Krāsai vajag R, G un B: šie filtri tika saskaitīti kopā"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Click a feature on the planet for its longitude"
+msgstr "Noklikšķiniet uz planētas detaļas, lai redzētu tās garumu"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Longitude {0:0.0}° ({1}), latitude {2:+0.0;-0.0}°"
+msgstr "Garums {0:0.0}° ({1}), platums {2:+0.0;-0.0}°"
+
+#: Sidralune/Views/PlanetaryView.cs Sidralune/Views/SolarSystemView.cs
+msgid "Central meridian transits"
+msgstr "Centrālā meridiāna šķērsojumi"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Making the map"
+msgstr "Veido karti"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Animation…"
+msgstr "Animācija…"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "An animation needs images taken at different times"
+msgstr "Animācijai vajag dažādos laikos uzņemtus attēlus"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Animated GIF"
+msgstr "Animēts GIF"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Making the animation"
+msgstr "Veido animāciju"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Animation saved: {0} frame"
+msgid_plural "Animation saved: {0} frames"
+msgstr[0] "Animācija saglabāta: {0} kadrs"
+msgstr[1] "Animācija saglabāta: {0} kadri"
+msgstr[2] "Animācija saglabāta: {0} kadru"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Report…"
+msgstr "Pārskats…"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Web page"
+msgstr "Tīmekļa lapa"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Writing the report"
+msgstr "Raksta pārskatu"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Report saved. Open it in a browser to read, print or save it as a PDF."
+msgstr "Pārskats saglabāts. Atveriet to pārlūkā, lai lasītu, drukātu vai saglabātu kā PDF."
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Measure orientation"
@@ -7016,6 +7127,10 @@ msgid "Colour & tone"
 msgstr "Krāsa un tonis"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "Add a caption under the image"
+msgstr "Pievienot parakstu zem attēla"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "Sharpening presets"
 msgstr "Asināšanas iestatījumu kopas"
 
@@ -7775,6 +7890,10 @@ msgstr "Par"
 msgid "Site"
 msgstr "Vieta"
 
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Scale"
+msgstr "Mērogs"
+
 #: Sidralune/Views/SettingsView.cs
 msgid "Latitude (°, N positive)"
 msgstr "Platums (°, N pozitīvs)"
@@ -7993,6 +8112,22 @@ msgstr "Nekas netiek lejupielādēts automātiski. Ieteiktās datu kopas ir iepr
 #: Sidralune/Views/SettingsView.cs Sidralune/Views/SolarSystemView.cs
 msgid "Observer"
 msgstr "Novērotājs"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Instrument"
+msgstr "Instruments"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Scale (″/px)"
+msgstr "Mērogs (″/px)"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "The object, the time and the central meridian come from the image; the instrument and the scale start from the equipment in use."
+msgstr "Objekts, laiks un centrālais meridiāns nāk no attēla; instruments un mērogs sākas no izmantotā aprīkojuma."
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Caption"
+msgstr "Paraksts"
 
 #: Sidralune/Views/SettingsView.cs
 msgid "Age (affects dark-adapted pupil)"
@@ -9075,8 +9210,8 @@ msgid "Moon: libration l = {0:+0.00;-0.00}°, b = {1:+0.00;-0.00}°, axis PA {2:
 msgstr "Mēness: librācija l = {0:+0.00;-0.00}°, b = {1:+0.00;-0.00}°, ass PA {2:0.0}°, kolongitūda {3:0.0}°"
 
 #: Sidralune/Views/SolarSystemView.cs
-msgid "Jupiter: CM System I {0:0.0}°, II {1:0.0}°, III {2:0.0}°  (GRS transits when System II ≈ GRS longitude, see JUPOS)"
-msgstr "Jupiters: CM System I {0:0.0}°, II {1:0.0}°, III {2:0.0}°  (GRS šķērso, kad System II ≈ GRS garums, sk. JUPOS)"
+msgid "Jupiter: CM System I {0:0.0}°, II {1:0.0}°, III {2:0.0}°"
+msgstr "Jupiters: CM sistēma I {0:0.0}°, II {1:0.0}°, III {2:0.0}°"
 
 #: Sidralune/Views/SolarSystemView.cs
 msgid "Saturn: ring tilt B = {0:+0.00;-0.00}°, P = {1:0.00}°"
@@ -9099,6 +9234,22 @@ msgid "Transits and occultations (local time); ✓ = Jupiter above 10° in a dar
 msgstr "Tranzīti un aizklāšanas (vietējais laiks); ✓ = Jupiters virs 10° tumšās debesīs"
 
 #: Sidralune/Views/SolarSystemView.cs
+msgid "{0}: longitude {1:0.0}° on the central meridian (local time); ✓ = above 10° in a dark sky"
+msgstr "{0}: garums {1:0.0}° centrālajā meridiānā (vietējais laiks); ✓ = virs 10° tumšās debesīs"
+
+#: Sidralune/Views/SolarSystemView.cs
+msgid "altitude {0:0}°"
+msgstr "augstums {0:0}°"
+
+#: Sidralune/Views/SolarSystemView.cs
+msgid "Central meridian transits (7 days)"
+msgstr "Centrālā meridiāna šķērsojumi (7 dienas)"
+
+#: Sidralune/Views/SolarSystemView.cs
+msgid "Longitude (°)"
+msgstr "Garums (°)"
+
+#: Sidralune/Views/SolarSystemView.cs
 msgid "Jupiter's Galilean moons (as seen in binoculars: north up, west right)"
 msgstr "Jupitera Galileja pavadoņi (kā binoklī: ziemeļi augšā, rietumi pa labi)"
 
@@ -9109,6 +9260,14 @@ msgstr "Notikums"
 #: Sidralune/Views/SolarSystemView.cs
 msgid "Time (UTC)"
 msgstr "Laiks (UTC)"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Weight (%)"
+msgstr "Svars (%)"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Made with Sidralune {0}"
+msgstr "Veidots ar Sidralune {0}"
 
 #: Sidralune/Views/SolarSystemView.cs
 msgid "Star mag"

@@ -365,5 +365,113 @@ namespace Sidralune.AppTests
                 OnUi(() => { items.Clear(); Field<Action>(view, "_deroRefresh")(); Field<NumericUpDown>(view, "_deroNorth").Value = 0; Field<CheckBox>(view, "_deroMirror").Checked = false; });
             }
         }
+
+        [TestMethod]
+        public void TestPlanetaryPresentationTools()
+        {
+            var view = View<PlanetaryView>("planetary");
+            var tabs = (TabbedPanel)typeof(PlanetaryView).GetField("_tabs", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(view);
+            OnUi(() => tabs.Select(3));
+            Settle();
+            string dir = Path.Combine(Root, "presentation");
+            if (Directory.Exists(dir)) Directory.Delete(dir, true);
+            Directory.CreateDirectory(dir);
+            var b = Core.Ephemeris.Body.Jupiter;
+            var t0 = new DateTime(2026, 11, 28, 21, 30, 0, DateTimeKind.Utc);
+            Func<DateTime, double[]> ephem = t =>
+            {
+                var ctx = new Core.SkyContext(AppState.Site, Core.Time.AstroTime.FromDateTime(t));
+                var pl = ctx.BodyPlace(b);
+                double cm, lat, pa;
+                Core.Ephemeris.PlanetPhysics.Orientation(b, ctx.JdTDB, pl.Astrometric.ToVector(), pl.LightTimeDays, out cm, out lat, out pa);
+                return new[] { pa, lat };
+            };
+            double period = SphereDerotation.PeriodHours(b);
+            var files = new List<string>();
+            foreach (int min in new[] { 0, 6, 12 })
+            {
+                var at = t0.AddMinutes(min);
+                var e = ephem(at);
+                var g = new DiscGeometry { Cx = 120, Cy = 100, Radius = 70, Flattening = 0.935, PoleAngleDeg = e[0], SubObserverLatDeg = e[1] };
+                string f = Path.Combine(dir, string.Format("{0:yyyy-MM-dd-HHmm}_0-U-RGB-Jup.tif", at));
+                var mono = PlanetRenderer.Render(240, 200, g, (at - t0).TotalSeconds, period);
+                TiffIO.Write(f, new AstroImage(240, 200, new[] { mono.Data[0], mono.Data[0].Select(v => v * 0.85f).ToArray(), mono.Data[0].Select(v => v * 0.7f).ToArray() }));
+                files.Add(f);
+            }
+            var job = Field<JobSlot>(view, "_deroJob");
+            var items = Field<System.Collections.IList>(view, "_deroItems");
+            var settings = AppState.Settings;
+            bool captionWas = settings.CaptionOn;
+            string observerWas = settings.ObserverName;
+            try
+            {
+                OnUi(() => { items.Clear(); Field<Action>(view, "_deroRefresh")(); Field<NumericUpDown>(view, "_deroNorth").Value = 0; Field<CheckBox>(view, "_deroMirror").Checked = false; });
+                OnUi(() => Field<Action<string[]>>(view, "_deroLoad")(files.ToArray()));
+                CheckTrue("The images are loaded", WaitFor(() => !job.Busy && items.Count == 3, 20000));
+                var grid = OnUi(() => Button(view, "Derotate & stack to target time").Parent.Parent);
+                var info = OnUi(() => All(grid).OfType<Label>().First(l => l.Tag as string == "dim" && l.MaximumSize.Width == 340));
+                OnUi(() => Button(view, "Derotate & stack to target time").PerformClick());
+                CheckTrue("Derotated, and it says a feature can be clicked", WaitFor(() => !job.Busy && OnUi(() => info.Text).Contains("Click a feature on the planet for its longitude"), 60000), OnUi(() => info.Text));
+
+                // a click on the middle of the disc: the central meridian's longitude at the target time
+                var transits = OnUi(() => Button(view, "Central meridian transits"));
+                CheckTrue("Central meridian transits waits for a feature", !OnUi(() => transits.Enabled));
+                var viewer = OnUi(() => All(view).OfType<ImageViewer>().First(v => v.EmptyText.StartsWith("Add stacked images")));
+                var click = (Delegate)typeof(ImageViewer).GetField("ImageClick", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(viewer);
+                // a point on the central meridian, north of the equatorial band: System II
+                var state0 = Field<object>(view, "_deroLast");
+                var run0 = state0.GetType().GetField("Run").GetValue(state0);
+                var first = ((System.Collections.IList)run0.GetType().GetField("Items").GetValue(run0))[0];
+                var disc = (DiscGeometry)first.GetType().GetField("Geo").GetValue(first);
+                var target = (DateTime)run0.GetType().GetField("Target").GetValue(run0);
+                double cx, cy;
+                SphereDerotation.ImagePoint(disc, 0, 0.4, out cx, out cy);
+                OnUi(() => click.DynamicInvoke(cx, cy, new MouseEventArgs(MouseButtons.Left, 1, (int)cx, (int)cy, 0)));
+                var feature = Field<object>(view, "_deroFeature");
+                CheckTrue("A feature is picked", feature != null && OnUi(() => transits.Enabled));
+                Func<string, double> get = name => Convert.ToDouble(feature.GetType().GetField(name).GetValue(feature));
+                int system = (int)feature.GetType().GetField("System").GetValue(feature);
+                double cm = Science.SolarSystem.CentralMeridians.At(b, system, Core.Time.AstroTime.FromDateTime(target).JdTT);
+                CheckTrue("Its longitude is near the central meridian, in System II at its latitude", system == 2 && Math.Abs(Math.IEEERemainder(get("Longitude") - cm, 360)) < 1 && get("Latitude") > 10,
+                    string.Format("{0:0.0}° (CM {1:0.0}°), latitude {2:0.0}°, System {3}", get("Longitude"), cm, get("Latitude"), system));
+                CheckTrue("It says so", WaitFor(() => Toasts().Any(x => x.StartsWith("Longitude ") && x.Contains("System II"))), string.Join(" | ", Toasts()));
+                OnUi(() => transits.PerformClick());
+                var solar = View<SolarSystemView>("solarsystem");
+                CheckTrue("The Solar system tab lists its transits", WaitFor(() => OnUi(() => All(solar).OfType<TextBox>().Any(x => x.Text.StartsWith("Jupiter (System II): longitude"))), 30000)
+                    && Math.Abs((double)OnUi(() => Field<NumericUpDown>(solar, "_cmLon").Value) - Math.Round(get("Longitude"), 1)) < 0.06);
+                OnUi(() => MainForm.Instance.Navigate("planetary"));
+
+                // the map: System II longitudes across, with its grid
+                OnUi(() => Button(view, "Map").PerformClick());
+                CheckTrue("The map is shown", WaitFor(() => !job.Busy && OnUi(() => info.Text).StartsWith("Map in System II longitudes"), 60000));
+                var map = OnUi(() => viewer.Image);
+                CheckTrue("A cylindrical map, twice as wide as high", map.Width >= 720 && map.Height * 2 == map.Width && map.Channels == 3, map.Width + "×" + map.Height);
+
+                // the report: the observation, both pictures inside the page, and every image
+                OnUi(() => settings.ObserverName = "A. Observer");
+                var state = Field<object>(view, "_deroLast");
+                var run = state.GetType().GetField("Run").GetValue(state);
+                var result = state.GetType().GetField("Result").GetValue(state);
+                var shown = (AstroImage)state.GetType().GetField("Shown").GetValue(state);
+                var html = (string)typeof(PlanetaryView).GetMethod("ReportHtml", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).Invoke(null, new object[] { run, result, shown, map });
+                int pictures = System.Text.RegularExpressions.Regex.Matches(html, "<img src=\"data:image/png;base64,").Count;
+                CheckTrue("The report has the observer, both pictures and the three images", html.Contains("A. Observer") && pictures == 2 && files.All(f => html.Contains(Path.GetFileName(f))) && html.Contains("Central meridian (I / II / III)"), pictures + " pictures");
+
+                // a caption under the sharpened image, and none when it is off
+                OnUi(() => tabs.Select(2));
+                var img = ImageFile.Load(files[0]);
+                OnUi(() => Call(view, "SetSharpenImage", img, files[0]));
+                var sharpViewer = Field<ImageViewer>(view, "_sharpViewer");
+                var waves = Field<JobSlot>(view, "_waveletJob");
+                CheckTrue("Without a caption the image is its own size", WaitFor(() => !waves.Busy && OnUi(() => sharpViewer.Image) != null && OnUi(() => sharpViewer.Image.Height) == 200, 20000));
+                OnUi(() => Field<CheckBox>(view, "_captionOn").Checked = true);
+                CheckTrue("With one a band is added under it", WaitFor(() => !waves.Busy && OnUi(() => sharpViewer.Image.Height) > 230, 20000), OnUi(() => sharpViewer.Image.Height).ToString());
+                CheckTrue("And the setting is kept", settings.CaptionOn);
+            }
+            finally
+            {
+                OnUi(() => { Field<CheckBox>(view, "_captionOn").Checked = captionWas; settings.ObserverName = observerWas; items.Clear(); Field<Action>(view, "_deroRefresh")(); });
+            }
+        }
     }
 }

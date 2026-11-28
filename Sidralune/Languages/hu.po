@@ -6100,6 +6100,22 @@ msgstr "Figyelt mappa: {0}"
 msgid "Sharpened {0}"
 msgstr "Élesítve: {0}"
 
+#: Sidralune/Views/PlanetaryView.cs Sidralune/Views/SolarSystemView.cs
+msgid "System I"
+msgstr "I. rendszer"
+
+#: Sidralune/Views/PlanetaryView.cs Sidralune/Views/SolarSystemView.cs
+msgid "System III"
+msgstr "III. rendszer"
+
+#: Sidralune/Views/PlanetaryView.cs Sidralune/Views/SolarSystemView.cs
+msgid "System II"
+msgstr "II. rendszer"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Observation report"
+msgstr "Megfigyelési jelentés"
+
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Add stacked images of the same planet (times from FITS DATE-OBS or WinJUPOS file names)"
 msgstr "Adja hozzá ugyanannak a bolygónak az összeadott képeit (időpontok a FITS DATE-OBS-ból vagy WinJUPOS fájlnevekből)"
@@ -6123,6 +6139,18 @@ msgstr "A kép tükrözött"
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Target time (UTC)"
 msgstr "Célidő (UTC)"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Central meridian (I / II / III)"
+msgstr "Centrálmeridián (I / II / III)"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Central meridian"
+msgstr "Centrálmeridián"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Images"
+msgstr "Képek"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Limb darkening comp."
@@ -6149,10 +6177,38 @@ msgid "Follow moons and shadows"
 msgstr "Holdak és árnyékok követése"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "Animation frames"
+msgstr "Az animáció képkockái"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Frames per second"
+msgstr "Képkocka másodpercenként"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "{0} image"
 msgid_plural "{0} images, in time order"
 msgstr[0] "{0} kép"
 msgstr[1] "{0} kép, időrendben"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "span {0:0.0} min"
+msgstr "időtartam {0:0.0} perc"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Derotated to the target time"
+msgstr "A célidőre derotálva"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Map"
+msgstr "Térkép"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Map in System II longitudes, from 360° at the left to 0° at the right, latitudes +90° to -90°"
+msgstr "Térkép a II. rendszer hosszúságaiban, balra 360°, jobbra 0°, szélességek +90°-tól -90°-ig"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Map in longitudes from 360° at the left to 0° at the right, latitudes +90° to -90°"
+msgstr "Térkép hosszúságokban, balra 360°, jobbra 0°, szélességek +90°-tól -90°-ig"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Loading {0} image"
@@ -6205,6 +6261,60 @@ msgstr "Színes képek, fényességként {0}"
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Colour needs R, G and B: these filters were stacked together"
 msgstr "A színhez R, G és B kell: ezek a szűrők együtt lettek összegezve"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Click a feature on the planet for its longitude"
+msgstr "Kattintson a bolygó egy részletére a hosszúságáért"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Longitude {0:0.0}° ({1}), latitude {2:+0.0;-0.0}°"
+msgstr "Hosszúság {0:0.0}° ({1}), szélesség {2:+0.0;-0.0}°"
+
+#: Sidralune/Views/PlanetaryView.cs Sidralune/Views/SolarSystemView.cs
+msgid "Central meridian transits"
+msgstr "Átvonulások a centrálmeridiánon"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Making the map"
+msgstr "Térkép készítése"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Animation…"
+msgstr "Animáció…"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "An animation needs images taken at different times"
+msgstr "Az animációhoz különböző időpontokban készült képek kellenek"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Animated GIF"
+msgstr "Animált GIF"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Making the animation"
+msgstr "Animáció készítése"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Animation saved: {0} frame"
+msgid_plural "Animation saved: {0} frames"
+msgstr[0] "Animáció mentve: {0} képkocka"
+msgstr[1] "Animáció mentve: {0} képkocka"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Report…"
+msgstr "Jelentés…"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Web page"
+msgstr "Weblap"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Writing the report"
+msgstr "Jelentés írása"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Report saved. Open it in a browser to read, print or save it as a PDF."
+msgstr "A jelentés mentve. Nyissa meg böngészőben, hogy elolvassa, kinyomtassa vagy PDF-ként mentse."
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Measure orientation"
@@ -6991,6 +7101,10 @@ msgid "Colour & tone"
 msgstr "Szín és tónus"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "Add a caption under the image"
+msgstr "Képaláírás a kép alá"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "Sharpening presets"
 msgstr "Élesítési beállításkészletek"
 
@@ -7749,6 +7863,10 @@ msgstr "Névjegy"
 msgid "Site"
 msgstr "Helyszín"
 
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Scale"
+msgstr "Lépték"
+
 #: Sidralune/Views/SettingsView.cs
 msgid "Latitude (°, N positive)"
 msgstr "Szélesség (°, É pozitív)"
@@ -7966,6 +8084,22 @@ msgstr "Semmi sem töltődik le automatikusan. Az ajánlott adatkészletek előr
 #: Sidralune/Views/SettingsView.cs Sidralune/Views/SolarSystemView.cs
 msgid "Observer"
 msgstr "Megfigyelő"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Instrument"
+msgstr "Műszer"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Scale (″/px)"
+msgstr "Lépték (″/px)"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "The object, the time and the central meridian come from the image; the instrument and the scale start from the equipment in use."
+msgstr "Az objektum, az idő és a centrálmeridián a képből jön; a műszer és a lépték a használt felszerelésből indul."
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Caption"
+msgstr "Képaláírás"
 
 #: Sidralune/Views/SettingsView.cs
 msgid "Age (affects dark-adapted pupil)"
@@ -9048,8 +9182,8 @@ msgid "Moon: libration l = {0:+0.00;-0.00}°, b = {1:+0.00;-0.00}°, axis PA {2:
 msgstr "Hold: libráció l = {0:+0.00;-0.00}°, b = {1:+0.00;-0.00}°, tengely PA {2:0.0}°, kolongitúdó {3:0.0}°"
 
 #: Sidralune/Views/SolarSystemView.cs
-msgid "Jupiter: CM System I {0:0.0}°, II {1:0.0}°, III {2:0.0}°  (GRS transits when System II ≈ GRS longitude, see JUPOS)"
-msgstr "Jupiter: CM System I {0:0.0}°, II {1:0.0}°, III {2:0.0}°  (a GRS delel, amikor System II ≈ GRS hosszúság, lásd JUPOS)"
+msgid "Jupiter: CM System I {0:0.0}°, II {1:0.0}°, III {2:0.0}°"
+msgstr "Jupiter: CM I. rendszer {0:0.0}°, II. {1:0.0}°, III. {2:0.0}°"
 
 #: Sidralune/Views/SolarSystemView.cs
 msgid "Saturn: ring tilt B = {0:+0.00;-0.00}°, P = {1:0.00}°"
@@ -9072,6 +9206,22 @@ msgid "Transits and occultations (local time); ✓ = Jupiter above 10° in a dar
 msgstr "Átvonulások és fedések (helyi idő); ✓ = Jupiter 10° felett sötét égen"
 
 #: Sidralune/Views/SolarSystemView.cs
+msgid "{0}: longitude {1:0.0}° on the central meridian (local time); ✓ = above 10° in a dark sky"
+msgstr "{0}: {1:0.0}° hosszúság a centrálmeridiánon (helyi idő); ✓ = 10° felett sötét égen"
+
+#: Sidralune/Views/SolarSystemView.cs
+msgid "altitude {0:0}°"
+msgstr "magasság {0:0}°"
+
+#: Sidralune/Views/SolarSystemView.cs
+msgid "Central meridian transits (7 days)"
+msgstr "Átvonulások a centrálmeridiánon (7 nap)"
+
+#: Sidralune/Views/SolarSystemView.cs
+msgid "Longitude (°)"
+msgstr "Hosszúság (°)"
+
+#: Sidralune/Views/SolarSystemView.cs
 msgid "Jupiter's Galilean moons (as seen in binoculars: north up, west right)"
 msgstr "A Jupiter Galilei-holdjai (ahogy binokulárban: észak fent, nyugat jobbra)"
 
@@ -9082,6 +9232,14 @@ msgstr "Esemény"
 #: Sidralune/Views/SolarSystemView.cs
 msgid "Time (UTC)"
 msgstr "Idő (UTC)"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Weight (%)"
+msgstr "Súly (%)"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Made with Sidralune {0}"
+msgstr "Készült a Sidralune {0} programmal"
 
 #: Sidralune/Views/SolarSystemView.cs
 msgid "Star mag"

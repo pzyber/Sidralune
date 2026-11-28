@@ -638,5 +638,89 @@ namespace Sidralune.Tests
             TiffIO.Write(p, new AstroImage(40, 30, 1));
             return p;
         }
+
+        [TestMethod]
+        public void TestPlanetaryPresentation()
+        {
+            // a surface point's pixel, and back again, for tilted, turned and mirrored discs
+            bool round = true; double worst = 0;
+            foreach (var g in new[] { new DiscGeometry { Cx = 100, Cy = 90, Radius = 70, Flattening = 0.935, PoleAngleDeg = 25, SubObserverLatDeg = 3 }, new DiscGeometry { Cx = 80, Cy = 80, Radius = 50, Flattening = 0.902, PoleAngleDeg = 200, SubObserverLatDeg = -20, Mirrored = true } })
+                for (double lon = -1.2; lon <= 1.2; lon += 0.3)
+                    for (double lat = -1.1; lat <= 1.1; lat += 0.275)
+                    {
+                        double x, y, mu, lon2, lat2;
+                        if (!SphereDerotation.ImageOfSurface(g, lon, lat, out x, out y, out mu)) continue;
+                        if (!SphereDerotation.SurfacePoint(g, x, y, out lon2, out lat2)) { round = false; continue; }
+                        worst = Math.Max(worst, Math.Max(Math.Abs(lon2 - lon), Math.Abs(lat2 - lat)));
+                    }
+            CheckTrue("A surface point's pixel leads back to it", round && worst < 1e-6, worst.ToString("E1"));
+
+            // two images of a turning planet, each with its central meridian, map the same longitudes alike
+            int w = 220, h = 200;
+            double period = 9.92492;
+            var disc = new DiscGeometry { Cx = 110, Cy = 100, Radius = 80, Flattening = 0.935, PoleAngleDeg = 10, SubObserverLatDeg = 3 };
+            double secs = 40 / 360.0 * period * 3600; // 40° of rotation apart
+            var a = PlanetRenderer.Render(w, h, disc, 0, period);
+            var b = PlanetRenderer.Render(w, h, disc, secs, period);
+            // the renderer turns the texture with time, so the central meridian moves on by the same angle
+            var mapA = PlanetMap.Project(new[] { a }, new[] { disc }, new[] { 0.0 }, 360);
+            var mapB = PlanetMap.Project(new[] { b }, new[] { disc }, new[] { 40.0 }, 360);
+            var wrong = PlanetMap.Project(new[] { b }, new[] { disc }, new[] { -40.0 }, 360);
+            Func<AstroImage, AstroImage, double[]> agree = (p, q) =>
+            {
+                double s = 0; int n = 0;
+                for (int i = 0; i < p.PixelCount; i++) if (p.Data[0][i] > 0 && q.Data[0][i] > 0) { s += Math.Abs(p.Data[0][i] - q.Data[0][i]); n++; }
+                return new[] { n > 0 ? s / n : 1, n };
+            };
+            var right = agree(mapA, mapB); var off = agree(mapA, wrong);
+            CheckTrue("The maps of two images agree where they overlap", mapA.Width == 360 && mapA.Height == 180 && right[1] > 5000 && right[0] < 0.02 && off[0] > 2.5 * right[0],
+                string.Format("{0:0.0000} over {1} px; with the wrong meridian {2:0.0000}", right[0], right[1], off[0]));
+            var both = PlanetMap.Project(new[] { a, b }, new[] { disc, disc }, new[] { 0.0, 40.0 }, 360);
+            int covA = mapA.Data[0].Count(v => v > 0), covBoth = both.Data[0].Count(v => v > 0);
+            CheckTrue("Two images cover more of the map than one", covBoth > covA * 1.15, covA + " → " + covBoth);
+            var grid = PlanetMap.DrawGrid(both, 30);
+            // the 180° meridian is the middle column; the grid brightens it in the dark polar region
+            CheckTrue("The grid is drawn", grid.Data[0][5 * 360 + 179] > both.Data[0][5 * 360 + 179] + 0.2 || grid.Data[0][5 * 360 + 180] > both.Data[0][5 * 360 + 180] + 0.2);
+
+            // a caption under the image, the image itself untouched
+            var cap = PlanetaryCaption.Render(a, new[] { "Jupiter  2026-11-28 21:30:00 UT", "CM I 12.3°  II 45.6°  III 78.9°", "", "Observer" });
+            CheckTrue("The caption is a band under the image", cap.Width == w && cap.Height > h + 30 && Enumerable.Range(0, w * h).All(i => cap.Data[0][i] == a.Data[0][i]) && cap.Data[0].Skip(w * h).Max() > 0.5);
+            CheckTrue("No lines: no caption", PlanetaryCaption.Render(a, new[] { "", " " }) == a);
+
+            // an animated GIF that Windows reads back: its frames, their size and their colours
+            string dir = Path.Combine(Path.GetTempPath(), "SidraluneTests", "gif");
+            Directory.CreateDirectory(dir);
+            string gif = Path.Combine(dir, "turning.gif");
+            var frames = Enumerable.Range(0, 3).Select(k =>
+            {
+                var m = PlanetRenderer.Render(120, 100, new DiscGeometry { Cx = 60, Cy = 50, Radius = 40, Flattening = 0.935, PoleAngleDeg = 10, SubObserverLatDeg = 3 }, k * 600, period).Data[0];
+                return new AstroImage(120, 100, new[] { m, m.Select(v => v * 0.8f).ToArray(), m.Select(v => v * 0.6f).ToArray() });
+            }).ToList();
+            GifWriter.Write(gif, frames, 20);
+            using (var img = System.Drawing.Image.FromFile(gif))
+            {
+                var dim = new System.Drawing.Imaging.FrameDimension(img.FrameDimensionsList[0]);
+                int count = img.GetFrameCount(dim);
+                double err = 0;
+                img.SelectActiveFrame(dim, 2);
+                using (var bmp = new System.Drawing.Bitmap(img))
+                    for (int y = 0; y < 100; y++)
+                        for (int x = 0; x < 120; x++)
+                        {
+                            var c = bmp.GetPixel(x, y);
+                            int i = y * 120 + x;
+                            err += (Math.Abs(c.R / 255.0 - Math.Min(1, frames[2].Data[0][i])) + Math.Abs(c.G / 255.0 - Math.Min(1, frames[2].Data[1][i])) + Math.Abs(c.B / 255.0 - Math.Min(1, frames[2].Data[2][i]))) / 3;
+                        }
+                err /= 12000;
+                CheckTrue("The GIF has its three frames at their size, in their colours", count == 3 && img.Width == 120 && img.Height == 100 && err < 0.02, count + " frames, mean error " + err.ToString("0.0000"));
+            }
+            string grey = Path.Combine(dir, "grey.gif");
+            GifWriter.Write(grey, new[] { a }, 10);
+            using (var bmp = new System.Drawing.Bitmap(grey))
+            {
+                int i = 100 * w + 110;
+                CheckTrue("A mono frame keeps its greys", Math.Abs(bmp.GetPixel(110, 100).R - Math.Round(Math.Min(1, a.Data[0][i]) * 255)) <= 1);
+            }
+        }
     }
 }

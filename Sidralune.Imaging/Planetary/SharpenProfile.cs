@@ -317,6 +317,16 @@ namespace Sidralune.Imaging.Planetary
             return null;
         }
 
+        /// <summary>The time in a WinJUPOS file name (YYYY-MM-DD-HHMM_T, T the tenth of a minute), UTC, or null.</summary>
+        public static DateTime? TimeFromName(string path)
+        {
+            if (string.IsNullOrEmpty(path)) return null;
+            var m = Regex.Match(Path.GetFileName(path), @"(\d{4})-(\d{2})-(\d{2})-(\d{2})(\d{2})_(\d)");
+            if (!m.Success) return null;
+            try { return new DateTime(int.Parse(m.Groups[1].Value), int.Parse(m.Groups[2].Value), int.Parse(m.Groups[3].Value), int.Parse(m.Groups[4].Value), int.Parse(m.Groups[5].Value), int.Parse(m.Groups[6].Value) * 6, DateTimeKind.Utc); }
+            catch (ArgumentOutOfRangeException) { return null; }
+        }
+
         /// <summary>The one-letter code the Pre-process tab writes after a WinJUPOS time ("J"), or "" for none.</summary>
         public static string Code(Body? b) => b.HasValue && Codes.ContainsValue(b.Value) ? Codes.First(kv => kv.Value == b.Value).Key.ToString() : "";
     }
@@ -342,10 +352,12 @@ namespace Sidralune.Imaging.Planetary
         }
 
         /// <summary>Sharpens one image with the profile and saves the result beside it; returns the result's path.</summary>
-        public static string Run(string input, SharpenProfile profile, CancellationToken ct = default(CancellationToken))
+        public static string Run(string input, SharpenProfile profile, CancellationToken ct = default(CancellationToken), Func<AstroImage, string, AstroImage> finish = null)
         {
             var img = IO.ImageFile.Load(input);
             var o = profile.Apply(img, ct);
+            // a caption, say, from the image and its file
+            if (finish != null) o = finish(o, input);
             string path = OutputPath(input);
             IO.TiffIO.Write(path, o);
             return path;

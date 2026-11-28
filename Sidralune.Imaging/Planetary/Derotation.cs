@@ -249,6 +249,29 @@ namespace Sidralune.Imaging.Planetary
         }
 
         /// <summary>
+        /// The image pixel showing a point of the planet's surface given by its body-frame longitude (radians, 0 at the
+        /// central meridian, increasing towards the west limb) and planetographic latitude, and the cosine of the angle
+        /// between the surface's normal there and the line of sight. False on the far side.
+        /// </summary>
+        public static bool ImageOfSurface(DiscGeometry g, double lon, double lat, out double ix, out double iy, out double mu)
+        {
+            double Re = g.Radius, Rp = g.Radius * g.Flattening;
+            double D = g.SubObserverLatDeg * AstroMath.Deg2Rad, cD = Math.Cos(D), sD = Math.Sin(D);
+            double pa = g.PoleAngleDeg * AstroMath.Deg2Rad, ca = Math.Cos(pa), sa = Math.Sin(pa);
+            // planetocentric latitude and radius of the spheroid there
+            double latc = Math.Atan2(Rp * Rp * Math.Sin(lat), Re * Re * Math.Cos(lat));
+            double r = Re * Rp / Math.Sqrt(Math.Pow(Rp * Math.Cos(latc), 2) + Math.Pow(Re * Math.Sin(latc), 2));
+            double bx = r * Math.Cos(latc) * Math.Sin(lon), bz = r * Math.Cos(latc) * Math.Cos(lon), by = r * Math.Sin(latc);
+            // body -> observer, and the normal's component towards the observer
+            double X = bx, Y = by * cD - bz * sD;
+            double nx = bx / (Re * Re), ny = by / (Rp * Rp), nz = bz / (Re * Re);
+            mu = (ny * sD + nz * cD) / Math.Sqrt(nx * nx + ny * ny + nz * nz);
+            ix = (X * ca - Y * sa) * (g.Mirrored ? -1 : 1) + g.Cx;
+            iy = -(X * sa + Y * ca) + g.Cy;
+            return mu > 0;
+        }
+
+        /// <summary>
         /// Derotate by dtSeconds (positive: show the planet as it would appear dtSeconds later).
         /// Pixels whose source lies on the hidden hemisphere are filled from the original image (or 0 if fillOriginal=false).
         /// Rings (g.RingOuter &gt; 0) look the same as the planet turns, so where they are seen, in front of the globe or
