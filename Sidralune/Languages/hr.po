@@ -6481,12 +6481,32 @@ msgid "Limb flattening"
 msgstr "Izravnavanje ruba"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "Sweet-spot flattening"
+msgstr "Izravnavanje sweet spota"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "Limb: centre ({0:0.0}, {1:0.0}), radius {2:0.0} px"
 msgstr "Rub: središte ({0:0.0}, {1:0.0}), polumjer {2:0.0} px"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "No disc found"
 msgstr "Disk nije pronađen"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Show the heliographic grid"
+msgstr "Prikaži heliografsku mrežu"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Detect the limb first"
+msgstr "Najprije pronađite rub"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Enter the time the image was taken (UTC)"
+msgstr "Unesite vrijeme snimanja slike (UTC)"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Set the limb by clicking"
+msgstr "Postavi rub klikanjem"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Detect limb"
@@ -6497,12 +6517,32 @@ msgid "Detecting the limb"
 msgstr "Traženje ruba"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "Click at least three points on the edge of the disc"
+msgstr "Kliknite barem tri točke na rubu diska"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Finish the limb"
+msgstr "Završi rub"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Click three or more points on the edge of the disc, spread round it"
+msgstr "Kliknite tri ili više točaka na rubu diska, raspoređenih uokolo"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "Flatten limb darkening"
 msgstr "Izravnaj zatamnjenje ruba"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Flattening limb darkening"
 msgstr "Izravnavanje zatamnjenja ruba"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Flatten the sweet spot"
+msgstr "Izravnaj sweet spot"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Flattening the sweet spot"
+msgstr "Izravnavanje sweet spota u tijeku"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Enhance prominences"
@@ -6513,8 +6553,52 @@ msgid "Enhancing prominences"
 msgstr "Isticanje protuberanci"
 
 #: Sidralune/Views/PlanetaryView.cs
-msgid "Colourise H-alpha"
-msgstr "Oboji H-alfa"
+msgid "Add a prominence exposure…"
+msgstr "Dodaj ekspoziciju protuberanci…"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "A longer exposure of the same disc, for the prominences"
+msgstr "Dulja ekspozicija istog diska, za protuberance"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Adding the prominences"
+msgstr "Dodavanje protuberanci"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "No disc found in {0}"
+msgstr "U {0} nije pronađen disk"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Invert the disc only"
+msgstr "Invertiraj samo disk"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Inverting the disc"
+msgstr "Invertiranje diska"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Add a prominence exposure lays the prominences of a longer exposure, taken the same way up, round the disc of this one, matched by their limbs. Invert the disc only shows the disc as a negative and keeps the prominences bright."
+msgstr "Dodaj ekspoziciju protuberanci postavlja protuberance iz dulje ekspozicije, snimljene u istom položaju, oko diska ove slike, usklađene po rubovima. Invertiraj samo disk prikazuje disk kao negativ i ostavlja protuberance svijetlima."
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Prominences"
+msgstr "Protuberance"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "H-alpha"
+msgstr "H-alfa"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Calcium K"
+msgstr "Kalcij K"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "White light"
+msgstr "Bijelo svjetlo"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Colourise"
+msgstr "Oboji"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Colourising"
@@ -6529,12 +6613,59 @@ msgid "Inverting"
 msgstr "Invertiranje"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "Grid every"
+msgstr "Mreža svakih"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Find sunspots"
+msgstr "Pronađi Sunčeve pjege"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Finding sunspots"
+msgstr "Traženje Sunčevih pjega"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "No sunspots found"
+msgstr "Nisu pronađene Sunčeve pjege"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "{0} sunspot found"
+msgid_plural "{0} sunspots found"
+msgstr[0] "Pronađena je {0} Sunčeva pjega"
+msgstr[1] "Pronađene su {0} Sunčeve pjege"
+msgstr[2] "Pronađeno je {0} Sunčevih pjega"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Each spot: latitude, Carrington longitude, distance from the central meridian (west +) and area in millionths of the hemisphere. Click the disc for any place's position. Set the image north angle and mirroring so the grid's north is the Sun's."
+msgstr "Svaka pjega: širina, Carringtonova dužina, udaljenost od središnjeg meridijana (zapad +) i površina u milijuntinama polutke. Kliknite disk za položaj mjesta. Postavite kut sjevera i zrcaljenje tako da sjever mreže bude Sunčev."
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Heliographic grid"
+msgstr "Heliografska mreža"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Click on the disc"
+msgstr "Kliknite disk"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Latitude {0:+0.0;-0.0}°, Carrington longitude {1:0.0}°, {2:+0.0;-0.0}° from the central meridian (west +)"
+msgstr "Širina {0:+0.0;-0.0}°, Carringtonova dužina {1:0.0}°, {2:+0.0;-0.0}° od središnjeg meridijana (zapad +)"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "Wavelet sharpen"
 msgstr "Izoštravanje valićima"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Wavelet sharpening"
 msgstr "Izoštravanje valićima"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "The sweet spot is the uneven brightness an H-alpha etalon leaves across the disc; a gradient from a tilted filter goes too. Limb darkening stays: flatten it separately."
+msgstr "Sweet spot je nejednolika svjetlina koju H-alfa etalon ostavlja na disku; nestaje i gradijent od nagnutog filtra. Zatamnjenje ruba ostaje: izravnajte ga zasebno."
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Disc"
+msgstr "Disk"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Stitch mosaic tiles…"

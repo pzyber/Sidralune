@@ -6457,12 +6457,32 @@ msgid "Limb flattening"
 msgstr "Jöfnun jaðars"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "Sweet-spot flattening"
+msgstr "Jöfnun ljósbletts"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "Limb: centre ({0:0.0}, {1:0.0}), radius {2:0.0} px"
 msgstr "Jaðar: miðja ({0:0.0}, {1:0.0}), radíus {2:0.0} px"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "No disc found"
 msgstr "Engin skífa fannst"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Show the heliographic grid"
+msgstr "Sýna sólarhnitanet"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Detect the limb first"
+msgstr "Finndu jaðarinn fyrst"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Enter the time the image was taken (UTC)"
+msgstr "Sláðu inn hvenær myndin var tekin (UTC)"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Set the limb by clicking"
+msgstr "Stilla jaðarinn með því að smella"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Detect limb"
@@ -6473,12 +6493,32 @@ msgid "Detecting the limb"
 msgstr "Leitar að jaðri"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "Click at least three points on the edge of the disc"
+msgstr "Smelltu á minnst þrjá punkta á jaðri skífunnar"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Finish the limb"
+msgstr "Ljúka jaðrinum"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Click three or more points on the edge of the disc, spread round it"
+msgstr "Smelltu á þrjá eða fleiri punkta á jaðri skífunnar, dreifða allan hringinn"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "Flatten limb darkening"
 msgstr "Jafna jaðarmyrkvun"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Flattening limb darkening"
 msgstr "Jafnar jaðarmyrkvun"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Flatten the sweet spot"
+msgstr "Jafna ljósblett"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Flattening the sweet spot"
+msgstr "Jafna ljósblettinn"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Enhance prominences"
@@ -6489,8 +6529,52 @@ msgid "Enhancing prominences"
 msgstr "Magnar sólstróka"
 
 #: Sidralune/Views/PlanetaryView.cs
-msgid "Colourise H-alpha"
-msgstr "Lita H-alfa"
+msgid "Add a prominence exposure…"
+msgstr "Bæta við sólstrókalýsingu…"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "A longer exposure of the same disc, for the prominences"
+msgstr "Lengri lýsing af sömu skífu, fyrir sólstrókana"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Adding the prominences"
+msgstr "Bæti við sólstrókunum"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "No disc found in {0}"
+msgstr "Engin skífa fannst í {0}"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Invert the disc only"
+msgstr "Snúa aðeins skífunni við"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Inverting the disc"
+msgstr "Sný skífunni við"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Add a prominence exposure lays the prominences of a longer exposure, taken the same way up, round the disc of this one, matched by their limbs. Invert the disc only shows the disc as a negative and keeps the prominences bright."
+msgstr "Bæta við sólstrókalýsingu leggur sólstróka úr lengri lýsingu, tekinni eins, utan um skífu þessarar, samræmda eftir jaðrinum. Snúa aðeins skífunni við sýnir skífuna sem negatífu og heldur sólstrókunum björtum."
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Prominences"
+msgstr "Sólstrókar"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "H-alpha"
+msgstr "H-alfa"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Calcium K"
+msgstr "Kalsíum K"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "White light"
+msgstr "Hvítt ljós"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Colourise"
+msgstr "Lita"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Colourising"
@@ -6505,12 +6589,58 @@ msgid "Inverting"
 msgstr "Umsnýr"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "Grid every"
+msgstr "Hnitanet á"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Find sunspots"
+msgstr "Finna sólbletti"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Finding sunspots"
+msgstr "Leita að sólblettum"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "No sunspots found"
+msgstr "Engir sólblettir fundust"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "{0} sunspot found"
+msgid_plural "{0} sunspots found"
+msgstr[0] "{0} sólblettur fannst"
+msgstr[1] "{0} sólblettir fundust"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Each spot: latitude, Carrington longitude, distance from the central meridian (west +) and area in millionths of the hemisphere. Click the disc for any place's position. Set the image north angle and mirroring so the grid's north is the Sun's."
+msgstr "Hver blettur: breidd, Carrington-lengd, fjarlægð frá miðlengdarbaug (vestur +) og flatarmál í milljónustu hlutum hvelsins. Smelltu á skífuna fyrir staðsetningu staðar. Stilltu norðurhorn og speglun svo norður netsins sé norður sólarinnar."
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Heliographic grid"
+msgstr "Sólarhnitanet"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Click on the disc"
+msgstr "Smelltu á skífuna"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Latitude {0:+0.0;-0.0}°, Carrington longitude {1:0.0}°, {2:+0.0;-0.0}° from the central meridian (west +)"
+msgstr "Breidd {0:+0.0;-0.0}°, Carrington-lengd {1:0.0}°, {2:+0.0;-0.0}° frá miðlengdarbaug (vestur +)"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "Wavelet sharpen"
 msgstr "Smábylgjuskerpa"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Wavelet sharpening"
 msgstr "Smábylgjuskerping"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "The sweet spot is the uneven brightness an H-alpha etalon leaves across the disc; a gradient from a tilted filter goes too. Limb darkening stays: flatten it separately."
+msgstr "Ljósblettur er ójöfn birta sem H-alfa etalon skilur eftir á skífunni; halli frá hallandi síu hverfur líka. Jaðarmyrkvunin helst: jafnaðu hana sér."
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Disc"
+msgstr "Skífa"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Stitch mosaic tiles…"

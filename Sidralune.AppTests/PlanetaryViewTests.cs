@@ -515,6 +515,97 @@ namespace Sidralune.AppTests
         }
 
         [TestMethod]
+        public void TestSolarTab()
+        {
+            var view = View<PlanetaryView>("planetary");
+            var tabs = (TabbedPanel)typeof(PlanetaryView).GetField("_tabs", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(view);
+            OnUi(() => tabs.Select(4));
+            Settle();
+            // a white-light Sun at noon on 28 November 2026 with one sunspot, its axis as the ephemeris has it
+            int w = 400, h = 400; double cx = 200, cy = 200, R = 160;
+            var t = new DateTime(2026, 11, 28, 12, 0, 0, DateTimeKind.Utc);
+            double P, B0, L0; int rot;
+            Core.Ephemeris.PlanetPhysics.SunOrientation(Core.Time.AstroTime.FromDateTime(t).JdTT, out P, out B0, out L0, out rot);
+            var g = Heliographic.Geometry(new[] { cx, cy, R }, P, B0, 0, false);
+            double sx, sy, mu;
+            SphereDerotation.ImageOfSurface(g, 25 * Math.PI / 180, 18 * Math.PI / 180, out sx, out sy, out mu);
+            var d = new float[w * h];
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    double rr = ((x - cx) * (x - cx) + (y - cy) * (y - cy)) / (R * R);
+                    if (rr >= 1) continue;
+                    double spot = Math.Sqrt((x - sx) * (x - sx) + (y - sy) * (y - sy));
+                    d[y * w + x] = (float)((0.3 + 0.7 * Math.Sqrt(1 - rr)) * 0.8 * (spot < 4 ? 0.3 : spot < 8 ? 0.65 : 1));
+                }
+            var sun = new AstroImage(w, h, new[] { d }) { DateObs = t };
+            var job = Field<JobSlot>(view, "_solarJob");
+            var viewer = Field<ImageViewer>(view, "_solarViewer");
+            var settings = AppState.Settings;
+            double northWas = settings.SolarNorthDeg;
+            try
+            {
+                OnUi(() => Field<Action<AstroImage, string>>(view, "_solarOpen")(sun, Path.Combine(Root, "sun.tif")));
+                var timeBox = OnUi(() => All(view).OfType<TextBox>().First(b => b.Text.StartsWith("2026-11-28 12:00")));
+                CheckTrue("The time comes from the image", timeBox != null);
+                OnUi(() => Button(view, "Detect limb").PerformClick());
+                CheckTrue("The limb is found and shown", WaitFor(() => !job.Busy && OnUi(() => All(view).OfType<Label>().Any(l => l.Text.StartsWith("Limb: centre (200.0, 200.0)"))), 20000));
+
+                // sunspots, and a place clicked
+                OnUi(() => Button(view, "Find sunspots").PerformClick());
+                CheckTrue("The sunspot is found at its place", WaitFor(() => !job.Busy && OnUi(() => All(view).OfType<Label>().Any(l => l.Text.StartsWith("1.  +18.") || l.Text.StartsWith("1.  +17."))), 20000),
+                    string.Join(" | ", OnUi(() => All(view).OfType<Label>().Where(l => l.Text.StartsWith("1.")).Select(l => l.Text).ToList())));
+                var click = (Delegate)typeof(ImageViewer).GetField("ImageClick", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(viewer);
+                OnUi(() => click.DynamicInvoke(sx, sy, new MouseEventArgs(MouseButtons.Left, 1, (int)sx, (int)sy, 0)));
+                double expected = ((L0 + 25) % 360 + 360) % 360;
+                var seen = new List<string>();
+                Func<string, bool> right = x =>
+                {
+                    var m = System.Text.RegularExpressions.Regex.Match(x, @"^Latitude \+18\.0°, Carrington longitude ([\d.]+)°, \+25\.0° from the central meridian");
+                    return m.Success && Math.Abs(double.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) - expected) < 0.15;
+                };
+                CheckTrue("Clicking it gives its latitude and Carrington longitude", WaitFor(() => { seen = Toasts(); return seen.Any(right); }), expected.ToString("0.00") + " | " + string.Join(" | ", seen));
+
+                // the limb set by hand: three points on a circle of radius 120 round (210, 190), then the button ends it
+                var setLimb = OnUi(() => Button(view, "Set the limb by clicking"));
+                OnUi(() => setLimb.PerformClick());
+                CheckTrue("Setting the limb by clicking starts, and says how", OnUi(() => setLimb.Text) == "Finish the limb" && WaitFor(() => Toasts().Any(x => x.StartsWith("Click three or more points"))));
+                foreach (var a in new[] { 0.3, 2.1, 4.0 })
+                {
+                    double px = 210 + 120 * Math.Cos(a), py = 190 + 120 * Math.Sin(a);
+                    OnUi(() => click.DynamicInvoke(px, py, new MouseEventArgs(MouseButtons.Left, 1, (int)px, (int)py, 0)));
+                }
+                CheckTrue("The limb is the circle through the points", OnUi(() => All(view).OfType<Label>().Any(l => l.Text == "Limb: centre (210.0, 190.0), radius 120.0 px")));
+                OnUi(() => setLimb.PerformClick());
+                CheckTrue("Clicking the button again ends it", OnUi(() => setLimb.Text) == "Set the limb by clicking");
+                OnUi(() => Button(view, "Detect limb").PerformClick());
+                CheckTrue("Detect limb finds the disc again", WaitFor(() => !job.Busy && OnUi(() => All(view).OfType<Label>().Any(l => l.Text.StartsWith("Limb: centre (200.0, 200.0)"))), 20000));
+
+                // the grid shown, the camera's turn kept as a setting
+                var grid = OnUi(() => All(view).OfType<CheckBox>().First(b => b.Text == "Show the heliographic grid"));
+                OnUi(() => grid.Checked = true);
+                OnUi(() => All(view).OfType<NumericUpDown>().First(n => n.Maximum == 360 && n.Minimum == -360).Value = 12.5m);
+                CheckTrue("The image north angle is kept", settings.SolarNorthDeg == 12.5);
+
+                // the disc tools and the colours
+                var before = OnUi(() => viewer.Image);
+                OnUi(() => Button(view, "Flatten the sweet spot").PerformClick());
+                CheckTrue("Flatten the sweet spot makes a new image", WaitFor(() => !job.Busy && OnUi(() => viewer.Image) != before, 20000));
+                OnUi(() => Button(view, "Invert the disc only").PerformClick());
+                CheckTrue("Invert the disc only darkens the disc's centre", WaitFor(() => !job.Busy && OnUi(() => viewer.Image.Data[0][200 * w + 200]) < 0.5f, 20000));
+                OnUi(() => All(view).OfType<ComboBox>().First(c => c.Items.Contains("Calcium K")).SelectedItem = "Calcium K");
+                OnUi(() => Button(view, "Colourise").PerformClick());
+                CheckTrue("Calcium K colours it violet", WaitFor(() => !job.Busy && OnUi(() => viewer.Image.Channels == 3 && viewer.Image.Data[2][150 * w + 150] > viewer.Image.Data[0][150 * w + 150]), 20000));
+                OnUi(() => grid.Checked = false);
+            }
+            finally
+            {
+                OnUi(() => All(view).OfType<NumericUpDown>().First(n => n.Maximum == 360 && n.Minimum == -360).Value = (decimal)northWas);
+                settings.SolarNorthDeg = northWas;
+            }
+        }
+
+        [TestMethod]
         public void TestLuckyStackingDarkReadoutAndVideos()
         {
             var view = View<PlanetaryView>("planetary");

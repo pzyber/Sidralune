@@ -155,6 +155,87 @@ namespace Sidralune.Imaging.Planetary
             return KasaFit(inliers) ?? best3;
         }
 
+        /// <summary>
+        /// The limb of a full disc of the Sun or the Moon, which can have bright patches inside it (an etalon's sweet spot,
+        /// a clipped area, plage) with edges as sharp as the limb's. The disc is found at a low level, a third of the way
+        /// from the sky to the brightest part, so the whole disc is one patch; then on each ray from its centre, out to
+        /// the image's edge, the outermost place where the brightness falls at least half as steeply as anywhere on the
+        /// ray is the limb (prominences and glow outside it fall less steeply); a circle is fitted through those, the
+        /// stray ones left out. Returns cx, cy, r, or null without a disc.
+        /// </summary>
+        public static double[] FitSolarLimb(float[] d, int w, int h, int rays = 360)
+        {
+            var sample = new List<float>();
+            int step = Math.Max(1, (int)Math.Sqrt((double)w * h / 200000));
+            for (int y = 0; y < h; y += step) for (int x = 0; x < w; x += step) { float v = d[y * w + x]; if (!float.IsNaN(v)) sample.Add(v); }
+            if (sample.Count < 100) return null;
+            sample.Sort();
+            double sky = sample[sample.Count / 20], top = sample[sample.Count - 1 - sample.Count / 200];
+            if (!(top > sky)) return null;
+            var ob = Detect(d, w, h, sky + (top - sky) / 3);
+            if (!ob.Found) return null;
+            double R0 = ob.Radius, cx0 = ob.Cx, cy0 = ob.Cy;
+            // the profile along a ray, smoothed over about a five-hundredth of the radius
+            double ds = Math.Max(0.5, R0 / 1000), half = Math.Max(1, R0 / 500);
+            var pts = new List<double[]>();
+            for (int k = 0; k < rays; k++)
+            {
+                double a = 2 * Math.PI * k / rays, ca = Math.Cos(a), sa = Math.Sin(a);
+                var prof = new List<double>();
+                for (double r = R0 * 0.5; r < R0 * 1.6; r += ds)
+                {
+                    double x = cx0 + r * ca, y = cy0 + r * sa;
+                    if (x < 1 || y < 1 || x >= w - 2 || y >= h - 2) break;
+                    prof.Add(Geometry.SampleAt(d, w, h, x, y, Interpolation.Bilinear));
+                }
+                int n = prof.Count, s = Math.Max(1, (int)Math.Round(half / ds));
+                if (n < 4 * s) continue;
+                var drop = new double[n];
+                double most = 0;
+                for (int i = s; i < n - s; i++)
+                {
+                    double before = 0, after = 0;
+                    for (int j = 1; j <= s; j++) { before += prof[i - j]; after += prof[i + j]; }
+                    drop[i] = (before - after) / s;
+                    most = Math.Max(most, drop[i]);
+                }
+                if (most <= 0) continue;
+                // the outermost steep fall, and its steepest point
+                int at = -1;
+                for (int i = n - s - 1; i >= s; i--) if (drop[i] >= 0.5 * most) { at = i; break; }
+                if (at < 0) continue;
+                while (at > s && drop[at - 1] > drop[at]) at--;
+                double rr = R0 * 0.5 + at * ds;
+                pts.Add(new[] { cx0 + rr * ca, cy0 + rr * sa });
+            }
+            if (pts.Count < 10) return new[] { cx0, cy0, R0 };
+            return FitCircle(pts, Math.Max(1.5, R0 * 0.003)) ?? new[] { cx0, cy0, R0 };
+        }
+
+        /// <summary>
+        /// The circle through points on a limb, the stray ones left out (RANSAC with this tolerance in pixels, then a
+        /// least-squares fit to the rest); with three to five points, simply the least-squares circle. Null for fewer
+        /// than three, or points on a line.
+        /// </summary>
+        public static double[] FitCircle(IList<double[]> pts, double tolerance = 1.5)
+        {
+            if (pts == null || pts.Count < 3) return null;
+            if (pts.Count < 6) return KasaFit(pts.ToList());
+            var rng = new Random(3);
+            double[] best3 = null; int bestIn = 0;
+            for (int it = 0; it < 300; it++)
+            {
+                var a = pts[rng.Next(pts.Count)]; var b = pts[rng.Next(pts.Count)]; var c = pts[rng.Next(pts.Count)];
+                var circ = Circle3(a, b, c);
+                if (circ == null) continue;
+                int inl = pts.Count(p => Math.Abs(Math.Sqrt(Sq(p[0] - circ[0]) + Sq(p[1] - circ[1])) - circ[2]) < tolerance);
+                if (inl > bestIn) { bestIn = inl; best3 = circ; }
+            }
+            if (best3 == null) return KasaFit(pts.ToList());
+            var inliers = pts.Where(p => Math.Abs(Math.Sqrt(Sq(p[0] - best3[0]) + Sq(p[1] - best3[1])) - best3[2]) < tolerance).ToList();
+            return KasaFit(inliers) ?? best3;
+        }
+
         private static double Sq(double v) => v * v;
 
         private static double[] Circle3(double[] a, double[] b, double[] c)

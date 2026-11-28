@@ -6457,12 +6457,32 @@ msgid "Limb flattening"
 msgstr "Изравняване на края"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "Sweet-spot flattening"
+msgstr "Изравняване на светлото петно"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "Limb: centre ({0:0.0}, {1:0.0}), radius {2:0.0} px"
 msgstr "Край: център ({0:0.0}, {1:0.0}), радиус {2:0.0} px"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "No disc found"
 msgstr "Не е намерен диск"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Show the heliographic grid"
+msgstr "Показване на хелиографската мрежа"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Detect the limb first"
+msgstr "Първо открийте края"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Enter the time the image was taken (UTC)"
+msgstr "Въведете часа на снимката (UTC)"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Set the limb by clicking"
+msgstr "Задаване на края с щракане"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Detect limb"
@@ -6473,12 +6493,32 @@ msgid "Detecting the limb"
 msgstr "Откриване на края"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "Click at least three points on the edge of the disc"
+msgstr "Щракнете поне три точки по края на диска"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Finish the limb"
+msgstr "Завършване на края"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Click three or more points on the edge of the disc, spread round it"
+msgstr "Щракнете три или повече точки по края на диска, разпределени около него"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "Flatten limb darkening"
 msgstr "Изравняване на потъмняването към края"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Flattening limb darkening"
 msgstr "Изравняване на потъмняването към края"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Flatten the sweet spot"
+msgstr "Изравни светлото петно"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Flattening the sweet spot"
+msgstr "Изравняване на светлото петно"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Enhance prominences"
@@ -6489,8 +6529,52 @@ msgid "Enhancing prominences"
 msgstr "Подсилване на протуберансите"
 
 #: Sidralune/Views/PlanetaryView.cs
-msgid "Colourise H-alpha"
-msgstr "Оцветяване H-алфа"
+msgid "Add a prominence exposure…"
+msgstr "Добавяне на експозиция за протуберанси…"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "A longer exposure of the same disc, for the prominences"
+msgstr "По-дълга експозиция на същия диск, за протуберансите"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Adding the prominences"
+msgstr "Добавяне на протуберансите"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "No disc found in {0}"
+msgstr "Не е намерен диск в {0}"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Invert the disc only"
+msgstr "Обръщане само на диска"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Inverting the disc"
+msgstr "Обръщане на диска"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Add a prominence exposure lays the prominences of a longer exposure, taken the same way up, round the disc of this one, matched by their limbs. Invert the disc only shows the disc as a negative and keeps the prominences bright."
+msgstr "Добавяне на експозиция за протуберанси поставя протуберансите от по-дълга експозиция, заснета в същата посока, около диска на тази, съгласувани по краищата. Обръщане само на диска показва диска като негатив и оставя протуберансите светли."
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Prominences"
+msgstr "Протуберанси"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "H-alpha"
+msgstr "H-алфа"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Calcium K"
+msgstr "Калций K"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "White light"
+msgstr "Бяла светлина"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Colourise"
+msgstr "Оцвети"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Colourising"
@@ -6505,12 +6589,58 @@ msgid "Inverting"
 msgstr "Инвертиране"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "Grid every"
+msgstr "Мрежа през"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Find sunspots"
+msgstr "Намиране на слънчеви петна"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Finding sunspots"
+msgstr "Търсене на слънчеви петна"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "No sunspots found"
+msgstr "Не са намерени слънчеви петна"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "{0} sunspot found"
+msgid_plural "{0} sunspots found"
+msgstr[0] "Намерено е {0} слънчево петно"
+msgstr[1] "Намерени са {0} слънчеви петна"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Each spot: latitude, Carrington longitude, distance from the central meridian (west +) and area in millionths of the hemisphere. Click the disc for any place's position. Set the image north angle and mirroring so the grid's north is the Sun's."
+msgstr "Всяко петно: ширина, Карингтънова дължина, разстояние от централния меридиан (запад +) и площ в милионни от полусферата. Щракнете върху диска за положението на място. Задайте ъгъла на севера и огледалността, така че северът на мрежата да е този на Слънцето."
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Heliographic grid"
+msgstr "Хелиографска мрежа"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Click on the disc"
+msgstr "Щракнете върху диска"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Latitude {0:+0.0;-0.0}°, Carrington longitude {1:0.0}°, {2:+0.0;-0.0}° from the central meridian (west +)"
+msgstr "Ширина {0:+0.0;-0.0}°, Карингтънова дължина {1:0.0}°, {2:+0.0;-0.0}° от централния меридиан (запад +)"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "Wavelet sharpen"
 msgstr "Уейвлет изостряне"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Wavelet sharpening"
 msgstr "Уейвлет изостряне"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "The sweet spot is the uneven brightness an H-alpha etalon leaves across the disc; a gradient from a tilted filter goes too. Limb darkening stays: flatten it separately."
+msgstr "Светлото петно е неравномерната яркост, която H-алфа еталон оставя върху диска; изчезва и градиент от наклонен филтър. Потъмняването към края остава: изравнете го отделно."
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Disc"
+msgstr "Диск"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Stitch mosaic tiles…"

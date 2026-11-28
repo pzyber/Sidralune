@@ -6457,11 +6457,31 @@ msgid "Limb flattening"
 msgstr ""
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "Sweet-spot flattening"
+msgstr ""
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "Limb: centre ({0:0.0}, {1:0.0}), radius {2:0.0} px"
 msgstr ""
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "No disc found"
+msgstr ""
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Show the heliographic grid"
+msgstr ""
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Detect the limb first"
+msgstr ""
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Enter the time the image was taken (UTC)"
+msgstr ""
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Set the limb by clicking"
 msgstr ""
 
 #: Sidralune/Views/PlanetaryView.cs
@@ -6473,11 +6493,31 @@ msgid "Detecting the limb"
 msgstr ""
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "Click at least three points on the edge of the disc"
+msgstr ""
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Finish the limb"
+msgstr ""
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Click three or more points on the edge of the disc, spread round it"
+msgstr ""
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "Flatten limb darkening"
 msgstr ""
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Flattening limb darkening"
+msgstr ""
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Flatten the sweet spot"
+msgstr ""
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Flattening the sweet spot"
 msgstr ""
 
 #: Sidralune/Views/PlanetaryView.cs
@@ -6489,7 +6529,51 @@ msgid "Enhancing prominences"
 msgstr ""
 
 #: Sidralune/Views/PlanetaryView.cs
-msgid "Colourise H-alpha"
+msgid "Add a prominence exposure…"
+msgstr ""
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "A longer exposure of the same disc, for the prominences"
+msgstr ""
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Adding the prominences"
+msgstr ""
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "No disc found in {0}"
+msgstr ""
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Invert the disc only"
+msgstr ""
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Inverting the disc"
+msgstr ""
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Add a prominence exposure lays the prominences of a longer exposure, taken the same way up, round the disc of this one, matched by their limbs. Invert the disc only shows the disc as a negative and keeps the prominences bright."
+msgstr ""
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Prominences"
+msgstr ""
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "H-alpha"
+msgstr ""
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Calcium K"
+msgstr ""
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "White light"
+msgstr ""
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Colourise"
 msgstr ""
 
 #: Sidralune/Views/PlanetaryView.cs
@@ -6505,11 +6589,57 @@ msgid "Inverting"
 msgstr ""
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "Grid every"
+msgstr ""
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Find sunspots"
+msgstr ""
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Finding sunspots"
+msgstr ""
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "No sunspots found"
+msgstr ""
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "{0} sunspot found"
+msgid_plural "{0} sunspots found"
+msgstr[0] ""
+msgstr[1] ""
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Each spot: latitude, Carrington longitude, distance from the central meridian (west +) and area in millionths of the hemisphere. Click the disc for any place's position. Set the image north angle and mirroring so the grid's north is the Sun's."
+msgstr ""
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Heliographic grid"
+msgstr ""
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Click on the disc"
+msgstr ""
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Latitude {0:+0.0;-0.0}°, Carrington longitude {1:0.0}°, {2:+0.0;-0.0}° from the central meridian (west +)"
+msgstr ""
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "Wavelet sharpen"
 msgstr ""
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Wavelet sharpening"
+msgstr ""
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "The sweet spot is the uneven brightness an H-alpha etalon leaves across the disc; a gradient from a tilted filter goes too. Limb darkening stays: flatten it separately."
+msgstr ""
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Disc"
 msgstr ""
 
 #: Sidralune/Views/PlanetaryView.cs

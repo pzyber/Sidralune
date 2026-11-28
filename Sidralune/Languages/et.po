@@ -6457,12 +6457,32 @@ msgid "Limb flattening"
 msgstr "Ääre tasandamine"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "Sweet-spot flattening"
+msgstr "Sweet spoti tasandus"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "Limb: centre ({0:0.0}, {1:0.0}), radius {2:0.0} px"
 msgstr "Äär: kese ({0:0.0}, {1:0.0}), raadius {2:0.0} px"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "No disc found"
 msgstr "Ketast ei leitud"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Show the heliographic grid"
+msgstr "Näita heliograafilist ruudustikku"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Detect the limb first"
+msgstr "Tuvasta esmalt äär"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Enter the time the image was taken (UTC)"
+msgstr "Sisestage pildi tegemise aeg (UTC)"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Set the limb by clicking"
+msgstr "Määra äär klõpsates"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Detect limb"
@@ -6473,12 +6493,32 @@ msgid "Detecting the limb"
 msgstr "Äärt tuvastatakse"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "Click at least three points on the edge of the disc"
+msgstr "Klõpsake vähemalt kolme punkti ketta äärel"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Finish the limb"
+msgstr "Lõpeta äär"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Click three or more points on the edge of the disc, spread round it"
+msgstr "Klõpsake kolme või enamat punkti ketta äärel, ümberringi jaotatult"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "Flatten limb darkening"
 msgstr "Tasanda ääretumenemine"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Flattening limb darkening"
 msgstr "Ääretumenemist tasandatakse"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Flatten the sweet spot"
+msgstr "Tasanda sweet spot"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Flattening the sweet spot"
+msgstr "Tasandan sweet spoti"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Enhance prominences"
@@ -6489,8 +6529,52 @@ msgid "Enhancing prominences"
 msgstr "Protuberantse võimendatakse"
 
 #: Sidralune/Views/PlanetaryView.cs
-msgid "Colourise H-alpha"
-msgstr "Värvi H-alfa"
+msgid "Add a prominence exposure…"
+msgstr "Lisa protuberantside säri…"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "A longer exposure of the same disc, for the prominences"
+msgstr "Sama ketta pikem säri protuberantside jaoks"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Adding the prominences"
+msgstr "Lisan protuberantse"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "No disc found in {0}"
+msgstr "Failist {0} ei leitud ketast"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Invert the disc only"
+msgstr "Pööra ainult ketas"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Inverting the disc"
+msgstr "Pööran ketast"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Add a prominence exposure lays the prominences of a longer exposure, taken the same way up, round the disc of this one, matched by their limbs. Invert the disc only shows the disc as a negative and keeps the prominences bright."
+msgstr "Lisa protuberantside säri paneb samas suunas tehtud pikema säri protuberantsid selle pildi ketta ümber, sobitatuna äärte järgi. Pööra ainult ketas näitab ketast negatiivina ja jätab protuberantsid heledaks."
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Prominences"
+msgstr "Protuberantsid"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "H-alpha"
+msgstr "H-alfa"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Calcium K"
+msgstr "Kaltsium K"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "White light"
+msgstr "Valge valgus"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Colourise"
+msgstr "Värvi"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Colourising"
@@ -6505,12 +6589,58 @@ msgid "Inverting"
 msgstr "Inverteerimine"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "Grid every"
+msgstr "Ruudustik iga"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Find sunspots"
+msgstr "Leia päikeselaigud"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Finding sunspots"
+msgstr "Otsin päikeselaike"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "No sunspots found"
+msgstr "Päikeselaike ei leitud"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "{0} sunspot found"
+msgid_plural "{0} sunspots found"
+msgstr[0] "Leiti {0} päikeselaik"
+msgstr[1] "Leiti {0} päikeselaiku"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Each spot: latitude, Carrington longitude, distance from the central meridian (west +) and area in millionths of the hemisphere. Click the disc for any place's position. Set the image north angle and mirroring so the grid's north is the Sun's."
+msgstr "Iga laik: laius, Carringtoni pikkus, kaugus kesksest meridiaanist (lääs +) ja pindala miljondikes poolkerast. Klõpsake kettal koha asukoha jaoks. Seadke pildi põhjanurk ja peegeldus nii, et ruudustiku põhi oleks Päikese oma."
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Heliographic grid"
+msgstr "Heliograafiline ruudustik"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Click on the disc"
+msgstr "Klõpsake kettal"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Latitude {0:+0.0;-0.0}°, Carrington longitude {1:0.0}°, {2:+0.0;-0.0}° from the central meridian (west +)"
+msgstr "Laius {0:+0.0;-0.0}°, Carringtoni pikkus {1:0.0}°, {2:+0.0;-0.0}° kesksest meridiaanist (lääs +)"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "Wavelet sharpen"
 msgstr "Lainikteravdus"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Wavelet sharpening"
 msgstr "Lainikteravdamine"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "The sweet spot is the uneven brightness an H-alpha etalon leaves across the disc; a gradient from a tilted filter goes too. Limb darkening stays: flatten it separately."
+msgstr "Sweet spot on ebaühtlane heledus, mille H-alfa etaloon jätab kettale; ka kaldu filtrist tulev gradient kaob. Ääretumenemine jääb: tasandage see eraldi."
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Disc"
+msgstr "Ketas"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Stitch mosaic tiles…"

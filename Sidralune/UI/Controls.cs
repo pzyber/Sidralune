@@ -463,7 +463,8 @@ namespace Sidralune.UI
         private readonly Label _header;
         public readonly Panel Body;
         public string Title { get { return _header.Text; } set { _header.Text = value; } }
-        public bool Expanded { get { return _expanded; } set { _expanded = value; Body.Visible = value; UpdateHeight(); _header.Invalidate(); } }
+        // a body hidden when its section was resized lays its content out again when shown, else it keeps the old width
+        public bool Expanded { get { return _expanded; } set { _expanded = value; Body.Visible = value; if (value) Body.PerformLayout(); UpdateHeight(); _header.Invalidate(); } }
 
         public Collapsible(string title, Control content, bool expanded = true)
         {
@@ -479,7 +480,8 @@ namespace Sidralune.UI
             content.Dock = DockStyle.Top;
             Body.Controls.Add(content);
             Body.Height = content.Height + Body.Padding.Vertical;
-            content.SizeChanged += (s, e) => { Body.Height = content.Height + Body.Padding.Vertical; UpdateHeight(); };
+            content.SizeChanged += (s, e) => { Body.Height = content.Height + Body.Padding.Vertical; UpdateHeight(); FitWidth(content); };
+            Body.SizeChanged += (s, e) => FitWidth(content);
             Controls.Add(Body);
             Controls.Add(_header);
             Dock = DockStyle.Top;
@@ -487,6 +489,17 @@ namespace Sidralune.UI
         }
 
         private void UpdateHeight() => Height = _header.Height + (_expanded ? Body.Height : 0) + 1;
+
+        // An auto-sized grid can keep a width the body had earlier (when the panel's scroll bar appears while the section
+        // is being laid out, the layout asked for inside that one is skipped), and run under the scroll bar: laid out
+        // again once the current layout is done.
+        private bool _fitting;
+        private void FitWidth(Control content)
+        {
+            if (_fitting || !Body.Visible || !IsHandleCreated || content.Width == Body.ClientSize.Width - Body.Padding.Horizontal) return;
+            _fitting = true;
+            BeginInvoke(new Action(() => { _fitting = false; if (!IsDisposed) Body.PerformLayout(); }));
+        }
 
         public void ApplyTheme(Palette p)
         {

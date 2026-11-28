@@ -6,7 +6,7 @@ The **Planetary** workspace processes high-frame-rate videos of the planets, the
 | **Lucky stacking** | Analyse frame quality, align with many alignment points, stack the best frames |
 | **Sharpen & deconvolve** | Deconvolution, wavelets, unsharp mask, noise filters, limb and halo protection, colour and tone curves, live on one image, with a profile for each object, for one image or a whole night's |
 | **Derotation** | Combine images taken minutes apart by undoing the planet's rotation, also R, G and B into colour |
-| **Solar & lunar** | Limb tools, prominences, colourising, mosaics |
+| **Solar & lunar** | Limb tools, an etalon's sweet spot, prominences from a second exposure, false colour for H-alpha, Ca-K and white light, the heliographic grid and sunspot positions, mosaics |
 
 > Never point a telescope at the Sun without a certified full-aperture solar filter or a dedicated solar telescope.
 
@@ -38,6 +38,10 @@ The **Planetary** workspace processes high-frame-rate videos of the planets, the
   - [Clicking a feature](#clicking-a-feature)
   - [Maps, animations and reports](#maps-animations-and-reports)
 - [Solar & lunar](#solar--lunar)
+  - [Disc](#disc)
+  - [Prominences](#prominences)
+  - [Colour](#colour)
+  - [Heliographic grid](#heliographic-grid)
 - [Field rotation on alt-az mounts](#field-rotation-on-alt-az-mounts)
 - [WinJUPOS file names](#winjupos-file-names)
 - [A complete Jupiter workflow](#a-complete-jupiter-workflow)
@@ -306,18 +310,42 @@ After **Derotate & stack to target time**, click a feature on the planet (a spot
 
 ## Solar & lunar
 
-Tools for full-disc and close-up images of the Sun and Moon. Click **Open image…**.
+Tools for full-disc and close-up images of the Sun and Moon. Click **Open image…**, or **Stitch mosaic tiles…** to combine overlapping tiles of the Moon or Sun into one image (select the tiles in order, left to right, top to bottom; their overlaps are matched and blended). Each tool works on the image shown; **Stop** ends whichever is working, leaving the image as it was, and **Save…** saves the result. The line under the buttons gives the limb found. The tools are in sections; click a section's title to open or close it.
+
+### Disc
 
 | Tool | Description |
 |---|---|
-| **Detect limb** | Fits a circle to the disc edge (radial gradient edges, RANSAC and least squares). Needed by the other tools |
+| **Detect limb** | Fits a circle to the disc's edge, shown dashed. It takes the outermost steep edge from the centre outwards, so a bright patch on the disc (an etalon's sweet spot, a clipped area) is not taken for the limb. The tools that need the limb find it themselves |
+| **Set the limb by clicking** | For a disc the detection gets wrong (a partial disc, haze, a very uneven image): click three or more points on the disc's edge, spread round it; the circle through them is drawn as you click, and every tool uses it. Click **Finish the limb** to stop clicking. **Detect limb** finds it automatically again |
 | **Flatten limb darkening** | Divides out the Sun's limb darkening so the disc has an even brightness and surface detail is visible to the edge. **Limb flattening** sets the strength |
+| **Flatten the sweet spot** | Takes out the uneven brightness an H-alpha etalon leaves across the disc (its "sweet spot"), and a gradient from a tilted filter or an uneven flat, while filaments, plage and spots stay. Limb darkening stays too; flatten it separately. A sweet spot right in the middle of the disc looks like limb darkening and is not taken out. **Sweet-spot flattening** sets the strength |
+| **Wavelet sharpen** | Quick full-disc sharpening with fixed settings |
+
+### Prominences
+
+| Tool | Description |
+|---|---|
 | **Enhance prominences** | Brightens the region just outside the limb (with **Prominence gain** and **Prominence gamma**) so that H-alpha prominences show at the same time as the disc |
-| **Colourise H-alpha** | Maps a mono H-alpha image to the familiar orange-red palette |
-| **Invert (negative)** | Inverts the disc, a popular way to show solar surface detail |
-| **Stitch mosaic tiles…** | Combines overlapping tiles of the Moon or Sun into one image. Select the tiles in order (left to right, top to bottom); their overlaps are matched and blended |
-| **Stop** | Ends whichever tool is working (stitching included), usually within a moment; the image is left as it was |
-| **Save…** | Saves the result |
+| **Add a prominence exposure…** | Disc and prominences from two exposures: choose a longer exposure of the same disc, taken the same way up, with the prominences well exposed and the disc burnt out. It is moved and scaled onto this image by the two limbs, its sky is taken off, and its prominences are laid round this disc at about the brightness of the disc's edge, blended over a few pixels at the limb |
+| **Invert the disc only** | Shows the disc as a negative, filaments and spots bright and the limb a bright ring, while the prominences stay positive. The disc keeps its range of brightness |
+
+### Colour
+
+Choose the **Filter** and click **Colourise** to turn a mono image into the colours it is usually shown in: **H-alpha** orange-red, **Calcium K** violet, **White light** warm yellow. A colour image is made mono first. **Invert (negative)** inverts the whole image.
+
+### Heliographic grid
+
+Positions on the Sun need the time the image was taken and which way the camera was turned:
+
+- **Time (UTC)** comes from the image (FITS `DATE-OBS` or a WinJUPOS file name) and can be typed in. The Sun's axis (P), its tilt (B0) and the Carrington longitude of the central meridian (L0) are taken from it.
+- **Image north angle (°)** and **Mirrored** say how the image is turned and whether it is mirror-reversed (a star diagonal or a Herschel wedge). They are kept for the next session.
+
+**Show the heliographic grid** draws latitudes and Carrington meridians every **Grid every** degrees on the disc, the equator and the central meridian bolder. Set the north angle so the grid lies the way the spots move, west along the parallels.
+
+**Find sunspots** finds the spots on a white-light (or Ca-K) disc and numbers them on the image, largest first. For each, the list gives its latitude, its Carrington longitude (L), its distance from the central meridian (west +) and its area in millionths of the visible hemisphere (MSH), corrected for foreshortening. In H-alpha, filaments are as dark as spots and are found too.
+
+Click the disc for the latitude and Carrington longitude of any place; it is marked on the image. The grid, the spots and the marks are drawn on the view only, not in the saved image.
 
 ## Field rotation on alt-az mounts
 

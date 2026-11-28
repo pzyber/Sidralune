@@ -6481,12 +6481,32 @@ msgid "Limb flattening"
 msgstr "Aplatizarea marginii"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "Sweet-spot flattening"
+msgstr "Netezirea sweet spot-ului"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "Limb: centre ({0:0.0}, {1:0.0}), radius {2:0.0} px"
 msgstr "Margine: centru ({0:0.0}, {1:0.0}), rază {2:0.0} px"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "No disc found"
 msgstr "Niciun disc găsit"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Show the heliographic grid"
+msgstr "Arată grila heliografică"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Detect the limb first"
+msgstr "Detectați întâi marginea"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Enter the time the image was taken (UTC)"
+msgstr "Introduceți ora imaginii (UTC)"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Set the limb by clicking"
+msgstr "Stabilește marginea prin clic"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Detect limb"
@@ -6497,12 +6517,32 @@ msgid "Detecting the limb"
 msgstr "Se detectează marginea"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "Click at least three points on the edge of the disc"
+msgstr "Faceți clic pe cel puțin trei puncte de pe marginea discului"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Finish the limb"
+msgstr "Încheie marginea"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Click three or more points on the edge of the disc, spread round it"
+msgstr "Faceți clic pe trei sau mai multe puncte de pe marginea discului, răspândite de jur împrejur"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "Flatten limb darkening"
 msgstr "Aplatizează întunecarea la margine"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Flattening limb darkening"
 msgstr "Se aplatizează întunecarea la margine"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Flatten the sweet spot"
+msgstr "Netezește sweet spot-ul"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Flattening the sweet spot"
+msgstr "Se netezește sweet spot-ul"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Enhance prominences"
@@ -6513,8 +6553,52 @@ msgid "Enhancing prominences"
 msgstr "Se accentuează protuberanțele"
 
 #: Sidralune/Views/PlanetaryView.cs
-msgid "Colourise H-alpha"
-msgstr "Colorează H-alfa"
+msgid "Add a prominence exposure…"
+msgstr "Adaugă o expunere pentru protuberanțe…"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "A longer exposure of the same disc, for the prominences"
+msgstr "O expunere mai lungă a aceluiași disc, pentru protuberanțe"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Adding the prominences"
+msgstr "Se adaugă protuberanțele"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "No disc found in {0}"
+msgstr "Niciun disc găsit în {0}"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Invert the disc only"
+msgstr "Inversează doar discul"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Inverting the disc"
+msgstr "Se inversează discul"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Add a prominence exposure lays the prominences of a longer exposure, taken the same way up, round the disc of this one, matched by their limbs. Invert the disc only shows the disc as a negative and keeps the prominences bright."
+msgstr "Adaugă o expunere pentru protuberanțe pune protuberanțele unei expuneri mai lungi, făcute în aceeași orientare, în jurul discului acesteia, potrivite după margini. Inversează doar discul arată discul ca negativ și păstrează protuberanțele luminoase."
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Prominences"
+msgstr "Protuberanțe"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "H-alpha"
+msgstr "H-alfa"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Calcium K"
+msgstr "Calciu K"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "White light"
+msgstr "Lumină albă"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Colourise"
+msgstr "Colorează"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Colourising"
@@ -6529,12 +6613,59 @@ msgid "Inverting"
 msgstr "Se inversează"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "Grid every"
+msgstr "Grilă la fiecare"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Find sunspots"
+msgstr "Găsește petele solare"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Finding sunspots"
+msgstr "Se caută petele solare"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "No sunspots found"
+msgstr "Nu s-au găsit pete solare"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "{0} sunspot found"
+msgid_plural "{0} sunspots found"
+msgstr[0] "{0} pată solară găsită"
+msgstr[1] "{0} pete solare găsite"
+msgstr[2] "{0} de pete solare găsite"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Each spot: latitude, Carrington longitude, distance from the central meridian (west +) and area in millionths of the hemisphere. Click the disc for any place's position. Set the image north angle and mirroring so the grid's north is the Sun's."
+msgstr "Fiecare pată: latitudine, longitudine Carrington, distanța de meridianul central (vest +) și aria în milionimi de emisferă. Faceți clic pe disc pentru poziția unui loc. Setați unghiul nordului și oglindirea astfel încât nordul grilei să fie al Soarelui."
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Heliographic grid"
+msgstr "Grilă heliografică"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Click on the disc"
+msgstr "Faceți clic pe disc"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Latitude {0:+0.0;-0.0}°, Carrington longitude {1:0.0}°, {2:+0.0;-0.0}° from the central meridian (west +)"
+msgstr "Latitudine {0:+0.0;-0.0}°, longitudine Carrington {1:0.0}°, {2:+0.0;-0.0}° de meridianul central (vest +)"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "Wavelet sharpen"
 msgstr "Accentuare wavelet"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Wavelet sharpening"
 msgstr "Se aplică accentuarea wavelet"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "The sweet spot is the uneven brightness an H-alpha etalon leaves across the disc; a gradient from a tilted filter goes too. Limb darkening stays: flatten it separately."
+msgstr "Sweet spot-ul este luminozitatea inegală pe care un etalon H-alfa o lasă pe disc; dispare și un gradient de la un filtru înclinat. Întunecarea spre margine rămâne: netezește-o separat."
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Disc"
+msgstr "Disc"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Stitch mosaic tiles…"

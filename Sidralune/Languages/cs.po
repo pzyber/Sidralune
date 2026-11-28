@@ -6481,12 +6481,32 @@ msgid "Limb flattening"
 msgstr "Vyrovnání okraje"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "Sweet-spot flattening"
+msgstr "Vyrovnání sweet spotu"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "Limb: centre ({0:0.0}, {1:0.0}), radius {2:0.0} px"
 msgstr "Okraj: střed ({0:0.0}, {1:0.0}), poloměr {2:0.0} px"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "No disc found"
 msgstr "Disk nenalezen"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Show the heliographic grid"
+msgstr "Zobrazit heliografickou síť"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Detect the limb first"
+msgstr "Nejprve najděte okraj"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Enter the time the image was taken (UTC)"
+msgstr "Zadejte čas pořízení snímku (UTC)"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Set the limb by clicking"
+msgstr "Nastavit okraj klepnutím"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Detect limb"
@@ -6497,12 +6517,32 @@ msgid "Detecting the limb"
 msgstr "Hledá se okraj"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "Click at least three points on the edge of the disc"
+msgstr "Klepněte alespoň na tři body na okraji disku"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Finish the limb"
+msgstr "Dokončit okraj"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Click three or more points on the edge of the disc, spread round it"
+msgstr "Klepněte na tři nebo více bodů na okraji disku, rozložených kolem dokola"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "Flatten limb darkening"
 msgstr "Vyrovnat okrajové ztemnění"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Flattening limb darkening"
 msgstr "Vyrovnává se okrajové ztemnění"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Flatten the sweet spot"
+msgstr "Vyrovnat sweet spot"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Flattening the sweet spot"
+msgstr "Vyrovnává se sweet spot"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Enhance prominences"
@@ -6513,8 +6553,52 @@ msgid "Enhancing prominences"
 msgstr "Zvýrazňují se protuberance"
 
 #: Sidralune/Views/PlanetaryView.cs
-msgid "Colourise H-alpha"
-msgstr "Obarvit H-alfa"
+msgid "Add a prominence exposure…"
+msgstr "Přidat expozici protuberancí…"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "A longer exposure of the same disc, for the prominences"
+msgstr "Delší expozice téhož disku, pro protuberance"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Adding the prominences"
+msgstr "Přidávají se protuberance"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "No disc found in {0}"
+msgstr "V {0} nebyl nalezen disk"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Invert the disc only"
+msgstr "Invertovat jen disk"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Inverting the disc"
+msgstr "Invertuje se disk"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Add a prominence exposure lays the prominences of a longer exposure, taken the same way up, round the disc of this one, matched by their limbs. Invert the disc only shows the disc as a negative and keeps the prominences bright."
+msgstr "Přidat expozici protuberancí položí protuberance z delší expozice, pořízené ve stejné orientaci, kolem disku tohoto snímku, sladěné podle okrajů. Invertovat jen disk ukáže disk jako negativ a ponechá protuberance světlé."
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Prominences"
+msgstr "Protuberance"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "H-alpha"
+msgstr "H-alfa"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Calcium K"
+msgstr "Vápník K"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "White light"
+msgstr "Bílé světlo"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Colourise"
+msgstr "Obarvit"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Colourising"
@@ -6529,12 +6613,59 @@ msgid "Inverting"
 msgstr "Invertuje se"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "Grid every"
+msgstr "Síť po"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Find sunspots"
+msgstr "Najít sluneční skvrny"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Finding sunspots"
+msgstr "Hledají se sluneční skvrny"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "No sunspots found"
+msgstr "Nebyly nalezeny žádné sluneční skvrny"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "{0} sunspot found"
+msgid_plural "{0} sunspots found"
+msgstr[0] "Nalezena {0} sluneční skvrna"
+msgstr[1] "Nalezeny {0} sluneční skvrny"
+msgstr[2] "Nalezeno {0} slunečních skvrn"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Each spot: latitude, Carrington longitude, distance from the central meridian (west +) and area in millionths of the hemisphere. Click the disc for any place's position. Set the image north angle and mirroring so the grid's north is the Sun's."
+msgstr "Každá skvrna: šířka, Carringtonova délka, vzdálenost od centrálního poledníku (západ +) a plocha v miliontinách polokoule. Klepnutím na disk zjistíte polohu místa. Nastavte úhel severu a zrcadlení tak, aby sever sítě byl sever Slunce."
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Heliographic grid"
+msgstr "Heliografická síť"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Click on the disc"
+msgstr "Klepněte na disk"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Latitude {0:+0.0;-0.0}°, Carrington longitude {1:0.0}°, {2:+0.0;-0.0}° from the central meridian (west +)"
+msgstr "Šířka {0:+0.0;-0.0}°, Carringtonova délka {1:0.0}°, {2:+0.0;-0.0}° od centrálního poledníku (západ +)"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "Wavelet sharpen"
 msgstr "Doostření vlnkami"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Wavelet sharpening"
 msgstr "Doostřování vlnkami"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "The sweet spot is the uneven brightness an H-alpha etalon leaves across the disc; a gradient from a tilted filter goes too. Limb darkening stays: flatten it separately."
+msgstr "Sweet spot je nerovnoměrný jas, který H-alfa etalon zanechá na disku; zmizí i přechod od nakloněného filtru. Okrajové ztemnění zůstane: vyrovnejte je zvlášť."
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Disc"
+msgstr "Disk"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Stitch mosaic tiles…"

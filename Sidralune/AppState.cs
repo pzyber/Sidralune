@@ -51,6 +51,9 @@ namespace Sidralune
         public bool ShowClipping;
         /// <summary>Planetary → Lucky stacking: Jupiter's moons labelled on its stacks (on the view only).</summary>
         public bool LabelMoons = true;
+        /// <summary>Planetary → Solar &amp; lunar: the solar images' north angle (°) and mirroring, for the heliographic grid.</summary>
+        public double SolarNorthDeg;
+        public bool SolarMirrored;
         public string NovaApiKey = "";
         public string AavsoObserverCode = "";
         public string MpcStationCode = "500";

@@ -6481,12 +6481,32 @@ msgid "Limb flattening"
 msgstr "Malas izlīdzināšana"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "Sweet-spot flattening"
+msgstr "Gaišā plankuma izlīdzināšana"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "Limb: centre ({0:0.0}, {1:0.0}), radius {2:0.0} px"
 msgstr "Mala: centrs ({0:0.0}, {1:0.0}), rādiuss {2:0.0} px"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "No disc found"
 msgstr "Disks nav atrasts"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Show the heliographic grid"
+msgstr "Rādīt heliogrāfisko režģi"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Detect the limb first"
+msgstr "Vispirms nosakiet malu"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Enter the time the image was taken (UTC)"
+msgstr "Ievadiet attēla uzņemšanas laiku (UTC)"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Set the limb by clicking"
+msgstr "Iestatīt malu ar klikšķiem"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Detect limb"
@@ -6497,12 +6517,32 @@ msgid "Detecting the limb"
 msgstr "Nosaka malu"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "Click at least three points on the edge of the disc"
+msgstr "Noklikšķiniet vismaz trīs punktos uz diska malas"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Finish the limb"
+msgstr "Pabeigt malu"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Click three or more points on the edge of the disc, spread round it"
+msgstr "Noklikšķiniet trīs vai vairāk punktos uz diska malas, izkliedētos visapkārt"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "Flatten limb darkening"
 msgstr "Izlīdzināt malu aptumšošanos"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Flattening limb darkening"
 msgstr "Izlīdzina malu aptumšošanos"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Flatten the sweet spot"
+msgstr "Izlīdzināt gaišo plankumu"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Flattening the sweet spot"
+msgstr "Izlīdzina gaišo plankumu"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Enhance prominences"
@@ -6513,8 +6553,52 @@ msgid "Enhancing prominences"
 msgstr "Pastiprina protuberances"
 
 #: Sidralune/Views/PlanetaryView.cs
-msgid "Colourise H-alpha"
-msgstr "Iekrāsot H-alfa"
+msgid "Add a prominence exposure…"
+msgstr "Pievienot protuberanču ekspozīciju…"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "A longer exposure of the same disc, for the prominences"
+msgstr "Garāka tā paša diska ekspozīcija, protuberancēm"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Adding the prominences"
+msgstr "Pievieno protuberances"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "No disc found in {0}"
+msgstr "Failā {0} disks nav atrasts"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Invert the disc only"
+msgstr "Invertēt tikai disku"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Inverting the disc"
+msgstr "Invertē disku"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Add a prominence exposure lays the prominences of a longer exposure, taken the same way up, round the disc of this one, matched by their limbs. Invert the disc only shows the disc as a negative and keeps the prominences bright."
+msgstr "Pievienot protuberanču ekspozīciju novieto garākas, tāpat orientētas ekspozīcijas protuberances ap šī attēla disku, saskaņotas pēc malām. Invertēt tikai disku rāda disku kā negatīvu un atstāj protuberances gaišas."
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Prominences"
+msgstr "Protuberances"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "H-alpha"
+msgstr "H-alfa"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Calcium K"
+msgstr "Kalcijs K"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "White light"
+msgstr "Baltā gaisma"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Colourise"
+msgstr "Iekrāsot"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Colourising"
@@ -6529,12 +6613,59 @@ msgid "Inverting"
 msgstr "Invertē"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "Grid every"
+msgstr "Režģis ik pa"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Find sunspots"
+msgstr "Atrast Saules plankumus"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Finding sunspots"
+msgstr "Meklē Saules plankumus"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "No sunspots found"
+msgstr "Saules plankumi nav atrasti"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "{0} sunspot found"
+msgid_plural "{0} sunspots found"
+msgstr[0] "Atrasts {0} Saules plankums"
+msgstr[1] "Atrasti {0} Saules plankumi"
+msgstr[2] "Atrasti {0} Saules plankumu"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Each spot: latitude, Carrington longitude, distance from the central meridian (west +) and area in millionths of the hemisphere. Click the disc for any place's position. Set the image north angle and mirroring so the grid's north is the Sun's."
+msgstr "Katrs plankums: platums, Kerringtona garums, attālums no centrālā meridiāna (rietumi +) un laukums puslodes miljonajās daļās. Noklikšķiniet uz diska, lai iegūtu vietas stāvokli. Iestatiet ziemeļu leņķi un spoguļattēlu, lai režģa ziemeļi būtu Saules."
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Heliographic grid"
+msgstr "Heliogrāfiskais režģis"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Click on the disc"
+msgstr "Noklikšķiniet uz diska"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Latitude {0:+0.0;-0.0}°, Carrington longitude {1:0.0}°, {2:+0.0;-0.0}° from the central meridian (west +)"
+msgstr "Platums {0:+0.0;-0.0}°, Kerringtona garums {1:0.0}°, {2:+0.0;-0.0}° no centrālā meridiāna (rietumi +)"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "Wavelet sharpen"
 msgstr "Viļņveidoļu asināšana"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Wavelet sharpening"
 msgstr "Viļņveidoļu asināšana"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "The sweet spot is the uneven brightness an H-alpha etalon leaves across the disc; a gradient from a tilted filter goes too. Limb darkening stays: flatten it separately."
+msgstr "Gaišais plankums (sweet spot) ir nevienmērīgais spožums, ko H-alfa etalons atstāj uz diska; pazūd arī sasvērta filtra gradients. Malas aptumšošanās paliek: izlīdziniet to atsevišķi."
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Disc"
+msgstr "Disks"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Stitch mosaic tiles…"

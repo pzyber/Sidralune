@@ -28,6 +28,8 @@ namespace Sidralune.Views
         private readonly JobSlot _ppJob = new JobSlot(), _luckyJob = new JobSlot(), _sharpJob = new JobSlot(), _waveletJob = new JobSlot(), _deroJob = new JobSlot(), _solarJob = new JobSlot();
         // the Pre-process slider reads one frame at a time, the newest wins
         private readonly JobSlot _scrubJob = new JobSlot();
+        private ImageViewer _solarViewer;
+        private Action<AstroImage, string> _solarOpen; // shows an image in Solar & lunar as if opened from its file
 
         public PlanetaryView()
         {
@@ -1684,21 +1686,64 @@ namespace Sidralune.Views
         {
             var panel = new Panel { Dock = DockStyle.Fill };
             var viewer = new ImageViewer { Dock = DockStyle.Fill, Stretch = DisplayStretch.None, EmptyText = T("Open a full-disc solar or lunar image") };
+            _solarViewer = viewer;
             AstroImage img = null;
+            string imgPath = null;
             double[] limb = null;
-            var g = new FormGrid(130);
-            var gain = g.Row(T("Prominence gain"), Ui.Num(6, 1, 50, 1));
-            var gamma = g.Row(T("Prominence gamma"), Ui.Num(0.6m, 0.1m, 2, 2, 0.05m));
-            var flat = g.Row(T("Limb flattening"), Ui.Num(1, 0, 1, 2, 0.05m));
-            var bar = new FlowLayoutPanel { Height = 330, FlowDirection = FlowDirection.TopDown };
-            Action<string, string, Action, ButtonKind> btn = (t, i, a, k) => { var b = new FlatButton(t, i, (s, e) => { try { a(); } catch (Exception ex) { MainForm.Instance.Toast(ex.Message, Icons.Warning); } }) { Kind = k, Width = 300 }; bar.Controls.Add(b); };
-            Func<AstroImage, double[]> findLimb = im =>
-            {
-                var lum = im.Luminance();
-                var ob = ObjectDetection.Detect(lum, im.Width, im.Height);
-                return ObjectDetection.FitLimb(lum, im.Width, im.Height, ob);
-            };
+            var st = AppState.Settings;
+            var sections = new List<Control>();
+            var limbLabel = new Label { Tag = "dim", AutoSize = true, MaximumSize = new Size(300, 0), UseMnemonic = false };
+            Func<string, string, Action, ButtonKind, FlatButton> make = (t, i, a, k) => new FlatButton(t, i, (s, e) => { try { a(); } catch (Exception ex) { MainForm.Instance.Toast(ex.Message, Icons.Warning); } }) { Kind = k, Width = 300 };
+            Func<FlowLayoutPanel> column = () => new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, WrapContents = false };
+            Action<FlowLayoutPanel> fit = p => p.Height = p.Controls.Count * 36 + 4; // each button and its margins
+            // the outermost edge, so a bright patch on the disc (a sweet spot, a clipped area) is not taken for the limb
+            Func<AstroImage, double[]> findLimb = im => ObjectDetection.FitSolarLimb(im.Luminance(), im.Width, im.Height);
+            // the limb set by clicking points on the edge, while that is on
+            List<double[]> limbClicks = null;
+            FlatButton setLimb = null;
             Func<double[], string> describe = l => l != null ? T("Limb: centre ({0:0.0}, {1:0.0}), radius {2:0.0} px", l[0], l[1], l[2]) : T("No disc found");
+
+            // the heliographic grid's settings, its lines, the sunspots found and the places clicked
+            var timeBox = new TextBox();
+            var north = Ui.Num((decimal)st.SolarNorthDeg, -360, 360, 1, 0.5m);
+            var mirrored = new CheckBox { Text = T("Image is mirror-reversed"), Checked = st.SolarMirrored, AutoSize = true };
+            var step = Ui.Combo("5°", "10°", "15°", "30°");
+            step.SelectedIndex = 1;
+            var showGrid = new CheckBox { Text = T("Show the heliographic grid"), AutoSize = true };
+            var spotsLabel = new Label { Tag = "dim", AutoSize = true, MaximumSize = new Size(300, 0), UseMnemonic = false };
+            List<GridLine> grid = null;
+            List<Sunspot> spots = null;
+            var marks = new List<Tuple<double, double, string>>();
+            // the disc's heliographic geometry and the central meridian's Carrington longitude, or null without a limb or a time
+            Func<bool, Tuple<DiscGeometry, double>> solarGeo = say =>
+            {
+                if (limb == null) { if (say) MainForm.Instance.Toast(T("Detect the limb first"), Icons.Info); return null; }
+                DateTime t;
+                if (!DateTime.TryParse(timeBox.Text, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out t))
+                { if (say) MainForm.Instance.Toast(T("Enter the time the image was taken (UTC)"), Icons.Info); return null; }
+                double P, B0, L0; int rot;
+                PlanetPhysics.SunOrientation(AstroTime.FromDateTime(t).JdTT, out P, out B0, out L0, out rot);
+                return Tuple.Create(Heliographic.Geometry(limb, P, B0, (double)north.Value, mirrored.Checked), L0);
+            };
+            Action refreshGrid = () =>
+            {
+                var geo = showGrid.Checked ? solarGeo(false) : null;
+                grid = geo != null ? Heliographic.GridLines(geo.Item1, geo.Item2, new[] { 5.0, 10, 15, 30 }[Math.Max(0, step.SelectedIndex)]) : null;
+                viewer.Invalidate();
+            };
+            Action<AstroImage, string> opened = (im, path) =>
+            {
+                ColorUi.Opened(im);
+                img = im; imgPath = path; limb = null; spots = null; marks.Clear();
+                if (limbClicks != null) { limbClicks = null; setLimb.Text = T("Set the limb by clicking"); }
+                limbLabel.Text = "";
+                spotsLabel.Text = "";
+                var t = im.DateObs ?? PlanetaryObject.TimeFromName(path);
+                if (t.HasValue) timeBox.Text = t.Value.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+                viewer.SetImage(img);
+                refreshGrid();
+            };
+            _solarOpen = opened;
             // every tool works on the image in the background (finding the limb first when it needs it), then shows the result;
             // the buttons wait meanwhile
             Action<string, bool, Func<AstroImage, double[], AstroImage>> tool = (name, needsLimb, op) =>
@@ -1713,11 +1758,15 @@ namespace Sidralune.Views
                 }, () =>
                 {
                     limb = l;
-                    if (result != null) { img = result; viewer.SetImage(img, false); }
-                    else { viewer.Invalidate(); MainForm.Instance.Toast(describe(limb)); }
+                    limbLabel.Text = describe(limb);
+                    if (result != null) { if (result.DateObs == null) result.DateObs = src.DateObs; img = result; viewer.SetImage(img, false); }
+                    refreshGrid();
                 });
             };
-            btn(T("Open image…"), Icons.Open, () =>
+
+            // the image: open, stitch, save
+            var files = column();
+            files.Controls.Add(make(T("Open image…"), Icons.Open, () =>
             {
                 if (_solarJob.Refuse()) return;
                 using (var d = new OpenFileDialog { Filter = ImageFile.OpenFilter })
@@ -1725,17 +1774,10 @@ namespace Sidralune.Views
                     if (d.ShowDialog() != DialogResult.OK) return;
                     string path = d.FileName;
                     AstroImage loaded = null;
-                    _solarJob.Run(T("Opening {0}", Path.GetFileName(path)), t => loaded = ImageFile.Load(path), () => { ColorUi.Opened(loaded); img = loaded; limb = null; viewer.SetImage(img); });
+                    _solarJob.Run(T("Opening {0}", Path.GetFileName(path)), t => loaded = ImageFile.Load(path), () => opened(loaded, path));
                 }
-            }, ButtonKind.Normal);
-            btn(T("Detect limb"), Icons.Target, () => { limb = null; tool(T("Detecting the limb"), true, (s, l) => null); }, ButtonKind.Normal);
-            // the settings are read here, on the UI thread, before the work starts
-            btn(T("Flatten limb darkening"), Icons.Check, () => { double fl = (double)flat.Value; tool(T("Flattening limb darkening"), true, (s, l) => { var o = s.Clone(); SolarTools.FlattenLimbDarkening(o, l[0], l[1], l[2], fl); return o; }); }, ButtonKind.Normal);
-            btn(T("Enhance prominences"), Icons.Check, () => { double ga = (double)gain.Value, gm = (double)gamma.Value; tool(T("Enhancing prominences"), true, (s, l) => { var o = s.Clone(); SolarTools.EnhanceProminences(o, l[0], l[1], l[2] * 1.005, ga, gm); return o; }); }, ButtonKind.Normal);
-            btn(T("Colourise H-alpha"), Icons.Check, () => tool(T("Colourising"), false, (s, l) => ColorOps.Colorize(s.Channels > 1 ? s.ToMono() : s, 1.0, 0.45, 0.15)), ButtonKind.Normal);
-            btn(T("Invert (negative)"), Icons.Check, () => tool(T("Inverting"), false, (s, l) => { var o = s.Clone(); ColorOps.Invert(o); return o; }), ButtonKind.Normal);
-            btn(T("Wavelet sharpen"), Icons.Check, () => tool(T("Wavelet sharpening"), false, (s, l) => { var o = s.Clone(); for (int c = 0; c < o.Channels; c++) o.Data[c] = Wavelets.Sharpen(o.Data[c], o.Width, o.Height, new[] { 1.0, 0.6, 0.2, 0, 0 }, new[] { 0.5, 0.2, 0, 0, 0 }); o.Clip(0, 1); return o; }), ButtonKind.Normal);
-            btn(T("Stitch mosaic tiles…"), Icons.Grid, () =>
+            }, ButtonKind.Normal));
+            files.Controls.Add(make(T("Stitch mosaic tiles…"), Icons.Grid, () =>
             {
                 using (var d = new OpenFileDialog { Filter = ImageFile.OpenFilter, Multiselect = true, Title = T("Select overlapping tiles in order (left→right, top→bottom)") })
                 {
@@ -1743,37 +1785,234 @@ namespace Sidralune.Views
                     var cols = PlannerView.Prompt(T("Mosaic"), T("Tiles per row:"), "2");
                     int n; if (!int.TryParse(cols, out n) || n < 1) n = 2;
                     var tiles = new List<MosaicStitcher.Tile>();
-                    var files = d.FileNames.OrderBy(f => f).ToList();
+                    var names = d.FileNames.OrderBy(f => f).ToList();
                     AstroImage stitched = null;
                     _solarJob.Run(T("Stitching mosaic"), t =>
                     {
-                        for (int i = 0; i < files.Count; i++)
+                        for (int i = 0; i < names.Count; i++)
                         {
                             t.Cts.Token.ThrowIfCancellationRequested();
-                            var ti = ImageFile.Load(files[i]);
+                            var ti = ImageFile.Load(names[i]);
                             tiles.Add(new MosaicStitcher.Tile { Image = ti, X = (i % n) * ti.Width * 0.8, Y = (i / n) * ti.Height * 0.8 });
                         }
                         stitched = MosaicStitcher.Stitch(tiles, true, t.Cts.Token);
-                    }, () => { img = stitched; limb = null; viewer.SetImage(img); });
+                        stitched.DateObs = tiles[0].Image.DateObs;
+                    }, () => opened(stitched, names[0]));
                 }
+            }, ButtonKind.Normal));
+            files.Controls.Add(make(T("Save…"), Icons.Save, () => { if (img == null) return; using (var d = new SaveFileDialog { Filter = ImageFile.SaveFilter, FileName = "solar.tif", FilterIndex = 4 }) if (d.ShowDialog() == DialogResult.OK) ImageFile.Save(d.FileName, img, ImageFile.FormatFromFilterIndex(d.FilterIndex)); }, ButtonKind.Primary));
+            // Stop, under the tools that read files, ends whichever tool runs (the image stays as it was); the other tools wait for it
+            var solarStop = _solarJob.StopButton();
+            solarStop.Width = 300;
+            Ui.InsertAfter(files, solarStop, T("Stitch mosaic tiles…"));
+            fit(files);
+            var g0 = new FormGrid(130);
+            g0.Full(files);
+            g0.Full(limbLabel);
+            sections.Add(g0);
+
+            // the disc: its limb, limb darkening and an etalon's sweet spot, sharpening
+            var gd = new FormGrid(130);
+            var flat = gd.Row(T("Limb flattening"), Ui.Num(1, 0, 1, 2, 0.05m));
+            var sweet = gd.Row(T("Sweet-spot flattening"), Ui.Num(1, 0, 1, 2, 0.05m));
+            var discButtons = column();
+            discButtons.Controls.Add(make(T("Detect limb"), Icons.Target, () => { limb = null; tool(T("Detecting the limb"), true, (s, l) => null); }, ButtonKind.Normal));
+            // the limb by hand: points clicked on the edge, a circle through them as they come; clicking the button again ends it
+            setLimb = make(T("Set the limb by clicking"), Icons.Target, () =>
+            {
+                if (limbClicks != null)
+                {
+                    bool enough = limbClicks.Count >= 3;
+                    limbClicks = null;
+                    setLimb.Text = T("Set the limb by clicking");
+                    viewer.Invalidate();
+                    if (!enough) MainForm.Instance.Toast(T("Click at least three points on the edge of the disc"), Icons.Info);
+                    return;
+                }
+                if (img == null) { MainForm.Instance.Toast(T("Open an image first"), Icons.Info); return; }
+                limbClicks = new List<double[]>();
+                setLimb.Text = T("Finish the limb");
+                MainForm.Instance.Toast(T("Click three or more points on the edge of the disc, spread round it"), Icons.Info);
             }, ButtonKind.Normal);
-            btn(T("Save…"), Icons.Save, () => { if (img == null) return; using (var d = new SaveFileDialog { Filter = ImageFile.SaveFilter, FileName = "solar.tif", FilterIndex = 4 }) if (d.ShowDialog() == DialogResult.OK) ImageFile.Save(d.FileName, img, ImageFile.FormatFromFilterIndex(d.FilterIndex)); }, ButtonKind.Primary);
-            g.Full(bar);
+            discButtons.Controls.Add(setLimb);
+            // the settings are read here, on the UI thread, before the work starts
+            discButtons.Controls.Add(make(T("Flatten limb darkening"), Icons.Check, () => { double fl = (double)flat.Value; tool(T("Flattening limb darkening"), true, (s, l) => { var o = s.Clone(); SolarTools.FlattenLimbDarkening(o, l[0], l[1], l[2], fl); return o; }); }, ButtonKind.Normal));
+            discButtons.Controls.Add(make(T("Flatten the sweet spot"), Icons.Check, () => { double sv = (double)sweet.Value; tool(T("Flattening the sweet spot"), true, (s, l) => { var o = s.Clone(); SolarTools.FlattenSweetSpot(o, l[0], l[1], l[2], sv); return o; }); }, ButtonKind.Normal));
+            discButtons.Controls.Add(make(T("Wavelet sharpen"), Icons.Check, () => tool(T("Wavelet sharpening"), false, (s, l) => { var o = s.Clone(); for (int c = 0; c < o.Channels; c++) o.Data[c] = Wavelets.Sharpen(o.Data[c], o.Width, o.Height, new[] { 1.0, 0.6, 0.2, 0, 0 }, new[] { 0.5, 0.2, 0, 0, 0 }); o.Clip(0, 1); return o; }), ButtonKind.Normal));
+            fit(discButtons);
+            gd.Full(discButtons);
+            gd.Full(Ui.Hint(T("The sweet spot is the uneven brightness an H-alpha etalon leaves across the disc; a gradient from a tilted filter goes too. Limb darkening stays: flatten it separately.")));
+            sections.Add(new Collapsible(T("Disc"), gd));
+
+            // the prominences: brought out of the same image, or laid on from a second, longer exposure; the disc inverted
+            var gp = new FormGrid(130);
+            var gain = gp.Row(T("Prominence gain"), Ui.Num(6, 1, 50, 1));
+            var gamma = gp.Row(T("Prominence gamma"), Ui.Num(0.6m, 0.1m, 2, 2, 0.05m));
+            var promButtons = column();
+            promButtons.Controls.Add(make(T("Enhance prominences"), Icons.Check, () => { double ga = (double)gain.Value, gm = (double)gamma.Value; tool(T("Enhancing prominences"), true, (s, l) => { var o = s.Clone(); SolarTools.EnhanceProminences(o, l[0], l[1], l[2] * 1.005, ga, gm); return o; }); }, ButtonKind.Normal));
+            promButtons.Controls.Add(make(T("Add a prominence exposure…"), Icons.Layers, () =>
+            {
+                if (img == null) { MainForm.Instance.Toast(T("Open an image first"), Icons.Info); return; }
+                if (_solarJob.Refuse()) return;
+                using (var d = new OpenFileDialog { Filter = ImageFile.OpenFilter, Title = T("A longer exposure of the same disc, for the prominences") })
+                {
+                    if (imgPath != null) d.InitialDirectory = Path.GetDirectoryName(imgPath);
+                    if (d.ShowDialog() != DialogResult.OK) return;
+                    string path = d.FileName;
+                    tool(T("Adding the prominences"), true, (s, l) =>
+                    {
+                        var proms = ImageFile.Load(path);
+                        var pl = findLimb(proms);
+                        if (pl == null) throw new InvalidOperationException(T("No disc found in {0}", Path.GetFileName(path)));
+                        return SolarTools.ProminenceComposite(s, l, proms, pl);
+                    });
+                }
+            }, ButtonKind.Normal));
+            promButtons.Controls.Add(make(T("Invert the disc only"), Icons.Check, () => tool(T("Inverting the disc"), true, (s, l) => { var o = s.Clone(); SolarTools.InvertDisc(o, l[0], l[1], l[2] * 1.005); return o; }), ButtonKind.Normal));
+            fit(promButtons);
+            gp.Full(promButtons);
+            gp.Full(Ui.Hint(T("Add a prominence exposure lays the prominences of a longer exposure, taken the same way up, round the disc of this one, matched by their limbs. Invert the disc only shows the disc as a negative and keeps the prominences bright.")));
+            sections.Add(new Collapsible(T("Prominences"), gp));
+
+            // false colour for each kind of filter
+            var gc = new FormGrid(130);
+            var kind = gc.Row(T("Filter"), Ui.Combo(T("H-alpha"), T("Calcium K"), T("White light")));
+            kind.SelectedIndex = 0;
+            var colourButtons = column();
+            colourButtons.Controls.Add(make(T("Colourise"), Icons.Check, () => { var k = (SolarColour.Kind)Math.Max(0, kind.SelectedIndex); tool(T("Colourising"), false, (s, l) => SolarColour.Apply(s, k)); }, ButtonKind.Normal));
+            colourButtons.Controls.Add(make(T("Invert (negative)"), Icons.Check, () => tool(T("Inverting"), false, (s, l) => { var o = s.Clone(); ColorOps.Invert(o); return o; }), ButtonKind.Normal));
+            fit(colourButtons);
+            gc.Full(colourButtons);
+            sections.Add(new Collapsible(T("Colour"), gc, false));
+
+            // heliographic coordinates: the grid, sunspots and places clicked
+            var gh = new FormGrid(130);
+            gh.Row(T("Time (UTC)"), timeBox);
+            gh.Row(T("Image north angle (°)"), north);
+            gh.Row(T("Mirrored"), mirrored);
+            gh.Row(T("Grid every"), step);
+            gh.Full(showGrid);
+            var spotButtons = column();
+            spotButtons.Controls.Add(make(T("Find sunspots"), Icons.Target, () =>
+            {
+                if (img == null) { MainForm.Instance.Toast(T("Open an image first"), Icons.Info); return; }
+                if (limb == null) { tool(T("Detecting the limb"), true, (s, l) => null); MainForm.Instance.Toast(T("Detect the limb first"), Icons.Info); return; }
+                var geo = solarGeo(true);
+                if (geo == null) return;
+                var src = img; List<Sunspot> found = null;
+                _solarJob.Run(T("Finding sunspots"), t => found = Heliographic.FindSunspots(src, geo.Item1, geo.Item2), () =>
+                {
+                    spots = found;
+                    spotsLabel.Text = found.Count == 0 ? T("No sunspots found")
+                        : string.Join("\n", found.Take(20).Select((s, i) => string.Format(CultureInfo.InvariantCulture, "{0}.  {1:+0.0;-0.0}°  L {2:0.0}°  ({3:+0.0;-0.0}°)  {4:0} MSH", i + 1, s.LatDeg, s.CarringtonDeg, s.LonDeg, s.AreaMsh)));
+                    viewer.Invalidate();
+                    MainForm.Instance.Toast(Tn("{0} sunspot found", "{0} sunspots found", found.Count), Icons.Check, Theme.Current.Success);
+                });
+            }, ButtonKind.Normal));
+            fit(spotButtons);
+            gh.Full(spotButtons);
+            gh.Full(spotsLabel);
+            gh.Full(Ui.Hint(T("Each spot: latitude, Carrington longitude, distance from the central meridian (west +) and area in millionths of the hemisphere. Click the disc for any place's position. Set the image north angle and mirroring so the grid's north is the Sun's.")));
+            sections.Add(new Collapsible(T("Heliographic grid"), gh, false));
+            EventHandler gridChanged = (s, e) =>
+            {
+                st.SolarNorthDeg = (double)north.Value; st.SolarMirrored = mirrored.Checked;
+                AppState.Save();
+                // the spots and places keep their image positions; their coordinates were for the old settings
+                spots = null; marks.Clear(); spotsLabel.Text = "";
+                refreshGrid();
+            };
+            north.ValueChanged += gridChanged; mirrored.CheckedChanged += gridChanged;
+            EventHandler redraw = (s, e) =>
+            {
+                if (showGrid.Checked && limb == null && img != null) { tool(T("Detecting the limb"), true, (src, l) => null); return; }
+                if (showGrid.Checked && solarGeo(true) == null) return;
+                refreshGrid();
+            };
+            showGrid.CheckedChanged += redraw; step.SelectedIndexChanged += redraw;
+            timeBox.Leave += (s, e) => { spots = null; marks.Clear(); spotsLabel.Text = ""; refreshGrid(); };
+
+            viewer.ImageClick += (x, y, e) =>
+            {
+                if (img == null || e.Button != MouseButtons.Left) return;
+                if (limbClicks != null)
+                {
+                    limbClicks.Add(new[] { x, y });
+                    var fitted = ObjectDetection.FitCircle(limbClicks);
+                    if (fitted != null && fitted[2] > 2 && !double.IsNaN(fitted[2]))
+                    {
+                        limb = fitted;
+                        limbLabel.Text = describe(limb);
+                        spots = null; marks.Clear(); spotsLabel.Text = "";
+                        refreshGrid();
+                    }
+                    viewer.Invalidate();
+                    return;
+                }
+                var geo = solarGeo(true);
+                if (geo == null) return;
+                double lat, lon, car;
+                if (!Heliographic.Position(geo.Item1, geo.Item2, x, y, out lat, out lon, out car)) { MainForm.Instance.Toast(T("Click on the disc"), Icons.Info); return; }
+                MainForm.Instance.Toast(T("Latitude {0:+0.0;-0.0}°, Carrington longitude {1:0.0}°, {2:+0.0;-0.0}° from the central meridian (west +)", lat, car, lon));
+                marks.Add(Tuple.Create(x, y, string.Format(CultureInfo.InvariantCulture, "{0:+0;-0}° {1:0}°", lat, car)));
+                viewer.Invalidate();
+            };
             viewer.PaintOverlay += (gr, map) =>
             {
+                if (limbClicks != null)
+                    using (var under = new Pen(Color.Black, 4f))
+                    using (var pen = new Pen(Theme.Current.Accent, 2f))
+                        foreach (var p in limbClicks)
+                        {
+                            var q = map(p[0], p[1]);
+                            foreach (var pp in new[] { under, pen }) { gr.DrawLine(pp, q.X - 9, q.Y - 9, q.X + 9, q.Y + 9); gr.DrawLine(pp, q.X - 9, q.Y + 9, q.X + 9, q.Y - 9); }
+                        }
                 if (limb == null) return;
                 var c = map(limb[0], limb[1]); var e = map(limb[0] + limb[2], limb[1]);
                 float r = e.X - c.X;
                 using (var pen = new Pen(Theme.Current.Warning, 1.2f) { DashStyle = System.Drawing.Drawing2D.DashStyle.Dash }) gr.DrawEllipse(pen, c.X - r, c.Y - r, 2 * r, 2 * r);
+                var accent = Theme.Current.Accent;
+                if (grid != null)
+                    using (var thin = new Pen(Theme.WithAlpha(accent, 140), 1f))
+                    using (var main = new Pen(accent, 1.6f))
+                        foreach (var line in grid)
+                        {
+                            var pts = new PointF[line.Points.Length / 2];
+                            for (int i = 0; i < pts.Length; i++) pts[i] = map(line.Points[2 * i], line.Points[2 * i + 1]);
+                            if (pts.Length > 1) gr.DrawLines(line.Main ? main : thin, pts);
+                        }
+                // the spots and the places clicked, each drawn over a dark outline so it shows on the bright disc, in night vision too
+                using (var under = new Pen(Color.Black, 3.5f))
+                using (var pen = new Pen(Theme.Current.Success, 1.5f))
+                using (var shade = new SolidBrush(Color.Black))
+                using (var brush = new SolidBrush(Theme.Current.Success))
+                {
+                    Action<string, float, float> label = (s, x, y) => { gr.DrawString(s, viewer.Font, shade, x + 1, y + 1); gr.DrawString(s, viewer.Font, brush, x, y); };
+                    if (spots != null)
+                        for (int i = 0; i < spots.Count && i < 20; i++)
+                        {
+                            var p = map(spots[i].X, spots[i].Y);
+                            gr.DrawEllipse(under, p.X - 9, p.Y - 9, 18, 18);
+                            gr.DrawEllipse(pen, p.X - 9, p.Y - 9, 18, 18);
+                            label((i + 1).ToString(CultureInfo.InvariantCulture), p.X + 10, p.Y - 10);
+                        }
+                    foreach (var m in marks)
+                    {
+                        var p = map(m.Item1, m.Item2);
+                        foreach (var q in new[] { under, pen }) { gr.DrawLine(q, p.X - 7, p.Y, p.X + 7, p.Y); gr.DrawLine(q, p.X, p.Y - 7, p.X, p.Y + 7); }
+                        label(m.Item3, p.X + 8, p.Y + 2);
+                    }
+                }
             };
-            // Stop, under the tools, ends whichever runs (the image stays as it was); the other tools wait for it
-            var solarStop = _solarJob.StopButton();
-            solarStop.Width = 300;
-            _solarJob.Guard(bar.Controls.Cast<Control>().ToArray());
-            Ui.InsertAfter(bar, solarStop, T("Stitch mosaic tiles…"));
-            bar.Height += 40;
-            var side = Side(T("Solar & lunar tools"), 360);
-            side.Controls.Add(g);
+
+            _solarJob.Guard(files.Controls.OfType<FlatButton>().Where(b => b != solarStop)
+                .Concat(discButtons.Controls.OfType<FlatButton>()).Concat(promButtons.Controls.OfType<FlatButton>())
+                .Concat(colourButtons.Controls.OfType<FlatButton>()).Concat(spotButtons.Controls.OfType<FlatButton>()).ToArray());
+            var side = Side(T("Solar & lunar tools"), 380);
+            var scroll = new Panel { Dock = DockStyle.Fill, AutoScroll = true };
+            sections.Reverse();
+            foreach (var c in sections) { c.Dock = DockStyle.Top; scroll.Controls.Add(c); }
+            side.Controls.Add(scroll);
             panel.Controls.Add(viewer);
             panel.Controls.Add(side);
             return panel;

@@ -6457,12 +6457,32 @@ msgid "Limb flattening"
 msgstr "Εξομάλυνση χείλους"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "Sweet-spot flattening"
+msgstr "Εξομάλυνση φωτεινής κηλίδας"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "Limb: centre ({0:0.0}, {1:0.0}), radius {2:0.0} px"
 msgstr "Χείλος: κέντρο ({0:0.0}, {1:0.0}), ακτίνα {2:0.0} px"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "No disc found"
 msgstr "Δεν βρέθηκε δίσκος"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Show the heliographic grid"
+msgstr "Εμφάνιση ηλιογραφικού πλέγματος"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Detect the limb first"
+msgstr "Εντοπίστε πρώτα το χείλος"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Enter the time the image was taken (UTC)"
+msgstr "Εισαγάγετε την ώρα λήψης (UTC)"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Set the limb by clicking"
+msgstr "Ορισμός χείλους με κλικ"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Detect limb"
@@ -6473,12 +6493,32 @@ msgid "Detecting the limb"
 msgstr "Εντοπισμός του χείλους"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "Click at least three points on the edge of the disc"
+msgstr "Κάντε κλικ σε τουλάχιστον τρία σημεία στο χείλος του δίσκου"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Finish the limb"
+msgstr "Ολοκλήρωση χείλους"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Click three or more points on the edge of the disc, spread round it"
+msgstr "Κάντε κλικ σε τρία ή περισσότερα σημεία στο χείλος του δίσκου, κατανεμημένα γύρω του"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "Flatten limb darkening"
 msgstr "Εξομάλυνση αμαύρωσης χείλους"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Flattening limb darkening"
 msgstr "Εξομάλυνση της αμαύρωσης χείλους"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Flatten the sweet spot"
+msgstr "Εξομάλυνση της φωτεινής κηλίδας"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Flattening the sweet spot"
+msgstr "Εξομαλύνεται η φωτεινή κηλίδα"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Enhance prominences"
@@ -6489,8 +6529,52 @@ msgid "Enhancing prominences"
 msgstr "Ενίσχυση των προεξοχών"
 
 #: Sidralune/Views/PlanetaryView.cs
-msgid "Colourise H-alpha"
-msgstr "Χρωματισμός H-alpha"
+msgid "Add a prominence exposure…"
+msgstr "Προσθήκη έκθεσης για προεξοχές…"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "A longer exposure of the same disc, for the prominences"
+msgstr "Μια μεγαλύτερη έκθεση του ίδιου δίσκου, για τις προεξοχές"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Adding the prominences"
+msgstr "Προσθήκη των προεξοχών"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "No disc found in {0}"
+msgstr "Δεν βρέθηκε δίσκος στο {0}"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Invert the disc only"
+msgstr "Αντιστροφή μόνο του δίσκου"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Inverting the disc"
+msgstr "Αντιστροφή του δίσκου"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Add a prominence exposure lays the prominences of a longer exposure, taken the same way up, round the disc of this one, matched by their limbs. Invert the disc only shows the disc as a negative and keeps the prominences bright."
+msgstr "Η Προσθήκη έκθεσης για προεξοχές βάζει τις προεξοχές μιας μεγαλύτερης έκθεσης, με τον ίδιο προσανατολισμό, γύρω από τον δίσκο αυτής, ταιριασμένες στα χείλη. Η Αντιστροφή μόνο του δίσκου δείχνει τον δίσκο ως αρνητικό και κρατά τις προεξοχές φωτεινές."
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Prominences"
+msgstr "Προεξοχές"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "H-alpha"
+msgstr "H-alpha"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Calcium K"
+msgstr "Ασβέστιο K"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "White light"
+msgstr "Λευκό φως"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Colourise"
+msgstr "Χρωμάτισε"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Colourising"
@@ -6505,12 +6589,58 @@ msgid "Inverting"
 msgstr "Αντιστροφή"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "Grid every"
+msgstr "Πλέγμα ανά"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Find sunspots"
+msgstr "Εύρεση ηλιακών κηλίδων"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Finding sunspots"
+msgstr "Αναζήτηση ηλιακών κηλίδων"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "No sunspots found"
+msgstr "Δεν βρέθηκαν ηλιακές κηλίδες"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "{0} sunspot found"
+msgid_plural "{0} sunspots found"
+msgstr[0] "Βρέθηκε {0} ηλιακή κηλίδα"
+msgstr[1] "Βρέθηκαν {0} ηλιακές κηλίδες"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Each spot: latitude, Carrington longitude, distance from the central meridian (west +) and area in millionths of the hemisphere. Click the disc for any place's position. Set the image north angle and mirroring so the grid's north is the Sun's."
+msgstr "Κάθε κηλίδα: πλάτος, μήκος Carrington, απόσταση από τον κεντρικό μεσημβρινό (δύση +) και εμβαδόν σε εκατομμυριοστά του ημισφαιρίου. Κάντε κλικ στον δίσκο για τη θέση ενός σημείου. Ορίστε τη γωνία βορρά και την κατοπτρική αναστροφή ώστε ο βορράς του πλέγματος να είναι του Ήλιου."
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Heliographic grid"
+msgstr "Ηλιογραφικό πλέγμα"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Click on the disc"
+msgstr "Κάντε κλικ στον δίσκο"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Latitude {0:+0.0;-0.0}°, Carrington longitude {1:0.0}°, {2:+0.0;-0.0}° from the central meridian (west +)"
+msgstr "Πλάτος {0:+0.0;-0.0}°, μήκος Carrington {1:0.0}°, {2:+0.0;-0.0}° από τον κεντρικό μεσημβρινό (δύση +)"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "Wavelet sharpen"
 msgstr "Όξυνση κυματιδίων"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Wavelet sharpening"
 msgstr "Όξυνση με κυματίδια"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "The sweet spot is the uneven brightness an H-alpha etalon leaves across the disc; a gradient from a tilted filter goes too. Limb darkening stays: flatten it separately."
+msgstr "Η φωτεινή κηλίδα (sweet spot) είναι η άνιση φωτεινότητα που αφήνει ένα etalon H-alpha στον δίσκο· φεύγει και η διαβάθμιση από κεκλιμένο φίλτρο. Η αμαύρωση χείλους μένει: εξομαλύνετέ την χωριστά."
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Disc"
+msgstr "Δίσκος"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Stitch mosaic tiles…"

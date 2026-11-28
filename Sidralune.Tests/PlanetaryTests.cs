@@ -795,6 +795,165 @@ namespace Sidralune.Tests
             }
         }
 
+        /// <summary>A solar disc with limb darkening (0.3 + 0.7 μ), fine granulation and an optional factor across it.</summary>
+        private static AstroImage Sun(int w, int h, double cx, double cy, double r, Func<double, double, double> factor = null, int seed = 1)
+        {
+            var rng = new Random(seed);
+            var gran = new float[w * h];
+            for (int i = 0; i < gran.Length; i++) gran[i] = (float)(rng.NextDouble() - 0.5);
+            gran = Filters.GaussianBlur(gran, w, h, 1.0);
+            var d = new float[w * h];
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    double rr = ((x - cx) * (x - cx) + (y - cy) * (y - cy)) / (r * r);
+                    if (rr >= 1) continue;
+                    double mu = Math.Sqrt(1 - rr);
+                    d[y * w + x] = (float)((0.3 + 0.7 * mu) * 0.8 * (1 + 0.1 * gran[y * w + x]) * (factor != null ? factor(x, y) : 1));
+                }
+            return new AstroImage(w, h, new[] { d });
+        }
+
+        [TestMethod]
+        public void TestSolarTools()
+        {
+            int w = 420, h = 420; double cx = 210, cy = 205, R = 170;
+            Func<AstroImage, double, double, double> ringMean = (img, r0, r1) =>
+            {
+                double s = 0; int n = 0;
+                for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) { double r = Math.Sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy)) / R; if (r >= r0 && r < r1) { s += img.Data[0][y * w + x]; n++; } }
+                return s / n;
+            };
+            Func<AstroImage, bool, double> half = (img, left) =>
+            {
+                double s = 0; int n = 0;
+                for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) { double dx = x - cx, dy = y - cy, r = Math.Sqrt(dx * dx + dy * dy) / R; if (r > 0.2 && r < 0.8 && (dx < 0) == left) { s += img.Data[0][y * w + x]; n++; } }
+                return s / n;
+            };
+            // an etalon's sweet spot: 15 % brighter towards the right; flattened, the halves match and limb darkening stays
+            var even = Sun(w, h, cx, cy, R);
+            var uneven = Sun(w, h, cx, cy, R, (x, y) => 1 + 0.15 * (x - cx) / R);
+            var flat = uneven.Clone();
+            SolarTools.FlattenSweetSpot(flat, cx, cy, R);
+            double before = half(uneven, false) / half(uneven, true), after = half(flat, false) / half(flat, true);
+            double ldEven = ringMean(even, 0, 0.2) / ringMean(even, 0.85, 0.9), ldFlat = ringMean(flat, 0, 0.2) / ringMean(flat, 0.85, 0.9);
+            CheckTrue("The sweet spot is taken out, the limb darkening kept", before > 1.08 && Math.Abs(after - 1) < 0.01 && Math.Abs(ldFlat / ldEven - 1) < 0.03,
+                string.Format("right/left {0:0.000} → {1:0.000}; limb darkening {2:0.000} vs {3:0.000}", before, after, ldFlat, ldEven));
+            // the granulation stays: the flattened disc against the even one, pixel by pixel
+            double worst = 0;
+            for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) { double r = Math.Sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy)) / R; if (r < 0.85) worst = Math.Max(worst, Math.Abs(flat.Data[0][y * w + x] / even.Data[0][y * w + x] - 1)); }
+            CheckTrue("And the fine detail with it", worst < 0.04, worst.ToString("0.000"));
+
+            // sunspots at known places, with the Sun's axis turned 20° and tilted 5°
+            var g = Heliographic.Geometry(new[] { cx, cy, R }, 20, 5, 0, false);
+            double L0 = 100;
+            var truth = new[] { new[] { 15.0, -20.0, 9 }, new[] { -10.0, 35.0, 6 } };
+            var spotted = Sun(w, h, cx, cy, R);
+            foreach (var t in truth)
+            {
+                double sx, sy, mu;
+                SphereDerotation.ImageOfSurface(g, t[1] * Math.PI / 180, t[0] * Math.PI / 180, out sx, out sy, out mu);
+                for (int y = 0; y < h; y++)
+                    for (int x = 0; x < w; x++)
+                    {
+                        double d = Math.Sqrt((x - sx) * (x - sx) + (y - sy) * (y - sy));
+                        if (d < t[2]) spotted.Data[0][y * w + x] *= d < t[2] / 2 ? 0.3f : 0.65f;
+                    }
+            }
+            var spots = Heliographic.FindSunspots(spotted, g, L0);
+            CheckTrue("Both sunspots are found, the larger first", spots.Count == 2 && spots[0].AreaMsh > spots[1].AreaMsh, spots.Count.ToString());
+            if (spots.Count == 2)
+                for (int k = 0; k < 2; k++)
+                    CheckTrue("Sunspot " + (k + 1) + " at its latitude and Carrington longitude", Math.Abs(spots[k].LatDeg - truth[k][0]) < 1 && Math.Abs(spots[k].LonDeg - truth[k][1]) < 1 && Math.Abs(spots[k].CarringtonDeg - (L0 + truth[k][1])) < 1,
+                        string.Format("{0:0.0}° {1:0.0}° (L {2:0.0}°), {3:0} MSH", spots[k].LatDeg, spots[k].LonDeg, spots[k].CarringtonDeg, spots[k].AreaMsh));
+            CheckTrue("Nothing on a clean disc", Heliographic.FindSunspots(Sun(w, h, cx, cy, R), g, L0).Count == 0);
+            // the grid: every point of a line where it should be
+            var lines = Heliographic.GridLines(g, L0, 10);
+            double off = 0; int main = 0;
+            foreach (var line in lines)
+            {
+                var lats = new List<double>(); var cars = new List<double>(); var lons = new List<double>();
+                for (int i = 0; i < line.Points.Length; i += 2)
+                {
+                    double la, lo, ca;
+                    if (Heliographic.Position(g, L0, line.Points[i], line.Points[i + 1], out la, out lo, out ca)) { lats.Add(la); cars.Add(ca); lons.Add(lo); }
+                }
+                if (line.Main) main++;
+                // a parallel keeps its latitude; a meridian its longitude (away from the poles, where longitude means little)
+                bool parallel = lats.Max() - lats.Min() < 1;
+                var near = Enumerable.Range(0, lats.Count).Where(i => Math.Abs(lats[i]) < 75).ToList();
+                if (!parallel && near.Count > 0) off = Math.Max(off, near.Max(i => Math.Abs(Math.IEEERemainder(cars[i] - Math.Round(cars[i] / 10) * 10, 360))) * (line.Main ? 0 : 1));
+                if (!parallel && line.Main && near.Count > 0) off = Math.Max(off, near.Max(i => Math.Abs(lons[i])));
+            }
+            CheckTrue("The grid's meridians at whole tens of Carrington longitude, the central meridian at 0°, the equator and it marked", off < 0.3 && main >= 2 && lines.Count > 20, off.ToString("0.000") + "°, " + lines.Count + " lines");
+
+            // the disc inverted, the prominences left as they are
+            var proms = Sun(w, h, cx, cy, R);
+            for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) { double r = Math.Sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy)); if (r > R * 1.02 && r < R * 1.1 && x < cx - R * 0.5) proms.Data[0][y * w + x] = 0.2f; }
+            var inv = proms.Clone();
+            SolarTools.InvertDisc(inv, cx, cy, R);
+            int ci = (int)cy * w + (int)cx, pi = (int)cy * w + (int)(cx - R * 1.06);
+            CheckTrue("The disc is a negative, the prominence as it was", inv.Data[0][ci] < proms.Data[0][ci] * 0.7 && inv.Data[0][(int)cy * w + (int)(cx + R * 0.97)] > inv.Data[0][ci] && inv.Data[0][pi] == proms.Data[0][pi]);
+
+            // disc and prominences from two exposures: the long one moved 6, -4 px, its disc burnt out
+            var shortExp = Sun(w, h, cx, cy, R);
+            var longExp = new AstroImage(w, h, 1);
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    double X = x - 6, Y = y + 4, r = Math.Sqrt((X - cx) * (X - cx) + (Y - cy) * (Y - cy));
+                    longExp.Data[0][y * w + x] = r < R ? 1f : r < R * 1.1 && X < cx - R * 0.5 ? 0.5f : 0.05f;
+                }
+            var both = SolarTools.ProminenceComposite(shortExp, new[] { cx, cy, R }, longExp, ObjectDetection.FitLimb(longExp.Data[0], w, h, ObjectDetection.Detect(longExp.Data[0], w, h)));
+            int sky = (int)cy * w + (int)(cx + R * 1.06);
+            CheckTrue("The disc from the short exposure, the prominence from the long one where it belongs, the sky dark",
+                Math.Abs(both.Data[0][ci] - shortExp.Data[0][ci]) < 1e-4 && both.Data[0][pi] > 0.15 && both.Data[0][sky] < 0.02,
+                string.Format("prominence {0:0.000}, sky {1:0.000}", both.Data[0][pi], both.Data[0][sky]));
+
+            // a disc with a bright, clipped sweet spot up and to the left, a glow and prominences round it: the limb is
+            // the disc's edge, not the sweet spot's, though the planets' limb fit takes the latter
+            {
+                int W = 900, H = 700; double CX = 470, CY = 360, RR = 300;
+                var lr = new Random(8);
+                var img = new float[W * H];
+                for (int y = 0; y < H; y++)
+                    for (int x = 0; x < W; x++)
+                    {
+                        double r = Math.Sqrt((x - CX) * (x - CX) + (y - CY) * (y - CY)), v;
+                        if (r < RR)
+                        {
+                            v = (0.45 + 0.4 * Math.Sqrt(1 - r * r / (RR * RR)));
+                            double sr = Math.Sqrt((x - CX + 70) * (x - CX + 70) + (y - CY + 60) * (y - CY + 60));
+                            if (sr < 190) v = 1; // clipped
+                        }
+                        else
+                        {
+                            v = 0.03 + 0.12 * Math.Exp(-(r - RR) / 25);
+                            double ang = Math.Atan2(y - CY, x - CX);
+                            if (Math.Abs(ang - 2.6) < 0.06 && r < RR + 40) v += 0.12; // a prominence
+                        }
+                        img[y * W + x] = (float)(v + 0.01 * (lr.NextDouble() - 0.5));
+                    }
+                var fit = ObjectDetection.FitSolarLimb(img, W, H);
+                var planetFit = ObjectDetection.FitLimb(img, W, H, ObjectDetection.Detect(img, W, H));
+                CheckTrue("The Sun's limb is its edge, not the sweet spot's", fit != null && Math.Abs(fit[0] - CX) < 1.5 && Math.Abs(fit[1] - CY) < 1.5 && Math.Abs(fit[2] - RR) < 2,
+                    fit == null ? "none" : string.Format("({0:0.0}, {1:0.0}) r {2:0.0}; the planets' fit gave ({3:0.0}, {4:0.0}) r {5:0.0}", fit[0], fit[1], fit[2], planetFit[0], planetFit[1], planetFit[2]));
+            }
+            // the limb by hand: three points make the circle; with many, a stray one is left out
+            var three = ObjectDetection.FitCircle(new[] { new[] { 410.0, 205 }, new[] { 210.0, 405 }, new[] { 410.0, 605 } });
+            var many = Enumerable.Range(0, 12).Select(k => new[] { 400 + 150 * Math.Cos(k * 0.5), 300 + 150 * Math.Sin(k * 0.5) }).Concat(new[] { new[] { 420.0, 310 } }).ToList();
+            var fitMany = ObjectDetection.FitCircle(many);
+            CheckTrue("A circle through clicked points", Math.Abs(three[0] - 410) < 1e-6 && Math.Abs(three[1] - 405) < 1e-6 && Math.Abs(three[2] - 200) < 1e-6
+                && Math.Abs(fitMany[0] - 400) < 0.01 && Math.Abs(fitMany[2] - 150) < 0.01 && ObjectDetection.FitCircle(many.Take(2).ToList()) == null);
+
+            // false colours
+            var grey = new AstroImage(1, 1, new[] { new[] { 0.5f } });
+            var ha = SolarColour.Apply(grey, SolarColour.Kind.HAlpha); var ck = SolarColour.Apply(grey, SolarColour.Kind.CalciumK); var wl = SolarColour.Apply(grey, SolarColour.Kind.WhiteLight);
+            var old = ColorOps.Colorize(grey, 1.0, 0.45, 0.15);
+            CheckTrue("H-alpha as before, Ca-K violet, white light warm",
+                Enumerable.Range(0, 3).All(c => Math.Abs(ha.Data[c][0] - old.Data[c][0]) < 1e-5) && ck.Data[2][0] > ck.Data[0][0] && ck.Data[0][0] > ck.Data[1][0] && wl.Data[0][0] > wl.Data[1][0] && wl.Data[1][0] > wl.Data[2][0]);
+        }
+
         [TestMethod]
         public void TestDarkSubtraction()
         {
