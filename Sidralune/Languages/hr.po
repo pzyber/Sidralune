@@ -3253,6 +3253,10 @@ msgstr "Veličina sličica mijenja se u {0}"
 msgid "No video frames found in {0}"
 msgstr "U {0} nisu pronađene sličice videa"
 
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "Opening {0} needs about {1:0.0} GB in the temporary folder for its decoded frames, and {2:0.0} GB is free. Crop the video, or make it shorter, in the program that recorded it."
+msgstr "Otvaranje {0} treba oko {1:0.0} GB u privremenoj mapi za dekodirane sličice, a slobodno je {2:0.0} GB. Obrežite video ili ga skratite u programu kojim je snimljen."
+
 #: Sidralune/Views/ObservatoryView.Guiding.cs
 msgid "The AO is not calibrated yet: it is calibrated after the mount when guiding starts."
 msgstr "AO još nije kalibriran: kalibrira se nakon montaže kad vođenje počne."

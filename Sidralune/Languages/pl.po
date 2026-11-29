@@ -3253,6 +3253,10 @@ msgstr "Rozmiar klatek zmienia się w {0}"
 msgid "No video frames found in {0}"
 msgstr "Nie znaleziono klatek wideo w {0}"
 
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "Opening {0} needs about {1:0.0} GB in the temporary folder for its decoded frames, and {2:0.0} GB is free. Crop the video, or make it shorter, in the program that recorded it."
+msgstr "Otwarcie {0} wymaga około {1:0.0} GB w folderze tymczasowym na zdekodowane klatki, a wolne jest {2:0.0} GB. Przytnij wideo lub skróć je w programie, którym je nagrano."
+
 #: Sidralune/Views/ObservatoryView.Guiding.cs
 msgid "The AO is not calibrated yet: it is calibrated after the mount when guiding starts."
 msgstr "AO nie jest jeszcze skalibrowana: kalibruje się ją po montażu, gdy zaczyna się prowadzenie."

@@ -3241,6 +3241,10 @@ msgstr "Големината на кадрите се менува во {0}"
 msgid "No video frames found in {0}"
 msgstr "Не се пронајдени видеокадри во {0}"
 
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "Opening {0} needs about {1:0.0} GB in the temporary folder for its decoded frames, and {2:0.0} GB is free. Crop the video, or make it shorter, in the program that recorded it."
+msgstr "Отворањето на {0} бара околу {1:0.0} GB во привремената папка за декодираните кадри, а слободни се {2:0.0} GB. Исечете го видеото или скратете го во програмата со која е снимено."
+
 #: Sidralune/Views/ObservatoryView.Guiding.cs
 msgid "The AO is not calibrated yet: it is calibrated after the mount when guiding starts."
 msgstr "АО сè уште не е калибрирано: се калибрира по монтажата кога почнува водењето."

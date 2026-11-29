@@ -3241,6 +3241,10 @@ msgstr "Rammastærðin breytist í {0}"
 msgid "No video frames found in {0}"
 msgstr "Engir myndbandsrammar fundust í {0}"
 
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "Opening {0} needs about {1:0.0} GB in the temporary folder for its decoded frames, and {2:0.0} GB is free. Crop the video, or make it shorter, in the program that recorded it."
+msgstr "Að opna {0} þarf um {1:0.0} GB í bráðabirgðamöppunni fyrir afkóðaða ramma, og {2:0.0} GB eru laus. Skerðu myndbandið, eða styttu það, í forritinu sem tók það upp."
+
 #: Sidralune/Views/ObservatoryView.Guiding.cs
 msgid "The AO is not calibrated yet: it is calibrated after the mount when guiding starts."
 msgstr "AO er ekki kvörðuð enn: hún er kvörðuð á eftir festingunni þegar stýring hefst."

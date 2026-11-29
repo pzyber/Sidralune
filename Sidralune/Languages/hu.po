@@ -3241,6 +3241,10 @@ msgstr "A képkockák mérete változik ebben: {0}"
 msgid "No video frames found in {0}"
 msgstr "Nem található videókocka ebben: {0}"
 
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "Opening {0} needs about {1:0.0} GB in the temporary folder for its decoded frames, and {2:0.0} GB is free. Crop the video, or make it shorter, in the program that recorded it."
+msgstr "A(z) {0} megnyitásához körülbelül {1:0.0} GB kell az ideiglenes mappában a dekódolt képkockáknak, és {2:0.0} GB szabad. Vágja meg vagy rövidítse le a videót a felvevő programban."
+
 #: Sidralune/Views/ObservatoryView.Guiding.cs
 msgid "The AO is not calibrated yet: it is calibrated after the mount when guiding starts."
 msgstr "Az AO még nincs kalibrálva: a mechanika után kalibrálódik, amikor a vezetés indul."

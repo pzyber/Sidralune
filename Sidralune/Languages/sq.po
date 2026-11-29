@@ -3241,6 +3241,10 @@ msgstr "Madhësia e kuadrove ndryshon në {0}"
 msgid "No video frames found in {0}"
 msgstr "Nuk u gjetën kuadro video në {0}"
 
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "Opening {0} needs about {1:0.0} GB in the temporary folder for its decoded frames, and {2:0.0} GB is free. Crop the video, or make it shorter, in the program that recorded it."
+msgstr "Hapja e {0} kërkon rreth {1:0.0} GB në dosjen e përkohshme për kuadrot e dekoduara, dhe janë të lira {2:0.0} GB. Prijeni videon, ose shkurtojeni, në programin që e regjistroi."
+
 #: Sidralune/Views/ObservatoryView.Guiding.cs
 msgid "The AO is not calibrated yet: it is calibrated after the mount when guiding starts."
 msgstr "AO nuk është kalibruar ende: kalibrohet pas montimit kur nis udhëheqja."

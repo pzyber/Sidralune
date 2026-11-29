@@ -424,15 +424,17 @@ namespace Sidralune.Imaging.Planetary
                         AddSpot(spotAcc, spotW, at, t.X, t.Y, t.Radius * 1.4, wk);
                     }
                 }
-                for (int c = 0; c < acc.Channels; c++)
-                    for (int i = 0; i < acc.PixelCount; i++)
-                    {
-                        float v = shifted.Data[Math.Min(c, shifted.Channels - 1)][i];
-                        if (v <= 0) continue;
-                        float wi = keep != null ? wk * keep[i] : wk;
-                        acc.Data[c][i] += v * wi;
-                        if (c == 0) wsum[i] += wi;
-                    }
+                // a pixel has data when any of its channels is above 0 (the derotation leaves 0 where it has none); then all
+                // its channels count with the same weight, so one black in red only (a shadow, a dark limb) keeps its colour
+                for (int i = 0; i < acc.PixelCount; i++)
+                {
+                    bool any = false;
+                    for (int c = 0; c < shifted.Channels && !any; c++) any = shifted.Data[c][i] > 0;
+                    if (!any) continue;
+                    float wi = keep != null ? wk * keep[i] : wk;
+                    for (int c = 0; c < acc.Channels; c++) { float v = shifted.Data[Math.Min(c, shifted.Channels - 1)][i]; if (v > 0) acc.Data[c][i] += v * wi; }
+                    wsum[i] += wi;
+                }
             }
             for (int c = 0; c < acc.Channels; c++) for (int i = 0; i < acc.PixelCount; i++) acc.Data[c][i] = wsum[i] > 1e-6f ? acc.Data[c][i] / wsum[i] : 0;
             if (spots)

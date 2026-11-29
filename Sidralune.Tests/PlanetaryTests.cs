@@ -955,6 +955,33 @@ namespace Sidralune.Tests
         }
 
         [TestMethod]
+        public void TestDerotationKeepsColourWhereRedIsZero()
+        {
+            // a colour disc with a patch that has no red (a shadow in a background-subtracted image), twice, a minute apart
+            int w = 100, h = 100;
+            var g = new DiscGeometry { Cx = 50, Cy = 50, Radius = 35, Flattening = 1, PoleAngleDeg = 0, SubObserverLatDeg = 0 };
+            Func<AstroImage> make = () =>
+            {
+                var img = new AstroImage(w, h, 3);
+                for (int y = 0; y < h; y++)
+                    for (int x = 0; x < w; x++)
+                    {
+                        if ((x - 50) * (x - 50) + (y - 50) * (y - 50) >= 35 * 35) continue;
+                        int i = y * w + x;
+                        bool patch = Math.Abs(x - 50) < 6 && Math.Abs(y - 50) < 6;
+                        img.Data[0][i] = patch ? 0f : 0.6f; img.Data[1][i] = patch ? 0.3f : 0.5f; img.Data[2][i] = patch ? 0.4f : 0.3f;
+                    }
+                return img;
+            };
+            var t = new DateTime(2026, 11, 29, 21, 0, 0, DateTimeKind.Utc);
+            var r = SphereDerotation.Stack(new[] { make(), make() }, new[] { g, g }, new[] { t, t.AddSeconds(1) }, t, 9.925, new DerotationOptions { MaxRotationDeg = 0, FarWeight = 1 }).Image;
+            int c = 50 * w + 50, o = 50 * w + 70;
+            CheckTrue("Where red is 0 the colour is kept, and elsewhere too",
+                r.Data[0][c] < 0.01 && Math.Abs(r.Data[1][c] - 0.3) < 0.02 && Math.Abs(r.Data[2][c] - 0.4) < 0.02 && Math.Abs(r.Data[0][o] - 0.6) < 0.02 && Math.Abs(r.Data[1][o] - 0.5) < 0.02,
+                string.Format("patch {0:0.000}/{1:0.000}/{2:0.000}, disc {3:0.000}/{4:0.000}/{5:0.000}", r.Data[0][c], r.Data[1][c], r.Data[2][c], r.Data[0][o], r.Data[1][o], r.Data[2][o]));
+        }
+
+        [TestMethod]
         public void TestDarkSubtraction()
         {
             // the planet's video and a dark video from the same camera: hot pixels, a glow in a corner, a bias offset
@@ -1038,6 +1065,12 @@ namespace Sidralune.Tests
                     string.Format("top {0:0.00}/{1:0.00}/{2:0.00}", px(0, 80, 10), px(1, 80, 10), px(2, 80, 10)));
             }
             CheckTrue("The decoded copy is deleted when closed", Directory.GetFiles(Path.Combine(Path.GetTempPath(), "Sidralune", "Video"), "*.ser").All(f => File.GetLastWriteTimeUtc(f) < DateTime.UtcNow.AddMinutes(-5)));
+            // a video too big to decode where the temporary folder is is refused before any of it is written
+            bool refused = false;
+            try { MediaFoundationReader.CheckSpace(grey, Path.GetTempPath(), 1L << 60); } catch (IOException ex) { refused = ex.Message.Contains("GB"); }
+            bool small = true;
+            try { MediaFoundationReader.CheckSpace(grey, Path.GetTempPath(), 1000); } catch (IOException) { small = false; }
+            CheckTrue("A video needing more room than the disk has is refused, a small one is not", refused && small);
             // the movie header's creation time, which the sink writer sets to now
             var made = MediaFoundationReader.CreationTime(grey);
             CheckTrue("The video's creation time is read", made.HasValue && Math.Abs((made.Value - File.GetLastWriteTimeUtc(grey)).TotalMinutes) < 5, made.ToString());

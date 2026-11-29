@@ -3253,6 +3253,10 @@ msgstr "Kadra izmērs mainās failā {0}"
 msgid "No video frames found in {0}"
 msgstr "Failā {0} nav atrasti video kadri"
 
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "Opening {0} needs about {1:0.0} GB in the temporary folder for its decoded frames, and {2:0.0} GB is free. Crop the video, or make it shorter, in the program that recorded it."
+msgstr "Lai atvērtu {0}, pagaidu mapē dekodētajiem kadriem vajag ap {1:0.0} GB, bet brīvi ir {2:0.0} GB. Apgrieziet video vai saīsiniet to programmā, ar kuru tas ierakstīts."
+
 #: Sidralune/Views/ObservatoryView.Guiding.cs
 msgid "The AO is not calibrated yet: it is calibrated after the mount when guiding starts."
 msgstr "AO vēl nav kalibrēta: to kalibrē pēc montējuma, kad sākas vadība."

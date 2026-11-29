@@ -590,9 +590,10 @@ namespace Sidralune.Views
         /// </summary>
         public void ShowCentralMeridianTransits(Body b, int system, double lonDeg)
         {
-            _tabs.Select(2);
             int i = Array.IndexOf(new[] { Body.Jupiter, Body.Saturn, Body.Mars }, b);
-            _cmPlanet.SelectedIndex = Math.Max(0, i);
+            if (i < 0) return; // only these have transits listed
+            _tabs.Select(2);
+            _cmPlanet.SelectedIndex = i;
             if (b == Body.Jupiter) _cmSystem.SelectedIndex = Math.Max(0, Math.Min(2, system - 1));
             _cmLon.Value = (decimal)Math.Round(((lonDeg % 360) + 360) % 360, 1);
             _cmRun();

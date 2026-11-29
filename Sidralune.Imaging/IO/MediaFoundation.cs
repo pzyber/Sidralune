@@ -240,6 +240,7 @@ namespace Sidralune.Imaging.IO
                 if (reader.GetPresentationAttribute(MF.MediaSource, ref dk, out pv) >= 0 && pv.Type == 21 /* VT_UI8 */) duration = pv.Value;
                 StartUtc = CreationTime(path) ?? File.GetLastWriteTimeUtc(path) - TimeSpan.FromTicks(duration);
                 long expected = duration > 0 && fps > 0 ? (long)Math.Round(duration / 1e7 * fps) : 0;
+                CheckSpace(path, temp, Math.Min(expected, MaxFrames) * (long)w * h * 3);
                 bool? grey = null;
                 var pending = new List<Tuple<byte[], long>>(); // frames held until it is known whether the video is grey
                 int count = 0;
@@ -305,6 +306,22 @@ namespace Sidralune.Imaging.IO
                 MF.Release(want); MF.Release(reader); MF.Release(attr);
                 MF.MFShutdown();
             }
+        }
+
+        /// <summary>
+        /// Refuses a video whose decoded frames (colour, 3 bytes a pixel; a grey one takes a third of it) would leave less
+        /// than 1 GB free where the temporary folder is.
+        /// </summary>
+        public static void CheckSpace(string path, string temp, long bytes)
+        {
+            if (bytes <= 0) return;
+            long free;
+            try { free = new DriveInfo(System.IO.Path.GetPathRoot(System.IO.Path.GetFullPath(temp))).AvailableFreeSpace; }
+            catch (ArgumentException) { return; } // a network folder: not known
+            catch (IOException) { return; }
+            if (bytes > free - (1L << 30))
+                throw new IOException(Lang.T("Opening {0} needs about {1:0.0} GB in the temporary folder for its decoded frames, and {2:0.0} GB is free. Crop the video, or make it shorter, in the program that recorded it.",
+                    System.IO.Path.GetFileName(path), bytes / 1e9, Math.Max(0, free) / 1e9));
         }
 
         private void Write(ref SerWriter ser, string temp, int w, int h, bool grey, byte[] bgra, long time)

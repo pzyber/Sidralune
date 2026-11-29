@@ -298,7 +298,7 @@ Saturn's rings look the same as the planet turns, so they are kept as they are w
 
 ### Clicking a feature
 
-After **Derotate & stack to target time**, click a feature on the planet (a spot, a festoon, a dark marking on Mars). A notification gives its longitude at the target time and its latitude: for Jupiter in System I within 10° of the equator and in System II elsewhere, for Saturn in System III, for Mars in its own longitudes. **Central meridian transits** then opens [Solar system → Planets & moons](Solar-system#planets--moons) with that longitude, listing when the feature is on the central meridian over the coming week, and so best placed to be imaged again.
+After **Derotate & stack to target time**, click a feature on the planet (a spot, a festoon, a dark marking on Mars). A notification gives its longitude at the target time and its latitude: for Jupiter in System I within 10° of the equator and in System II elsewhere, for Saturn in System III, for Mars in its own longitudes. **Central meridian transits** then opens [Solar system → Planets & moons](Solar-system#planets--moons) with that longitude, listing when the feature is on the central meridian over the coming week, and so best placed to be imaged again. It is not offered for Venus, whose clouds turn in about four days while its longitudes follow the surface's 243.
 
 ### Maps, animations and reports
 

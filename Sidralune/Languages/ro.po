@@ -3253,6 +3253,10 @@ msgstr "Mărimea cadrelor se schimbă în {0}"
 msgid "No video frames found in {0}"
 msgstr "Nu s-au găsit cadre video în {0}"
 
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "Opening {0} needs about {1:0.0} GB in the temporary folder for its decoded frames, and {2:0.0} GB is free. Crop the video, or make it shorter, in the program that recorded it."
+msgstr "Deschiderea {0} are nevoie de circa {1:0.0} GB în folderul temporar pentru cadrele decodate, iar liberi sunt {2:0.0} GB. Decupați videoclipul sau scurtați-l în programul care l-a înregistrat."
+
 #: Sidralune/Views/ObservatoryView.Guiding.cs
 msgid "The AO is not calibrated yet: it is calibrated after the mount when guiding starts."
 msgstr "OA nu este încă calibrată: se calibrează după montură când pornește ghidarea."

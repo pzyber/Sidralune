@@ -3241,6 +3241,10 @@ msgstr "El tamaño de los fotogramas cambia en {0}"
 msgid "No video frames found in {0}"
 msgstr "No se encontraron fotogramas de vídeo en {0}"
 
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "Opening {0} needs about {1:0.0} GB in the temporary folder for its decoded frames, and {2:0.0} GB is free. Crop the video, or make it shorter, in the program that recorded it."
+msgstr "Abrir {0} necesita unos {1:0.0} GB en la carpeta temporal para sus fotogramas descodificados, y hay {2:0.0} GB libres. Recorte el vídeo, o acórtelo, en el programa que lo grabó."
+
 #: Sidralune/Views/ObservatoryView.Guiding.cs
 msgid "The AO is not calibrated yet: it is calibrated after the mount when guiding starts."
 msgstr "La OA aún no está calibrada: se calibra después de la montura al empezar a guiar."

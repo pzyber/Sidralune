@@ -663,6 +663,12 @@ namespace Sidralune.AppTests
                 }
                 OnUi(() => Button(view, "Next stack").PerformClick());
                 CheckTrue("Next stack shows its own line", WaitFor(() => OnUi(() => readout.Text).StartsWith("Best 60%: ")), OnUi(() => readout.Text));
+                // a derotation done meanwhile (it keeps its result in the view too) does not make a change of dark show a raw frame here
+                var luckyViewer = OnUi(() => readout.Parent.Controls.OfType<ImageViewer>().First());
+                var shownStack = OnUi(() => luckyViewer.Image);
+                typeof(PlanetaryView).GetField("_stacked", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(view, new AstroImage(10, 10, 1));
+                OnUi(() => Call(view, "SetDark", master, "dark.ser, 30 frames"));
+                CheckTrue("After a derotation elsewhere, changing the dark leaves the stack shown", OnUi(() => luckyViewer.Image) == shownStack);
                 OnUi(() => Call(view, "SetDark", null, null));
                 CheckTrue("Without the dark the video is used as recorded", !(source() is DarkSubtractedSource) && OnUi(() => removes.All(b => !b.Enabled)) && OnUi(() => All(view).OfType<Label>().Count(l => l.Text == "None: the frames are used as recorded")) == 2);
 

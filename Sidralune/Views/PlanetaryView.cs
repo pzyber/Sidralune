@@ -319,13 +319,14 @@ namespace Sidralune.Views
             }, recorded);
             _openLucky = (open, done) => openAs(open, done, true);
             _openLuckyProcessed = (open, done) => openAs(open, done, false);
-            // the stack shown, with its line and Jupiter's moons
+            // the stack shown, with its line and Jupiter's moons; kept here, as _stacked is also the Derotation tab's last result
+            AstroImage stack = null;
             Action show = () =>
             {
-                _stacked = result.Stacks[shown];
-                viewer.SetImage(_stacked); // fitted only when the size changes (another drizzle)
+                stack = _stacked = result.Stacks[shown];
+                viewer.SetImage(stack); // fitted only when the size changes (another drizzle)
                 readout.Text = StackReadout(result, resultOptions, shown);
-                moons = jupiter != null && _stacked.DateObs.HasValue ? MoonLabels(_stacked, _stacked.DateObs.Value, jupiter.PoleAngleDeg, jupiter.Mirrored) : null;
+                moons = jupiter != null && stack.DateObs.HasValue ? MoonLabels(stack, stack.DateObs.Value, jupiter.PoleAngleDeg, jupiter.Mirrored) : null;
             };
             btn(T("Open source…"), Icons.Open, () => { var files = PickSource(_luckyJob); if (files != null) _openLucky(() => FrameSourceFactory.Open(files), null); }, ButtonKind.Normal);
             bar.Controls.Add(new Label { Text = T("Stack %:"), AutoSize = true, Margin = new Padding(6, 8, 4, 0), Tag = "dim" });
@@ -394,7 +395,7 @@ namespace Sidralune.Views
             _sharpJob.Guard(btn(T("Sharpen →"), Icons.Right, () => { if (stacked()) { _tabs.Select(2); SetSharpenImage(result.Stacks[shown], resultPath); } }, ButtonKind.Subtle));
             viewer.PaintOverlay += (g, map) =>
             {
-                if (result == null || viewer.Image != result.Reference && viewer.Image != _stacked) return;
+                if (result == null || viewer.Image != result.Reference && viewer.Image != stack) return;
                 // the alignment points are on the frames' grid, which drizzling enlarges
                 double k = viewer.Image.Width / (double)result.Reference.Width;
                 using (var pen = new Pen(Theme.WithAlpha(Theme.Current.Accent, 120)))
@@ -403,11 +404,11 @@ namespace Sidralune.Views
                         var p1 = map((ap[0] - ap[2] / 2.0) * k, (ap[1] - ap[2] / 2.0) * k); var p2 = map((ap[0] + ap[2] / 2.0) * k, (ap[1] + ap[2] / 2.0) * k);
                         g.DrawRectangle(pen, p1.X, p1.Y, p2.X - p1.X, p2.Y - p1.Y);
                     }
-                if (viewer.Image == _stacked && moons != null && AppState.Settings.LabelMoons) DrawMoonLabels(g, map, moons, viewer.Font);
+                if (viewer.Image == stack && moons != null && AppState.Settings.LabelMoons) DrawMoonLabels(g, map, moons, viewer.Font);
             };
             var side = Side(T("Stacking options"), 360);
             side.Controls.Add(props);
-            var luckyDisplay = DarkAndDisplay(_luckyJob, viewer, () => { if (_luckySource != null && _luckyRecorded && (result == null || viewer.Image != _stacked)) { try { viewer.SetImage(_luckySource.ReadFrame(0), false); } catch (IOException) { } } });
+            var luckyDisplay = DarkAndDisplay(_luckyJob, viewer, () => { if (_luckySource != null && _luckyRecorded && (result == null || viewer.Image != stack)) { try { viewer.SetImage(_luckySource.ReadFrame(0), false); } catch (IOException) { } } });
             // Jupiter's moons on its stacks, under the clipped areas; the labels are drawn on the view only
             var labelMoons = luckyDisplay.Row("", new CheckBox { Text = T("Label Jupiter's moons"), Checked = AppState.Settings.LabelMoons });
             labelMoons.CheckedChanged += (s, e) =>
@@ -1070,7 +1071,8 @@ namespace Sidralune.Views
 
         private void EnqueueWatched(string path)
         {
-            if (SharpenBatch.IsOutput(path) || !ImageFile.IsSupported(path) || new[] { ".ser", ".avi" }.Contains(Path.GetExtension(path).ToLowerInvariant())) return;
+            // stacks only: the results, and videos (SER, AVI, MP4, MOV) a capture program writes there, are passed over
+            if (SharpenBatch.IsOutput(path) || !ImageFile.IsSupported(path) || FrameSourceFactory.IsVideo(path)) return;
             if (_watchQueue.Contains(path, StringComparer.OrdinalIgnoreCase)) return;
             _watchQueue.Add(path);
             PumpWatched();
@@ -1533,7 +1535,8 @@ namespace Sidralune.Views
                 MainForm.Instance.Navigate("solarsystem");
                 MainForm.Instance.GetView<SolarSystemView>("solarsystem").ShowCentralMeridianTransits(f.Body, f.System, f.Longitude);
             }) { Width = 300 };
-            Availability.When(transitsButton, () => _deroFeature != null);
+            // not for Venus: its clouds turn in four days, its longitudes with the surface in 243, so a cloud's transits cannot be told
+            Availability.When(transitsButton, () => _deroFeature != null && _deroFeature.Body != Body.Venus);
             btn(T("Map"), Icons.Grid, () =>
             {
                 var run = prepare();
