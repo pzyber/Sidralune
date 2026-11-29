@@ -495,6 +495,20 @@ namespace Sidralune.Tests
                 CheckTrue("No temporary file left", Directory.GetFiles(folder, "*.part", SearchOption.AllDirectories).Length == 0);
                 cts.Cancel();
                 dm.Disconnect(DeviceKind.Camera);
+
+                // anything else that stops a recording part way (a full disk here): its frames are kept too, as a finished video,
+                // for a camera that streams and for one taken an exposure at a time (the simulator, as an ASCOM camera is)
+                Action<AstroImage, VideoResult> diskFull = (img, p) => { throw new IOException("disk full"); };
+                foreach (var info in new[] { cams.First(c => c.Address.StartsWith("asi:")), new DeviceInfo { Kind = DeviceKind.Camera, Protocol = DeviceProtocol.Simulator, Name = "Camera Simulator", Address = "sim" } })
+                {
+                    dm.Connect(info);
+                    var res4 = cap.RecordVideo(new VideoRequest { ExposureMs = 2, RoiWidth = 320, RoiHeight = 240, MaxFrames = 50, MaxSeconds = 30, Target = "Jupiter" }, diskFull, CancellationToken.None).Result;
+                    CheckTrue(info.Protocol + ": a recording stopped by another error keeps its frames, saying why", res4.Stopped && res4.Frames > 0 && res4.Path != null && File.Exists(res4.Path) && res4.Problem == "disk full",
+                        res4.Frames + " frames, " + res4.Problem);
+                    using (var ser = new SerReader(res4.Path)) CheckTrue("…as a video that reads back", ser.FrameCount == res4.Frames, ser.FrameCount + " of " + res4.Frames);
+                    CheckTrue("…with no temporary file left", Directory.GetFiles(folder, "*.part", SearchOption.AllDirectories).Length == 0);
+                    dm.Disconnect(DeviceKind.Camera);
+                }
             }
             finally { NativeDrivers.UseProviders(null); }
         }

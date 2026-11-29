@@ -57,6 +57,10 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
   </ItemGroup>
+  <!-- Atik's licence lets its DLLs be passed on only with its agreement: a build with the DLLs and not the agreement says so -->
+  <Target Name="CheckVendorLicences" BeforeTargets="Build">
+    <Warning Condition="(Exists('Vendor\x64\AtikCameras.dll') Or Exists('Vendor\x86\AtikCameras.dll')) And !Exists('Vendor\licences\AtikCamerasSDKLicenseAgreement.pdf')" Text="Atik's DLLs are in Vendor but not its licence agreement, which must go with them: put AtikCamerasSDKLicenseAgreement.pdf, from Atik's SDK, in Sidralune.Devices.Native\Vendor\licences" />
+  </Target>
   <!-- Sidralune loads these itself: they are not copied beside the plugin again -->
   <ItemGroup>
     <ProjectReference Include="..\Sidralune.Core\Sidralune.Core.csproj">

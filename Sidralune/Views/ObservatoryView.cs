@@ -97,16 +97,17 @@ namespace Sidralune.Views
         /// <summary>
         /// A camera row's cameras driven through their makers' SDKs, searched for again: those plugged in since are added
         /// after the row's others, those pulled out are left out, except the one chosen, the profile's and the one connected,
-        /// which stay, marked "not found" while they are not there. Not while a camera is taking frames: a maker's SDK would
-        /// have to search alongside it. <paramref name="search"/> stands in for the search in a test.
+        /// which stay, marked "not found" while they are not there. A maker with a camera connected is not searched (its
+        /// SDK would search alongside the camera's exposures, a guider's between its frames too): its cameras stay as they
+        /// were. <paramref name="search"/> and <paramref name="busy"/> (those makers' address prefixes) stand in for a test.
         /// </summary>
-        public static void RescanNative(ComboBox combo, DeviceKind kind, Func<DeviceKind, List<DeviceInfo>> search = null)
+        public static void RescanNative(ComboBox combo, DeviceKind kind, Func<DeviceKind, ICollection<string>, List<DeviceInfo>> search = null, ICollection<string> busy = null)
         {
             var dm = DeviceManager.Instance;
-            if (dm.All.OfType<ICamera>().Any(c => c.Info != null && c.Info.Protocol == DeviceProtocol.Native && c.Connected
-                && (c.State != CameraState.Idle || (c as IVideoCamera)?.Streaming == true))) return;
+            busy = busy ?? new HashSet<string>(dm.All.Where(d => d.Info != null && d.Info.Protocol == DeviceProtocol.Native && d.Connected)
+                .Select(d => Devices.Native.NativeDrivers.PrefixOf(d.Info.Address)), StringComparer.OrdinalIgnoreCase);
             List<DeviceInfo> found;
-            try { found = (search ?? Devices.Native.NativeDrivers.Discover)(kind); }
+            try { found = (search ?? Devices.Native.NativeDrivers.Discover)(kind, busy); }
             catch (Exception ex) { Core.Util.Log.Warn("Devices", ex.Message); return; }
             var remembered = AppState.Profile?.DeviceFor(kind);
             var connected = dm.Get(kind)?.Info;
@@ -115,7 +116,7 @@ namespace Sidralune.Views
             combo.BeginUpdate();
             try
             {
-                foreach (var item in items.Where(d => d.Protocol == DeviceProtocol.Native))
+                foreach (var item in items.Where(d => d.Protocol == DeviceProtocol.Native && !busy.Contains(Devices.Native.NativeDrivers.PrefixOf(d.Address))))
                 {
                     bool there = found.Any(f => f.Address == item.Address);
                     bool keep = there || item == selected || (remembered != null && remembered.Protocol == item.Protocol && remembered.Address == item.Address)

@@ -348,6 +348,23 @@ namespace Sidralune.Devices.Automation
             finally { try { vc.StopVideo(); } catch (Exception ex) { Log.Warn("Capture", ex.Message); } }
         }
 
+        /// <summary>
+        /// A recording that failed: with frames written, they are kept (the video finished as it is, the problem told in the
+        /// result) whatever stopped it (the camera, a USB cable, a full disk); with none, its unfinished file is removed and
+        /// the error passed on.
+        /// </summary>
+        private static void KeepOrDiscard(Exception ex, VideoResult res, ref SerWriter writer, string temp)
+        {
+            if (res.Frames == 0)
+            {
+                if (writer != null) { try { writer.Dispose(); } catch { } writer = null; }
+                try { File.Delete(temp); } catch { }
+                System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(ex).Throw();
+            }
+            Log.Warn("Capture", ex.Message);
+            res.Problem = ex.Message;
+        }
+
         public async Task<VideoResult> RecordVideo(VideoRequest r, Action<AstroImage, VideoResult> preview, CancellationToken ct)
         {
             var size = new int[2];
@@ -393,12 +410,7 @@ namespace Sidralune.Devices.Automation
                         }
                     }));
                 }
-                catch (InvalidOperationException ex) when (res.Frames > 0)
-                {
-                    // a camera that stops sending (a USB cable pulled, a driver fault): the frames so far are kept
-                    Log.Warn("Capture", ex.Message);
-                    res.Problem = ex.Message;
-                }
+                catch (Exception ex) when (!(ex is OperationCanceledException)) { KeepOrDiscard(ex, res, ref writer, temp); }
                 finally { if (writer != null) writer.Dispose(); }
                 res.Stopped = ct.IsCancellationRequested || res.Problem != null;
                 res.Dropped = vc.DroppedFrames;
@@ -430,6 +442,7 @@ namespace Sidralune.Devices.Automation
                 }
             }
             catch (OperationCanceledException) { res.Stopped = true; }
+            catch (Exception ex) { KeepOrDiscard(ex, res, ref writer, temp); res.Stopped = true; }
             finally { if (writer != null) writer.Dispose(); }
             res.Elapsed = sw.Elapsed;
             if (res.Frames == 0) { try { File.Delete(temp); } catch { } VideoRecorded?.Invoke(res); return res; }

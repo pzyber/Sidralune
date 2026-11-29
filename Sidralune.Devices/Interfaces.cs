@@ -23,8 +23,8 @@ namespace Sidralune.Devices
         /// <summary>Protocol-specific address: ASCOM ProgID, Alpaca "host:port/number", INDI "host:port/device", serial port or "host:port".</summary>
         public string Address;
         public string Description;
-        /// <summary>Remembered (by the profile) but not found when the devices were last searched for: a camera that is not plugged in.</summary>
-        public bool Missing;
+        /// <summary>Remembered (by the profile) but not found when the devices were last searched for: a camera that is not plugged in. Not saved.</summary>
+        [NonSerialized] public bool Missing;
         public override string ToString() => Missing ? Sidralune.Core.Util.Lang.T("{0} – not found", Name + " (" + Protocol + ")") : Name + " (" + Protocol + ")";
     }
 

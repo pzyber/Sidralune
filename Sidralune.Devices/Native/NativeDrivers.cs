@@ -146,12 +146,16 @@ namespace Sidralune.Devices.Native
             return list;
         }
 
-        /// <summary>The cameras the available providers find now; none without the plugin. A provider that fails is skipped.</summary>
-        public static List<DeviceInfo> Discover(DeviceKind kind)
+        /// <summary>
+        /// The cameras the available providers find now; none without the plugin. A provider that fails is skipped, and so
+        /// are those whose address prefixes are in <paramref name="skip"/> (a maker with a camera in use, whose SDK is not
+        /// searched alongside it).
+        /// </summary>
+        public static List<DeviceInfo> Discover(DeviceKind kind, ICollection<string> skip = null)
         {
             var found = new List<DeviceInfo>();
             if (kind != DeviceKind.Camera && kind != DeviceKind.GuideCamera) return found;
-            foreach (var p in Providers.Where(p => p.Available))
+            foreach (var p in Providers.Where(p => p.Available && (skip == null || !skip.Contains(p.Prefix))))
             {
                 try { found.AddRange(p.Find(kind)); }
                 catch (Exception ex) { Log.Warn("Devices", p.Name + ": " + ex.Message); }
@@ -159,10 +163,13 @@ namespace Sidralune.Devices.Native
             return found;
         }
 
+        /// <summary>A native device's address prefix, naming its maker's provider ("asi" for "asi:…").</summary>
+        public static string PrefixOf(string address) => (address ?? "").Split(':')[0];
+
         /// <summary>The camera of a native device: by its address's prefix ("asi:…").</summary>
         public static ICamera Create(DeviceInfo info)
         {
-            string prefix = (info.Address ?? "").Split(':')[0];
+            string prefix = PrefixOf(info.Address);
             var p = Providers.FirstOrDefault(x => string.Equals(x.Prefix, prefix, StringComparison.OrdinalIgnoreCase));
             if (p == null)
                 throw new InvalidOperationException(Lang.T("{0} needs the direct camera drivers, which are not installed ({1})", info.Name, PluginFile));

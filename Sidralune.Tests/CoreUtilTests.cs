@@ -228,7 +228,7 @@ namespace Sidralune.Tests
             }
         }
 
-        private class JsonHolder { public double Size = double.NaN, Known = 2.5; public float Small = float.NaN; public int Count; }
+        private class JsonHolder { public double Size = double.NaN, Known = 2.5; public float Small = float.NaN; public int Count; [NonSerialized] public bool Running; }
 
         [TestMethod]
         public void TestJson()
@@ -238,6 +238,9 @@ namespace Sidralune.Tests
             CheckTrue("Unknown numbers stay unknown after saving and loading", double.IsNaN(unknown.Size) && float.IsNaN(unknown.Small) && unknown.Known == 2.5 && unknown.Count == 0,
                 unknown.Size + ", " + unknown.Small + ", " + unknown.Known + ", " + unknown.Count);
             CheckTrue("A null whole number is still 0", ((JsonHolder)Json.PopulateType(typeof(JsonHolder), Json.Parse("{\"Count\": null}"))).Count == 0);
+            // what is true only while Sidralune runs is neither saved nor read back
+            CheckTrue("A [NonSerialized] field is not saved", !Json.Serialize(new JsonHolder { Running = true }).Contains("Running"));
+            CheckTrue("…nor read", !((JsonHolder)Json.PopulateType(typeof(JsonHolder), Json.Parse("{\"Running\": true}"))).Running);
             var o = Json.ParseObject("{ \"a\": 1, \"b\": -2.5e3, \"s\": \"x\\\"y\\\\z\\n\\u00e9\", \"t\": true, \"f\": false, \"n\": null, \"arr\": [1, [2, 3], {\"k\": \"v\"}], \"e\": {}, \"ea\": [] }");
             CheckTrue("Integer parsed as long", o["a"] is long && (long)o["a"] == 1);
             Check("Exponent number", (double)o["b"], -2500, 0);

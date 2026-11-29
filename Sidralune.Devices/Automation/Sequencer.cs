@@ -450,6 +450,8 @@ namespace Sidralune.Devices.Automation
             // Stop ends the recording but keeps the file; the sequence still stops here
             ct.ThrowIfCancellationRequested();
             if (res.Path == null) throw new InvalidOperationException("The camera delivered no frames");
+            // a recording that failed part way keeps its frames, and the step still fails, as a camera error does
+            if (res.Problem != null) throw new InvalidOperationException(res.Problem);
         }
     }
 
