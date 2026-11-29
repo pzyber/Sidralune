@@ -196,7 +196,7 @@ namespace Sidralune.Imaging.Planetary
         /// <summary>Saturn's rings: the C ring's inner edge and the A ring's outer edge, in Saturn's equatorial radii.</summary>
         public const double SaturnRingInner = 1.236, SaturnRingOuter = 2.270;
 
-        /// <summary>Rotation periods (hours, negative = retrograde): Jupiter System II 9.92492, Saturn 10.656, Mars 24.6229, Venus clouds -96.</summary>
+        /// <summary>Rotation periods (hours, negative = retrograde): Jupiter System III 9.92492, Saturn System III 10.6562, Mars 24.6229, Venus clouds -96.</summary>
         public static double PeriodHours(Core.Ephemeris.Body b)
         {
             switch (b)
