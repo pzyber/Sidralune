@@ -371,6 +371,10 @@ msgstr "Topografia Księżyca (LRO LOLA, 64 piksele na stopień)"
 msgid "The same about 0.47 km apart, for a more detailed lunar limb profile; used instead of the 16 pixels per degree one when installed."
 msgstr "To samo co około 0,47 km, dla dokładniejszego profilu brzegu Księżyca; po zainstalowaniu używane zamiast wersji z 16 pikselami na stopień."
 
+#: Sidralune.Devices.Native/Atik/AtikCamera.cs Sidralune.Devices.Native/Moravian/MoravianCamera.cs Sidralune.Devices.Native/PlayerOne/PoaCamera.cs Sidralune.Devices.Native/Qhy/QhyCamera.cs Sidralune.Devices.Native/ToupTek/ToupcamCamera.cs
+msgid "{0} camera, through {1}"
+msgstr "Kamera {0}, przez {1}"
+
 #: Sidralune.Devices.Native/NativeLibrary.cs
 msgid "{0} is not in {1}"
 msgstr "{0} nie ma w {1}"
@@ -402,6 +406,10 @@ msgstr "Nie można otworzyć {0} (czy używa jej inny program?)"
 #: Sidralune.Devices.Native/ToupTek/ToupcamCamera.cs Sidralune.Devices.Native/Zwo/AsiCamera.cs
 msgid "{0} is streaming video"
 msgstr "{0} przesyła wideo"
+
+#: Sidralune.Devices.Native/ToupTek/ToupcamCamera.cs
+msgid "{0} is too old: Sidralune needs {1}"
+msgstr "{0} jest zbyt stara: Sidralune potrzebuje {1}"
 
 #: Sidralune.Devices.Native/ToupTek/ToupcamCamera.cs Sidralune.Devices.Native/Zwo/AsiCamera.cs
 msgid "{0} has no image to read"
@@ -4452,6 +4460,10 @@ msgstr "Bezpośrednie sterowniki kamer: niezainstalowane ({0} nie leży obok Sid
 #: Sidralune.Devices/Native/NativeDrivers.cs
 msgid "Direct camera drivers: {0} could not be loaded: {1}"
 msgstr "Bezpośrednie sterowniki kamer: nie można wczytać {0}: {1}"
+
+#: Sidralune.Devices/Native/NativeDrivers.cs
+msgid "not installed: {0} (no DLL in {1})"
+msgstr "nie zainstalowano: {0} (brak DLL w {1})"
 
 #: Sidralune.Devices/Native/NativeDrivers.cs
 msgid "Direct camera drivers: {0}"

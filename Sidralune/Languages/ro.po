@@ -371,6 +371,10 @@ msgstr "Topografia Lunii (LRO LOLA, 64 pixeli pe grad)"
 msgid "The same about 0.47 km apart, for a more detailed lunar limb profile; used instead of the 16 pixels per degree one when installed."
 msgstr "Același lucru la aproximativ 0,47 km distanță, pentru un profil mai detaliat al limbului lunar; folosit în locul celui cu 16 pixeli pe grad când este instalat."
 
+#: Sidralune.Devices.Native/Atik/AtikCamera.cs Sidralune.Devices.Native/Moravian/MoravianCamera.cs Sidralune.Devices.Native/PlayerOne/PoaCamera.cs Sidralune.Devices.Native/Qhy/QhyCamera.cs Sidralune.Devices.Native/ToupTek/ToupcamCamera.cs
+msgid "{0} camera, through {1}"
+msgstr "Cameră {0}, prin {1}"
+
 #: Sidralune.Devices.Native/NativeLibrary.cs
 msgid "{0} is not in {1}"
 msgstr "{0} nu este în {1}"
@@ -402,6 +406,10 @@ msgstr "{0} nu a putut fi deschisă (o folosește alt program?)"
 #: Sidralune.Devices.Native/ToupTek/ToupcamCamera.cs Sidralune.Devices.Native/Zwo/AsiCamera.cs
 msgid "{0} is streaming video"
 msgstr "{0} transmite video"
+
+#: Sidralune.Devices.Native/ToupTek/ToupcamCamera.cs
+msgid "{0} is too old: Sidralune needs {1}"
+msgstr "{0} este prea veche: Sidralune are nevoie de {1}"
 
 #: Sidralune.Devices.Native/ToupTek/ToupcamCamera.cs Sidralune.Devices.Native/Zwo/AsiCamera.cs
 msgid "{0} has no image to read"
@@ -4452,6 +4460,10 @@ msgstr "Drivere directe pentru camere: neinstalate ({0} nu este lângă Sidralun
 #: Sidralune.Devices/Native/NativeDrivers.cs
 msgid "Direct camera drivers: {0} could not be loaded: {1}"
 msgstr "Drivere directe pentru camere: {0} nu a putut fi încărcat: {1}"
+
+#: Sidralune.Devices/Native/NativeDrivers.cs
+msgid "not installed: {0} (no DLL in {1})"
+msgstr "neinstalate: {0} (nicio DLL în {1})"
 
 #: Sidralune.Devices/Native/NativeDrivers.cs
 msgid "Direct camera drivers: {0}"

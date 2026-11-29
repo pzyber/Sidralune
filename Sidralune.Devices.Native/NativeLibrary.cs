@@ -17,6 +17,24 @@ namespace Sidralune.Devices.Native
         [DllImport("kernel32", SetLastError = true, CharSet = CharSet.Unicode)]
         private static extern IntPtr LoadLibraryExW(string path, IntPtr reserved, uint flags);
         private const uint LoadWithAlteredSearchPath = 0x00000008;
+        [DllImport("kernel32", SetLastError = true, CharSet = CharSet.Unicode)]
+        private static extern IntPtr GetModuleHandleW(string name);
+        [DllImport("kernel32", SetLastError = true, CharSet = CharSet.Ansi, BestFitMapping = false)]
+        private static extern IntPtr GetProcAddress(IntPtr module, string name);
+
+        /// <summary>A DLL already loaded, by its file name; zero when it is not.</summary>
+        public static IntPtr Module(string file) => GetModuleHandleW(file);
+
+        /// <summary>
+        /// A function of a loaded DLL as a delegate of type T, or null when the DLL lacks it: for makers that ship one API in
+        /// several DLLs (Moravian), where P/Invoke's fixed DLL names would need every declaration once per DLL.
+        /// </summary>
+        public static T Function<T>(IntPtr module, string name) where T : class
+        {
+            if (module == IntPtr.Zero) return null;
+            var p = GetProcAddress(module, name);
+            return p == IntPtr.Zero ? null : Marshal.GetDelegateForFunctionPointer(p, typeof(T)) as T;
+        }
 
         /// <summary>True when the DLL is loaded; otherwise problem says why (missing, the wrong width, or Windows' reason).</summary>
         public static bool Load(string folder, string file, out string problem)

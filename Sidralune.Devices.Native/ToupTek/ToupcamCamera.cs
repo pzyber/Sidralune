@@ -6,26 +6,42 @@ using Sidralune.Imaging;
 
 namespace Sidralune.Devices.Native.ToupTek
 {
-    /// <summary>ToupTek's cameras through toupcam.dll in the Native folder.</summary>
+    /// <summary>
+    /// ToupTek's cameras through toupcam.dll in the Native folder; the subclasses are the makers that sell ToupTek's
+    /// cameras under their own names, each with the SDK renamed (see OemProviders.cs).
+    /// </summary>
     public class ToupcamProvider : INativeCameraProvider
     {
         private IToupcamSdk _sdk;
-        public string Name => "ToupTek";
-        public string Prefix => "toupcam";
+        private readonly string _dll, _functionPrefix, _brandWord;
+        public string Name { get; }
+        public string Prefix { get; }
         public bool Available => _sdk != null;
         public string Problem { get; private set; }
         public string Version => _sdk?.Version ?? "";
 
-        public ToupcamProvider() { }
+        public ToupcamProvider() : this("ToupTek", "toupcam", ToupcamSdk.Dll, "Toupcam_", "Toup") { }
+
+        /// <param name="name">The maker, as shown.</param>
+        /// <param name="prefix">Starts its cameras' addresses.</param>
+        /// <param name="dll">Its SDK's DLL.</param>
+        /// <param name="functionPrefix">Starts the DLL's function names ("Altaircam_").</param>
+        /// <param name="brandWord">A camera name with this in it is shown as it is; others get the maker's name before them.</param>
+        protected ToupcamProvider(string name, string prefix, string dll, string functionPrefix, string brandWord)
+        {
+            Name = name; Prefix = prefix; _dll = dll; _functionPrefix = functionPrefix; _brandWord = brandWord;
+        }
 
         /// <summary>A provider on an SDK given (a test's stand-in camera).</summary>
-        public ToupcamProvider(IToupcamSdk sdk) { _sdk = sdk; }
+        public ToupcamProvider(IToupcamSdk sdk) : this() { _sdk = sdk; }
 
         public bool Initialize(string vendorFolder)
         {
             string problem;
-            if (!NativeLibrary.Load(vendorFolder, ToupcamSdk.Dll, out problem)) { Problem = problem; return false; }
-            _sdk = new ToupcamSdk();
+            if (!NativeLibrary.Load(vendorFolder, _dll, out problem)) { Problem = problem; return false; }
+            var sdk = ToupcamSdk.Open(_dll, _functionPrefix);
+            if (sdk == null) { Problem = Lang.T("{0} is too old: Sidralune needs {1}", _dll, _functionPrefix + "EnumV2, " + _functionPrefix + "PullImageV2"); return false; }
+            _sdk = sdk;
             return true;
         }
 
@@ -38,13 +54,14 @@ namespace Sidralune.Devices.Native.ToupTek
             foreach (var d in _sdk.Enumerate())
             {
                 int k; seen.TryGetValue(d.DisplayName, out k); seen[d.DisplayName] = ++k;
-                string name = d.DisplayName.IndexOf("Toup", StringComparison.OrdinalIgnoreCase) >= 0 ? d.DisplayName : "ToupTek " + d.DisplayName;
-                list.Add(new DeviceInfo { Kind = kind, Protocol = DeviceProtocol.Native, Name = name + (k > 1 ? " #" + k : ""), Address = "toupcam:" + d.DisplayName + "#" + k, Description = Lang.T("ToupTek camera, through the ToupTek SDK") });
+                string name = d.DisplayName.IndexOf(_brandWord, StringComparison.OrdinalIgnoreCase) >= 0 ? d.DisplayName : Name + " " + d.DisplayName;
+                string description = Prefix == "toupcam" ? Lang.T("ToupTek camera, through the ToupTek SDK") : Lang.T("{0} camera, through {1}", Name, _dll);
+                list.Add(new DeviceInfo { Kind = kind, Protocol = DeviceProtocol.Native, Name = name + (k > 1 ? " #" + k : ""), Address = Prefix + ":" + d.DisplayName + "#" + k, Description = description });
             }
             return list;
         }
 
-        public ICamera Create(DeviceInfo info) => new ToupcamCamera(_sdk, info);
+        public ICamera Create(DeviceInfo info) => new ToupcamCamera(_sdk, info, Name);
     }
 
     /// <summary>
@@ -83,9 +100,11 @@ namespace Sidralune.Devices.Native.ToupTek
         private ulong _videoStamp0;
         private bool _videoTimed;
 
-        public ToupcamCamera(IToupcamSdk sdk, DeviceInfo info)
+        private readonly string _maker;
+
+        public ToupcamCamera(IToupcamSdk sdk, DeviceInfo info, string maker = "ToupTek")
         {
-            _sdk = sdk; Info = info;
+            _sdk = sdk; Info = info; _maker = maker;
             _callback = OnEvent;
         }
 
@@ -111,7 +130,8 @@ namespace Sidralune.Devices.Native.ToupTek
         {
             lock (_lock)
             {
-                string addr = (Info.Address ?? "").Substring(Math.Min(8, (Info.Address ?? "").Length));
+                string addr = Info.Address ?? "";
+                addr = addr.Substring(addr.IndexOf(':') + 1);
                 int hash = addr.LastIndexOf('#');
                 string name = hash >= 0 ? addr.Substring(0, hash) : addr;
                 int want; if (hash < 0 || !int.TryParse(addr.Substring(hash + 1), out want)) want = 1;
@@ -181,7 +201,7 @@ namespace Sidralune.Devices.Native.ToupTek
             }
         }
 
-        public override string Description => Info.Name + " (ToupTek SDK)";
+        public override string Description => Info.Name + " (" + _maker + " SDK)";
 
         public int SensorWidth => _width;
         public int SensorHeight => _height;

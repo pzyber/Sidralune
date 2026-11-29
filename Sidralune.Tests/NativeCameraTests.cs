@@ -258,7 +258,9 @@ namespace Sidralune.Tests
             string here = Path.GetDirectoryName(typeof(AsiProvider).Assembly.Location);
             var found = NativeDrivers.LoadFrom(here, out status);
             Info(status);
-            CheckTrue("The plugin holds the ZWO and ToupTek drivers", found.Select(p => p.Name).OrderBy(n => n).SequenceEqual(new[] { "ToupTek", "ZWO" }), string.Join(", ", found.Select(p => p.Name)));
+            var makers = new[] { "Altair", "Atik", "Bresser", "MallinCam", "Moravian", "OGMA", "Omegon", "Player One", "QHY", "RisingCam", "StarShoot", "SVBony", "ToupTek", "ZWO" };
+            CheckTrue("The plugin holds the makers' drivers", found.Select(p => p.Name).OrderBy(n => n, StringComparer.Ordinal).SequenceEqual(makers.OrderBy(n => n, StringComparer.Ordinal)), string.Join(", ", found.Select(p => p.Name)));
+            CheckTrue("…each with its own address prefix", found.Select(p => p.Prefix).Distinct().Count() == found.Count);
             // the makers' real DLLs may have been put in Vendor\x86 (the tests run as a 32-bit program): checked per driver
             bool vendorThere = File.Exists(Path.Combine(NativeDrivers.VendorFolder(here), AsiSdk.Dll));
             if (!vendorThere)
@@ -267,7 +269,9 @@ namespace Sidralune.Tests
                 CheckTrue("Without its DLL a driver is unavailable and says what is missing", zwo != null && !zwo.Available && zwo.Problem.Contains(AsiSdk.Dll), zwo?.Problem);
                 CheckTrue("…and finds no cameras", zwo != null && zwo.Find(DeviceKind.Camera).Count == 0);
             }
-            CheckTrue("The status names each driver's problem or its version", found.All(p => status.Contains(p.Available ? p.Name + " " : p.Name + ": ")), status);
+            CheckTrue("The status names every maker", found.All(p => status.Contains(p.Name)), status);
+            var absent = found.Where(p => !p.Available && p.Problem.Contains(NativeDrivers.VendorFolder(here))).Select(p => p.Name).ToList();
+            CheckTrue("…the makers whose DLLs are not there together", absent.Count == 0 || status.Contains("not installed: " + string.Join(", ", absent)), status);
             CheckTrue("The makers' DLLs are looked for in the folder for this process", NativeDrivers.VendorFolder(@"C:\App") == (Environment.Is64BitProcess ? @"C:\App\Native\x64" : @"C:\App\Native\x86"));
             CheckTrue("…x86, x64 or arm64", NativeDrivers.ArchitectureName(System.Runtime.InteropServices.Architecture.X86) == "x86" &&
                 NativeDrivers.ArchitectureName(System.Runtime.InteropServices.Architecture.X64) == "x64" &&

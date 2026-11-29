@@ -367,6 +367,10 @@ msgstr "Топографија на Месечината (LRO LOLA, 64 пикс�
 msgid "The same about 0.47 km apart, for a more detailed lunar limb profile; used instead of the 16 pixels per degree one when installed."
 msgstr "Истото на околу 0,47 km растојание, за подетален профил на месечевиот раб; кога е инсталирано, се користи наместо она со 16 пиксели по степен."
 
+#: Sidralune.Devices.Native/Atik/AtikCamera.cs Sidralune.Devices.Native/Moravian/MoravianCamera.cs Sidralune.Devices.Native/PlayerOne/PoaCamera.cs Sidralune.Devices.Native/Qhy/QhyCamera.cs Sidralune.Devices.Native/ToupTek/ToupcamCamera.cs
+msgid "{0} camera, through {1}"
+msgstr "Камера {0}, преку {1}"
+
 #: Sidralune.Devices.Native/NativeLibrary.cs
 msgid "{0} is not in {1}"
 msgstr "{0} не е во {1}"
@@ -398,6 +402,10 @@ msgstr "{0} не може да се отвори (дали ја користи �
 #: Sidralune.Devices.Native/ToupTek/ToupcamCamera.cs Sidralune.Devices.Native/Zwo/AsiCamera.cs
 msgid "{0} is streaming video"
 msgstr "{0} емитува видео"
+
+#: Sidralune.Devices.Native/ToupTek/ToupcamCamera.cs
+msgid "{0} is too old: Sidralune needs {1}"
+msgstr "{0} е премногу стара: Sidralune бара {1}"
 
 #: Sidralune.Devices.Native/ToupTek/ToupcamCamera.cs Sidralune.Devices.Native/Zwo/AsiCamera.cs
 msgid "{0} has no image to read"
@@ -4440,6 +4448,10 @@ msgstr "Директни драјвери за камери: не се инст�
 #: Sidralune.Devices/Native/NativeDrivers.cs
 msgid "Direct camera drivers: {0} could not be loaded: {1}"
 msgstr "Директни драјвери за камери: {0} не може да се вчита: {1}"
+
+#: Sidralune.Devices/Native/NativeDrivers.cs
+msgid "not installed: {0} (no DLL in {1})"
+msgstr "не се инсталирани: {0} (нема DLL во {1})"
 
 #: Sidralune.Devices/Native/NativeDrivers.cs
 msgid "Direct camera drivers: {0}"

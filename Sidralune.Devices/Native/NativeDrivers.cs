@@ -117,6 +117,7 @@ namespace Sidralune.Devices.Native
             }
             string vendor = VendorFolder(folder);
             var lines = new List<string>();
+            var missing = new List<string>();
             foreach (var t in types.Where(t => typeof(INativeCameraProvider).IsAssignableFrom(t) && !t.IsAbstract && !t.IsInterface && t.GetConstructor(Type.EmptyTypes) != null).OrderBy(t => t.Name))
             {
                 try
@@ -124,6 +125,8 @@ namespace Sidralune.Devices.Native
                     var p = (INativeCameraProvider)Activator.CreateInstance(t);
                     // a maker's DLL that is missing or the wrong kind leaves its provider unavailable, the others work
                     if (p.Initialize(vendor)) lines.Add(string.IsNullOrEmpty(p.Version) ? p.Name : p.Name + " " + p.Version);
+                    // the makers whose DLLs are simply not there are named together, at the end
+                    else if (p.Problem != null && p.Problem.Contains(vendor)) missing.Add(p.Name);
                     else lines.Add(p.Name + ": " + p.Problem);
                     list.Add(p);
                 }
@@ -133,6 +136,11 @@ namespace Sidralune.Devices.Native
                     Log.Warn("Devices", "Direct camera driver " + t.Name + " failed: " + ex.Message);
                 }
             }
+            // the makers in alphabetical order, in the status and in the device lists
+            lines.Sort(StringComparer.OrdinalIgnoreCase);
+            missing.Sort(StringComparer.OrdinalIgnoreCase);
+            list.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase));
+            if (missing.Count > 0) lines.Add(Lang.T("not installed: {0} (no DLL in {1})", string.Join(", ", missing), vendor));
             status = Lang.T("Direct camera drivers: {0}", lines.Count == 0 ? Lang.T("none in the plugin") : string.Join("; ", lines));
             Log.Info("Devices", status);
             return list;

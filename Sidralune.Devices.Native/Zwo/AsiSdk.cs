@@ -125,7 +125,7 @@ namespace Sidralune.Devices.Native.Zwo
         {
             get
             {
-                try { var p = N.ASIGetSDKVersion(); return p == IntPtr.Zero ? "" : Marshal.PtrToStringAnsi(p); }
+                try { var p = N.ASIGetSDKVersion(); return p == IntPtr.Zero ? "" : Marshal.PtrToStringAnsi(p).Replace(", ", "."); }
                 catch (EntryPointNotFoundException) { return ""; }
             }
         }

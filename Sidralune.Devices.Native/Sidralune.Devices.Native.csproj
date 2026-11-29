@@ -50,6 +50,13 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
   </ItemGroup>
+  <!-- the makers' copyright notices and licences go to Native\licences: those in Licences, and any a maker's SDK gives as a file of its own (Atik's agreement), put in Vendor\licences -->
+  <ItemGroup>
+    <None Include="Licences\*.*;Vendor\licences\*.*">
+      <Link>Native\licences\%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
   <!-- Sidralune loads these itself: they are not copied beside the plugin again -->
   <ItemGroup>
     <ProjectReference Include="..\Sidralune.Core\Sidralune.Core.csproj">

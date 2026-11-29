@@ -367,6 +367,10 @@ msgstr "Landslag Mánans (LRO LOLA, 64 pixlar fyri hvørt stig)"
 msgid "The same about 0.47 km apart, for a more detailed lunar limb profile; used instead of the 16 pixels per degree one when installed."
 msgstr "Tað sama við umleið 0,47 km millumbili til eitt meira nágreiniligt mánarondarsnið; verður brúkt í staðin fyri tað við 16 pixlum fyri hvørt stig, tá ið tað er innlagt."
 
+#: Sidralune.Devices.Native/Atik/AtikCamera.cs Sidralune.Devices.Native/Moravian/MoravianCamera.cs Sidralune.Devices.Native/PlayerOne/PoaCamera.cs Sidralune.Devices.Native/Qhy/QhyCamera.cs Sidralune.Devices.Native/ToupTek/ToupcamCamera.cs
+msgid "{0} camera, through {1}"
+msgstr "{0} myndatól, gjøgnum {1}"
+
 #: Sidralune.Devices.Native/NativeLibrary.cs
 msgid "{0} is not in {1}"
 msgstr "{0} er ikki í {1}"
@@ -398,6 +402,10 @@ msgstr "{0} kundi ikki latast upp (brúkar eitt annað forrit tað?)"
 #: Sidralune.Devices.Native/ToupTek/ToupcamCamera.cs Sidralune.Devices.Native/Zwo/AsiCamera.cs
 msgid "{0} is streaming video"
 msgstr "{0} streymar video"
+
+#: Sidralune.Devices.Native/ToupTek/ToupcamCamera.cs
+msgid "{0} is too old: Sidralune needs {1}"
+msgstr "{0} er ov gomul: Sidralune tørvar {1}"
 
 #: Sidralune.Devices.Native/ToupTek/ToupcamCamera.cs Sidralune.Devices.Native/Zwo/AsiCamera.cs
 msgid "{0} has no image to read"
@@ -4440,6 +4448,10 @@ msgstr "Beinleiðis myndatólsdrivarar: ikki innlagdir ({0} er ikki við síðun
 #: Sidralune.Devices/Native/NativeDrivers.cs
 msgid "Direct camera drivers: {0} could not be loaded: {1}"
 msgstr "Beinleiðis myndatólsdrivarar: {0} kundi ikki innlesast: {1}"
+
+#: Sidralune.Devices/Native/NativeDrivers.cs
+msgid "not installed: {0} (no DLL in {1})"
+msgstr "ikki innlagt: {0} (eingin DLL í {1})"
 
 #: Sidralune.Devices/Native/NativeDrivers.cs
 msgid "Direct camera drivers: {0}"

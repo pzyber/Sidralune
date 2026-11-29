@@ -367,6 +367,10 @@ msgstr "Kuun topografia (LRO LOLA, 64 pikseliä asteelle)"
 msgid "The same about 0.47 km apart, for a more detailed lunar limb profile; used instead of the 16 pixels per degree one when installed."
 msgstr "Sama noin 0,47 km:n välein tarkempaa Kuun reunan profiilia varten; asennettuna käytetään 16 pikselin asteelle version sijaan."
 
+#: Sidralune.Devices.Native/Atik/AtikCamera.cs Sidralune.Devices.Native/Moravian/MoravianCamera.cs Sidralune.Devices.Native/PlayerOne/PoaCamera.cs Sidralune.Devices.Native/Qhy/QhyCamera.cs Sidralune.Devices.Native/ToupTek/ToupcamCamera.cs
+msgid "{0} camera, through {1}"
+msgstr "{0}-kamera, {1}:n kautta"
+
 #: Sidralune.Devices.Native/NativeLibrary.cs
 msgid "{0} is not in {1}"
 msgstr "{0} ei ole kansiossa {1}"
@@ -398,6 +402,10 @@ msgstr "Kameraa {0} ei voitu avata (käyttääkö jokin toinen ohjelma sitä?)"
 #: Sidralune.Devices.Native/ToupTek/ToupcamCamera.cs Sidralune.Devices.Native/Zwo/AsiCamera.cs
 msgid "{0} is streaming video"
 msgstr "{0} lähettää videota"
+
+#: Sidralune.Devices.Native/ToupTek/ToupcamCamera.cs
+msgid "{0} is too old: Sidralune needs {1}"
+msgstr "{0} on liian vanha: Sidralune tarvitsee {1}"
 
 #: Sidralune.Devices.Native/ToupTek/ToupcamCamera.cs Sidralune.Devices.Native/Zwo/AsiCamera.cs
 msgid "{0} has no image to read"
@@ -4440,6 +4448,10 @@ msgstr "Suorat kameraohjaimet: ei asennettu ({0} ei ole Sidralunen vieressä)"
 #: Sidralune.Devices/Native/NativeDrivers.cs
 msgid "Direct camera drivers: {0} could not be loaded: {1}"
 msgstr "Suorat kameraohjaimet: tiedostoa {0} ei voitu ladata: {1}"
+
+#: Sidralune.Devices/Native/NativeDrivers.cs
+msgid "not installed: {0} (no DLL in {1})"
+msgstr "ei asennettu: {0} (ei DLL:ää kansiossa {1})"
 
 #: Sidralune.Devices/Native/NativeDrivers.cs
 msgid "Direct camera drivers: {0}"
