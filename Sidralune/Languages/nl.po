@@ -4441,6 +4441,10 @@ msgstr "De guidester ging tijdens de kalibratie verloren."
 msgid "Calibration failed: Dec did not start moving. Dec may not be connected, or the mount has a lot of backlash."
 msgstr "Kalibratie mislukt: Dec kwam niet in beweging. Misschien is Dec niet aangesloten, of heeft de montering veel speling."
 
+#: Sidralune.Devices/Interfaces.cs
+msgid "{0} – not found"
+msgstr "{0} – niet gevonden"
+
 #: Sidralune.Devices/Native/NativeDrivers.cs
 msgid "Direct camera drivers: not installed ({0} is not beside Sidralune)"
 msgstr "Directe camerastuurprogramma's: niet geïnstalleerd ({0} staat niet naast Sidralune)"

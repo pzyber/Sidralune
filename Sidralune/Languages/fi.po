@@ -4441,6 +4441,10 @@ msgstr "Ohjaustähti katosi kalibroinnin aikana."
 msgid "Calibration failed: Dec did not start moving. Dec may not be connected, or the mount has a lot of backlash."
 msgstr "Kalibrointi epäonnistui: Dec ei lähtenyt liikkeelle. Dec ei ehkä ole kytketty, tai jalustassa on paljon välystä."
 
+#: Sidralune.Devices/Interfaces.cs
+msgid "{0} – not found"
+msgstr "{0} – ei löytynyt"
+
 #: Sidralune.Devices/Native/NativeDrivers.cs
 msgid "Direct camera drivers: not installed ({0} is not beside Sidralune)"
 msgstr "Suorat kameraohjaimet: ei asennettu ({0} ei ole Sidralunen vieressä)"

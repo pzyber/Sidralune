@@ -4441,6 +4441,10 @@ msgstr "A vezetőcsillag elveszett a kalibrálás közben."
 msgid "Calibration failed: Dec did not start moving. Dec may not be connected, or the mount has a lot of backlash."
 msgstr "A kalibrálás nem sikerült: a Dec nem indult el. Lehet, hogy a Dec nincs csatlakoztatva, vagy a mechanikának nagy a holtjátéka."
 
+#: Sidralune.Devices/Interfaces.cs
+msgid "{0} – not found"
+msgstr "{0} – nem található"
+
 #: Sidralune.Devices/Native/NativeDrivers.cs
 msgid "Direct camera drivers: not installed ({0} is not beside Sidralune)"
 msgstr "Közvetlen kameraillesztők: nincsenek telepítve ({0} nincs a Sidralune mellett)"

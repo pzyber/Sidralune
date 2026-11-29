@@ -4453,6 +4453,10 @@ msgstr "Gidavimo žvaigždė prarasta kalibruojant."
 msgid "Calibration failed: Dec did not start moving. Dec may not be connected, or the mount has a lot of backlash."
 msgstr "Kalibravimas nepavyko: Dec nepradėjo judėti. Galbūt Dec neprijungta arba montuotė turi didelį laisvumą."
 
+#: Sidralune.Devices/Interfaces.cs
+msgid "{0} – not found"
+msgstr "{0} – nerasta"
+
 #: Sidralune.Devices/Native/NativeDrivers.cs
 msgid "Direct camera drivers: not installed ({0} is not beside Sidralune)"
 msgstr "Tiesioginės kamerų tvarkyklės: neįdiegtos ({0} nėra šalia Sidralune)"

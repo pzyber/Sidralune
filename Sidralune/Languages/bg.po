@@ -4441,6 +4441,10 @@ msgstr "Звездата за гидиране беше изгубена по в
 msgid "Calibration failed: Dec did not start moving. Dec may not be connected, or the mount has a lot of backlash."
 msgstr "Калибрирането е неуспешно: Dec не започна да се движи. Може Dec да не е свързана или монтировката да има голям луфт."
 
+#: Sidralune.Devices/Interfaces.cs
+msgid "{0} – not found"
+msgstr "{0} – не е открита"
+
 #: Sidralune.Devices/Native/NativeDrivers.cs
 msgid "Direct camera drivers: not installed ({0} is not beside Sidralune)"
 msgstr "Директни драйвери за камери: не са инсталирани ({0} не е до Sidralune)"

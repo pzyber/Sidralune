@@ -4441,6 +4441,10 @@ msgstr "Guidestjernen ble mistet under kalibreringen."
 msgid "Calibration failed: Dec did not start moving. Dec may not be connected, or the mount has a lot of backlash."
 msgstr "Kalibreringen mislyktes: Dek begynte ikke å bevege seg. Dek er kanskje ikke tilkoblet, eller monteringen har mye slark."
 
+#: Sidralune.Devices/Interfaces.cs
+msgid "{0} – not found"
+msgstr "{0} – ikke funnet"
+
 #: Sidralune.Devices/Native/NativeDrivers.cs
 msgid "Direct camera drivers: not installed ({0} is not beside Sidralune)"
 msgstr "Direkte kameradrivere: ikke installert ({0} ligger ikke ved siden av Sidralune)"

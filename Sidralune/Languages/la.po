@@ -4441,6 +4441,10 @@ msgstr "Stella ductrix in calibratione amissa est."
 msgid "Calibration failed: Dec did not start moving. Dec may not be connected, or the mount has a lot of backlash."
 msgstr "Calibratio defecit: Dec moveri non coepit. Fortasse Dec non coniuncta est, aut montatio multum lusum habet."
 
+#: Sidralune.Devices/Interfaces.cs
+msgid "{0} – not found"
+msgstr "{0} – non inventa"
+
 #: Sidralune.Devices/Native/NativeDrivers.cs
 msgid "Direct camera drivers: not installed ({0} is not beside Sidralune)"
 msgstr "Rectores camerarum directi: non instituti ({0} non est iuxta Sidralune)"

@@ -4441,6 +4441,10 @@ msgstr "Ο αστέρας οδήγησης χάθηκε κατά τη βαθμο
 msgid "Calibration failed: Dec did not start moving. Dec may not be connected, or the mount has a lot of backlash."
 msgstr "Η βαθμονόμηση απέτυχε: ο άξονας Dec δεν άρχισε να κινείται. Ίσως ο Dec δεν είναι συνδεδεμένος ή η στήριξη έχει μεγάλο τζόγο."
 
+#: Sidralune.Devices/Interfaces.cs
+msgid "{0} – not found"
+msgstr "{0} – δεν βρέθηκε"
+
 #: Sidralune.Devices/Native/NativeDrivers.cs
 msgid "Direct camera drivers: not installed ({0} is not beside Sidralune)"
 msgstr "Άμεσοι οδηγοί καμερών: δεν είναι εγκατεστημένοι (το {0} δεν βρίσκεται δίπλα στο Sidralune)"

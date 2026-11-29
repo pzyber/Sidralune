@@ -4453,6 +4453,10 @@ msgstr "Vadības zvaigzne tika pazaudēta kalibrēšanas laikā."
 msgid "Calibration failed: Dec did not start moving. Dec may not be connected, or the mount has a lot of backlash."
 msgstr "Kalibrēšana neizdevās: Dec nesāka kustēties. Iespējams, Dec nav pievienota vai montējumam ir liela brīvkustība."
 
+#: Sidralune.Devices/Interfaces.cs
+msgid "{0} – not found"
+msgstr "{0} – nav atrasts"
+
 #: Sidralune.Devices/Native/NativeDrivers.cs
 msgid "Direct camera drivers: not installed ({0} is not beside Sidralune)"
 msgstr "Tiešie kameru draiveri: nav instalēti ({0} nav blakus Sidralune)"

@@ -4441,6 +4441,10 @@ msgstr "Juhttäht kadus kalibreerimise ajal."
 msgid "Calibration failed: Dec did not start moving. Dec may not be connected, or the mount has a lot of backlash."
 msgstr "Kalibreerimine ebaõnnestus: Dec ei hakanud liikuma. Võib-olla pole Dec ühendatud või on monteeringul suur lõtk."
 
+#: Sidralune.Devices/Interfaces.cs
+msgid "{0} – not found"
+msgstr "{0} – ei leitud"
+
 #: Sidralune.Devices/Native/NativeDrivers.cs
 msgid "Direct camera drivers: not installed ({0} is not beside Sidralune)"
 msgstr "Otsesed kaameradraiverid: pole paigaldatud ({0} pole Sidralune kõrval)"

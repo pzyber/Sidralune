@@ -4441,6 +4441,10 @@ msgstr "A estrela-guia perdeu-se durante a calibração."
 msgid "Calibration failed: Dec did not start moving. Dec may not be connected, or the mount has a lot of backlash."
 msgstr "A calibração falhou: a Dec não começou a mover-se. Talvez a Dec não esteja ligada, ou a montagem tenha muita folga."
 
+#: Sidralune.Devices/Interfaces.cs
+msgid "{0} – not found"
+msgstr "{0} – não encontrada"
+
 #: Sidralune.Devices/Native/NativeDrivers.cs
 msgid "Direct camera drivers: not installed ({0} is not beside Sidralune)"
 msgstr "Controladores diretos de câmaras: não instalados ({0} não está junto ao Sidralune)"

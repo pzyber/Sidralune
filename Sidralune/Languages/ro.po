@@ -4453,6 +4453,10 @@ msgstr "Steaua de ghidare s-a pierdut în timpul calibrării."
 msgid "Calibration failed: Dec did not start moving. Dec may not be connected, or the mount has a lot of backlash."
 msgstr "Calibrarea a eșuat: Dec nu a început să se miște. Poate că Dec nu este conectată sau montura are mult joc."
 
+#: Sidralune.Devices/Interfaces.cs
+msgid "{0} – not found"
+msgstr "{0} – negăsită"
+
 #: Sidralune.Devices/Native/NativeDrivers.cs
 msgid "Direct camera drivers: not installed ({0} is not beside Sidralune)"
 msgstr "Drivere directe pentru camere: neinstalate ({0} nu este lângă Sidralune)"

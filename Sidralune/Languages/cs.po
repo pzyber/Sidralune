@@ -4453,6 +4453,10 @@ msgstr "Pointační hvězda se během kalibrace ztratila."
 msgid "Calibration failed: Dec did not start moving. Dec may not be connected, or the mount has a lot of backlash."
 msgstr "Kalibrace selhala: Dec se nezačala pohybovat. Dec možná není připojena, nebo má montáž velkou vůli."
 
+#: Sidralune.Devices/Interfaces.cs
+msgid "{0} – not found"
+msgstr "{0} – nenalezeno"
+
 #: Sidralune.Devices/Native/NativeDrivers.cs
 msgid "Direct camera drivers: not installed ({0} is not beside Sidralune)"
 msgstr "Přímé ovladače kamer: nenainstalovány ({0} není vedle Sidralune)"

@@ -48,6 +48,31 @@ namespace Sidralune.AppTests
         }
 
         [TestMethod]
+        public void TestCameraListRescan()
+        {
+            OnUi(() => Dm.DisconnectAll());
+            Func<string, DeviceInfo> native = n => new DeviceInfo { Kind = DeviceKind.Camera, Protocol = DeviceProtocol.Native, Name = n, Address = "toupcam:" + n + "#1" };
+            OnUi(() =>
+            {
+                var sim = new DeviceInfo { Kind = DeviceKind.Camera, Protocol = DeviceProtocol.Simulator, Name = "Camera Simulator", Address = "sim" };
+                var a = native("A"); var b = native("B"); var chosen = native("Chosen");
+                var combo = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
+                // a window of its own, as in the view, so it shows the chosen item's text as Windows draws it
+                var handle = combo.Handle;
+                combo.Items.AddRange(new object[] { sim, a, b, chosen });
+                combo.SelectedItem = chosen;
+                // A still plugged in, B and the chosen one pulled out, C plugged in
+                ObservatoryView.RescanNative(combo, DeviceKind.Camera, k => new[] { native("A"), native("C") }.ToList());
+                var names = combo.Items.OfType<DeviceInfo>().Select(d => d.Name).ToList();
+                CheckTrue("A camera pulled out leaves the list; one plugged in is added after the others", names.SequenceEqual(new[] { "Camera Simulator", "A", "Chosen", "C" }), string.Join(", ", names));
+                CheckTrue("The chosen camera stays, chosen, marked not found", combo.SelectedItem == chosen && chosen.Missing && combo.Text == "Chosen (Native) – not found" && !a.Missing, combo.Text);
+                ObservatoryView.RescanNative(combo, DeviceKind.Camera, k => new[] { native("A"), native("C"), native("Chosen") }.ToList());
+                CheckTrue("Plugged in again: no longer marked", !chosen.Missing && combo.Text == "Chosen (Native)" && combo.Items.Count == 4, combo.Text);
+                CheckTrue("Other kinds of device are left as they are", combo.Items[0] == sim);
+            });
+        }
+
+        [TestMethod]
         public void TestGuidingTab()
         {
             var view = View<ObservatoryView>("observatory");

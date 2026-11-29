@@ -4441,6 +4441,10 @@ msgstr "Stýristjørnan hvarv undir kalibreringini."
 msgid "Calibration failed: Dec did not start moving. Dec may not be connected, or the mount has a lot of backlash."
 msgstr "Kalibreringin miseydnaðist: Dek byrjaði ikki at flyta seg. Kanska er Dek ikki tengt, ella hevur festið nógv slingur."
 
+#: Sidralune.Devices/Interfaces.cs
+msgid "{0} – not found"
+msgstr "{0} – ikki funnið"
+
 #: Sidralune.Devices/Native/NativeDrivers.cs
 msgid "Direct camera drivers: not installed ({0} is not beside Sidralune)"
 msgstr "Beinleiðis myndatólsdrivarar: ikki innlagdir ({0} er ikki við síðuna av Sidralune)"

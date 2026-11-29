@@ -4453,6 +4453,10 @@ msgstr "Zvezda za vođenje je izgubljena tokom kalibracije."
 msgid "Calibration failed: Dec did not start moving. Dec may not be connected, or the mount has a lot of backlash."
 msgstr "Kalibracija nije uspela: Dec nije počela da se kreće. Možda Dec nije povezana ili montaža ima veliki zazor."
 
+#: Sidralune.Devices/Interfaces.cs
+msgid "{0} – not found"
+msgstr "{0} – nije pronađeno"
+
 #: Sidralune.Devices/Native/NativeDrivers.cs
 msgid "Direct camera drivers: not installed ({0} is not beside Sidralune)"
 msgstr "Direktni drajveri kamera: nisu instalirani ({0} nije pored Sidralunea)"

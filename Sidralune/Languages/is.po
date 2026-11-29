@@ -4441,6 +4441,10 @@ msgstr "Stýristjarnan tapaðist við kvörðun."
 msgid "Calibration failed: Dec did not start moving. Dec may not be connected, or the mount has a lot of backlash."
 msgstr "Kvörðun mistókst: Dec fór ekki af stað. Ef til vill er Dec ekki tengd, eða festingin hefur mikið slag."
 
+#: Sidralune.Devices/Interfaces.cs
+msgid "{0} – not found"
+msgstr "{0} – fannst ekki"
+
 #: Sidralune.Devices/Native/NativeDrivers.cs
 msgid "Direct camera drivers: not installed ({0} is not beside Sidralune)"
 msgstr "Beinir myndavélareklar: ekki uppsettir ({0} er ekki við hlið Sidralune)"

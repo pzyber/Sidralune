@@ -94,6 +94,50 @@ namespace Sidralune.Views
 
         // ================================================================== equipment
 
+        /// <summary>
+        /// A camera row's cameras driven through their makers' SDKs, searched for again: those plugged in since are added
+        /// after the row's others, those pulled out are left out, except the one chosen, the profile's and the one connected,
+        /// which stay, marked "not found" while they are not there. Not while a camera is taking frames: a maker's SDK would
+        /// have to search alongside it. <paramref name="search"/> stands in for the search in a test.
+        /// </summary>
+        public static void RescanNative(ComboBox combo, DeviceKind kind, Func<DeviceKind, List<DeviceInfo>> search = null)
+        {
+            var dm = DeviceManager.Instance;
+            if (dm.All.OfType<ICamera>().Any(c => c.Info != null && c.Info.Protocol == DeviceProtocol.Native && c.Connected
+                && (c.State != CameraState.Idle || (c as IVideoCamera)?.Streaming == true))) return;
+            List<DeviceInfo> found;
+            try { found = (search ?? Devices.Native.NativeDrivers.Discover)(kind); }
+            catch (Exception ex) { Core.Util.Log.Warn("Devices", ex.Message); return; }
+            var remembered = AppState.Profile?.DeviceFor(kind);
+            var connected = dm.Get(kind)?.Info;
+            var selected = combo.SelectedItem as DeviceInfo;
+            var items = combo.Items.OfType<DeviceInfo>().ToList();
+            combo.BeginUpdate();
+            try
+            {
+                foreach (var item in items.Where(d => d.Protocol == DeviceProtocol.Native))
+                {
+                    bool there = found.Any(f => f.Address == item.Address);
+                    bool keep = there || item == selected || (remembered != null && remembered.Protocol == item.Protocol && remembered.Address == item.Address)
+                        || (connected != null && connected.Protocol == item.Protocol && connected.Address == item.Address);
+                    if (!keep) { combo.Items.Remove(item); continue; }
+                    if (item.Missing != !there)
+                    {
+                        item.Missing = !there;
+                        // given again so the list shows its new text
+                        combo.Items[combo.Items.IndexOf(item)] = item;
+                    }
+                }
+                int at = combo.Items.Count;
+                for (int i = combo.Items.Count - 1; i >= 0; i--)
+                    if ((combo.Items[i] as DeviceInfo)?.Protocol == DeviceProtocol.Native) { at = i + 1; break; }
+                foreach (var f in found.Where(f => !items.Any(d => d.Protocol == DeviceProtocol.Native && d.Address == f.Address)))
+                    combo.Items.Insert(at++, f);
+                if (selected != null && combo.Items.Contains(selected)) combo.SelectedItem = selected;
+            }
+            finally { combo.EndUpdate(); }
+        }
+
         private Control BuildEquipment()
         {
             var panel = new Panel { Dock = DockStyle.Fill, AutoScroll = true };
@@ -114,6 +158,8 @@ namespace Sidralune.Views
                 foreach (var d in Dm.Discover(kind, false)) combo.Items.Add(d);
                 if (combo.Items.Count > 0) combo.SelectedIndex = 0;
                 combos[kind] = combo;
+                // cameras plugged in or out since: searched for again each time the list opens
+                if (kind == DeviceKind.Camera || kind == DeviceKind.GuideCamera) combo.DropDown += (s, e) => RescanNative(combo, kind);
                 // sized for the longer label so switching between Connect and Disconnect never re-lays out the table
                 var connect = new FlatButton(T("Disconnect"), Icons.Connect) { Margin = new Padding(4, 4, 4, 4) }; connect.AutoSizeToText();
                 int connectWidth = connect.Width;
@@ -250,7 +296,8 @@ namespace Sidralune.Views
                     var r = p.DeviceFor(kv.Key);
                     if (r == null) continue;
                     var item = kv.Value.Items.OfType<DeviceInfo>().FirstOrDefault(d => d.Protocol == r.Protocol && d.Address == r.Address);
-                    if (item == null) { item = new DeviceInfo { Kind = kv.Key, Protocol = r.Protocol, Name = r.Name, Address = r.Address, Description = r.Description }; kv.Value.Items.Add(item); }
+                    // a camera driven through its maker's SDK that the search did not find is not plugged in: still offered, as the rig's, marked
+                    if (item == null) { item = new DeviceInfo { Kind = kv.Key, Protocol = r.Protocol, Name = r.Name, Address = r.Address, Description = r.Description, Missing = r.Protocol == DeviceProtocol.Native }; kv.Value.Items.Add(item); }
                     kv.Value.SelectedItem = item;
                 }
             };

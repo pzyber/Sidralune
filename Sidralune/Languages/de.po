@@ -4441,6 +4441,10 @@ msgstr "Der Leitstern ging während der Kalibrierung verloren."
 msgid "Calibration failed: Dec did not start moving. Dec may not be connected, or the mount has a lot of backlash."
 msgstr "Kalibrierung fehlgeschlagen: Dec hat sich nicht in Bewegung gesetzt. Vielleicht ist Dec nicht angeschlossen, oder die Montierung hat viel Spiel."
 
+#: Sidralune.Devices/Interfaces.cs
+msgid "{0} – not found"
+msgstr "{0} – nicht gefunden"
+
 #: Sidralune.Devices/Native/NativeDrivers.cs
 msgid "Direct camera drivers: not installed ({0} is not beside Sidralune)"
 msgstr "Direkte Kameratreiber: nicht installiert ({0} liegt nicht neben Sidralune)"

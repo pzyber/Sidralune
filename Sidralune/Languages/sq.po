@@ -4441,6 +4441,10 @@ msgstr "Ylli udhëheqës humbi gjatë kalibrimit."
 msgid "Calibration failed: Dec did not start moving. Dec may not be connected, or the mount has a lot of backlash."
 msgstr "Kalibrimi dështoi: Dec nuk filloi të lëvizë. Ndoshta Dec nuk është e lidhur ose montimi ka shumë lojë."
 
+#: Sidralune.Devices/Interfaces.cs
+msgid "{0} – not found"
+msgstr "{0} – nuk u gjet"
+
 #: Sidralune.Devices/Native/NativeDrivers.cs
 msgid "Direct camera drivers: not installed ({0} is not beside Sidralune)"
 msgstr "Drejtuesit e drejtpërdrejtë të kamerave: të painstaluar ({0} nuk është pranë Sidralune)"
