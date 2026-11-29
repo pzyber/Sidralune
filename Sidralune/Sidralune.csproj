@@ -66,11 +66,17 @@
       <SubType>Component</SubType>
     </Compile>
     <Compile Include="UI\ColorUi.cs" />
-    <Compile Include="UI\CurveEditor.cs" />
-    <Compile Include="UI\EclipseMap.cs" />
+    <Compile Include="UI\CurveEditor.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="UI\EclipseMap.cs">
+      <SubType>Component</SubType>
+    </Compile>
     <Compile Include="UI\MonitorColor.cs" />
     <Compile Include="UI\PlotControl.cs" />
-    <Compile Include="UI\PrintPreview.cs" />
+    <Compile Include="UI\PrintPreview.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="UI\ScrollOverlays.cs" />
     <Compile Include="UI\SystemColorHook.cs" />
     <Compile Include="UI\SkyChart.cs" />
@@ -90,9 +96,11 @@
     </Compile>
     <Compile Include="Views\ObservatoryView.Guiding.cs">
       <DependentUpon>ObservatoryView.cs</DependentUpon>
+      <SubType>UserControl</SubType>
     </Compile>
     <Compile Include="Views\ObservatoryView.Polar.cs">
       <DependentUpon>ObservatoryView.cs</DependentUpon>
+      <SubType>UserControl</SubType>
     </Compile>
     <Compile Include="Views\PhotometryView.cs">
       <SubType>UserControl</SubType>
@@ -154,6 +162,10 @@
     <ProjectReference Include="..\Sidralune.Devices\Sidralune.Devices.csproj">
       <Project>{3B6D1A40-7C11-4E2B-9A51-0C1D2E3F4A03}</Project>
       <Name>Sidralune.Devices</Name>
+    </ProjectReference>
+    <ProjectReference Include="..\Sidralune.Devices.Native\Sidralune.Devices.Native.csproj">
+      <Project>{3B6D1A40-7C11-4E2B-9A51-0C1D2E3F4A07}</Project>
+      <Name>Sidralune.Devices.Native</Name>
     </ProjectReference>
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />

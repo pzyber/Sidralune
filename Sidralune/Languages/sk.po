@@ -371,6 +371,54 @@ msgstr "Topografia Mesiaca (LRO LOLA, 64 pixelov na stupeň)"
 msgid "The same about 0.47 km apart, for a more detailed lunar limb profile; used instead of the 16 pixels per degree one when installed."
 msgstr "To isté približne po 0,47 km pre podrobnejší profil mesačného okraja; ak je nainštalované, použije sa namiesto verzie so 16 pixelmi na stupeň."
 
+#: Sidralune.Devices.Native/NativeLibrary.cs
+msgid "{0} is not in {1}"
+msgstr "{0} nie je v priečinku {1}"
+
+#: Sidralune.Devices.Native/NativeLibrary.cs
+msgid "{0} is not an ARM64 DLL"
+msgstr "{0} nie je knižnica DLL pre ARM64"
+
+#: Sidralune.Devices.Native/NativeLibrary.cs
+msgid "{0} is not a {1}-bit DLL"
+msgstr "{0} nie je {1}-bitová knižnica DLL"
+
+#: Sidralune.Devices.Native/ToupTek/ToupcamCamera.cs
+msgid "ToupTek camera, through the ToupTek SDK"
+msgstr "Kamera ToupTek cez SDK ToupTek"
+
+#: Sidralune.Devices.Native/ToupTek/ToupcamCamera.cs
+msgid "{0}: {1} failed (0x{2:X8})"
+msgstr "{0}: {1} zlyhalo (0x{2:X8})"
+
+#: Sidralune.Devices.Native/ToupTek/ToupcamCamera.cs Sidralune.Devices.Native/Zwo/AsiCamera.cs
+msgid "{0} is not connected to this computer"
+msgstr "{0} nie je pripojená k tomuto počítaču"
+
+#: Sidralune.Devices.Native/ToupTek/ToupcamCamera.cs
+msgid "{0} could not be opened (is another program using it?)"
+msgstr "{0} sa nedá otvoriť (používa ju iný program?)"
+
+#: Sidralune.Devices.Native/ToupTek/ToupcamCamera.cs Sidralune.Devices.Native/Zwo/AsiCamera.cs
+msgid "{0} is streaming video"
+msgstr "{0} vysiela video"
+
+#: Sidralune.Devices.Native/ToupTek/ToupcamCamera.cs Sidralune.Devices.Native/Zwo/AsiCamera.cs
+msgid "{0} has no image to read"
+msgstr "{0} nemá žiadnu snímku na čítanie"
+
+#: Sidralune.Devices.Native/ToupTek/ToupcamCamera.cs Sidralune.Devices.Native/Zwo/AsiCamera.cs
+msgid "{0} has no guide port"
+msgstr "{0} nemá pointerový port"
+
+#: Sidralune.Devices.Native/Zwo/AsiCamera.cs
+msgid "ZWO camera, through the ZWO SDK"
+msgstr "Kamera ZWO cez SDK ZWO"
+
+#: Sidralune.Devices.Native/Zwo/AsiCamera.cs
+msgid "{0}: {1} failed ({2})"
+msgstr "{0}: {1} zlyhalo ({2})"
+
 #: Sidralune/UI/EclipseMap.cs
 msgid "Add as site"
 msgstr "Pridať ako miesto"
@@ -734,6 +782,10 @@ msgstr "Mení sa filter na {0}"
 #: Sidralune.Devices/Automation/Capture.cs
 msgid "Live view {0}×{1} at {2:0.###} ms"
 msgstr "Živý náhľad {0}×{1} pri {2:0.###} ms"
+
+#: Sidralune.Devices/Automation/Capture.cs
+msgid "The camera stopped sending frames"
+msgstr "Kamera prestala posielať snímky"
 
 #: Sidralune.Devices/Automation/Capture.cs
 msgid "Recording {0}×{1} at {2:0.###} ms"
@@ -4393,6 +4445,26 @@ msgstr "Pointačná hviezda sa počas kalibrácie stratila."
 msgid "Calibration failed: Dec did not start moving. Dec may not be connected, or the mount has a lot of backlash."
 msgstr "Kalibrácia zlyhala: Dec sa nezačala hýbať. Dec možno nie je pripojená, alebo má montáž veľkú vôľu."
 
+#: Sidralune.Devices/Native/NativeDrivers.cs
+msgid "Direct camera drivers: not installed ({0} is not beside Sidralune)"
+msgstr "Priame ovládače kamier: nenainštalované ({0} nie je vedľa Sidralune)"
+
+#: Sidralune.Devices/Native/NativeDrivers.cs
+msgid "Direct camera drivers: {0} could not be loaded: {1}"
+msgstr "Priame ovládače kamier: {0} sa nedá načítať: {1}"
+
+#: Sidralune.Devices/Native/NativeDrivers.cs
+msgid "Direct camera drivers: {0}"
+msgstr "Priame ovládače kamier: {0}"
+
+#: Sidralune.Devices/Native/NativeDrivers.cs
+msgid "none in the plugin"
+msgstr "žiadne v doplnku"
+
+#: Sidralune.Devices/Native/NativeDrivers.cs
+msgid "{0} needs the direct camera drivers, which are not installed ({1})"
+msgstr "{0} potrebuje priame ovládače kamier, ktoré nie sú nainštalované ({1})"
+
 #: Sidralune/Views/ObservatoryView.cs
 msgid "Start PHD2 and enable its server (Tools → Enable Server)."
 msgstr "Spustite PHD2 a zapnite jeho server (Tools → Enable Server)."
@@ -4891,6 +4963,18 @@ msgid "Region"
 msgstr "Oblasť"
 
 #: Sidralune/Views/ObservatoryView.cs
+msgid "Bit depth"
+msgstr "Bitová hĺbka"
+
+#: Sidralune/Views/ObservatoryView.cs
+msgid "8 bits (fastest)"
+msgstr "8 bitov (najrýchlejšie)"
+
+#: Sidralune/Views/ObservatoryView.cs
+msgid "Camera's full depth"
+msgstr "Plná bitová hĺbka kamery"
+
+#: Sidralune/Views/ObservatoryView.cs
 msgid "Max frames"
 msgstr "Max. snímok"
 
@@ -4957,6 +5041,13 @@ msgstr "{0} snímok {1}×{2} · {3:0.0} fps · {4:0.0} s"
 #: Sidralune/Views/ObservatoryView.cs
 msgid "(stopped)"
 msgstr "(zastavené)"
+
+#: Sidralune/Views/ObservatoryView.cs
+msgid "{0} dropped frame"
+msgid_plural "{0} dropped frames"
+msgstr[0] "{0} stratená snímka"
+msgstr[1] "{0} stratené snímky"
+msgstr[2] "{0} stratených snímok"
 
 #: Sidralune/Views/ObservatoryView.cs Sidralune/Views/ProcessingView.cs Sidralune/Views/ScriptingView.cs Sidralune/Views/StackingView.cs
 msgid "Saved {0}"

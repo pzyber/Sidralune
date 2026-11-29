@@ -367,6 +367,54 @@ msgstr "Топографија на Месечината (LRO LOLA, 64 пикс�
 msgid "The same about 0.47 km apart, for a more detailed lunar limb profile; used instead of the 16 pixels per degree one when installed."
 msgstr "Истото на околу 0,47 km растојание, за подетален профил на месечевиот раб; кога е инсталирано, се користи наместо она со 16 пиксели по степен."
 
+#: Sidralune.Devices.Native/NativeLibrary.cs
+msgid "{0} is not in {1}"
+msgstr "{0} не е во {1}"
+
+#: Sidralune.Devices.Native/NativeLibrary.cs
+msgid "{0} is not an ARM64 DLL"
+msgstr "{0} не е ARM64 DLL"
+
+#: Sidralune.Devices.Native/NativeLibrary.cs
+msgid "{0} is not a {1}-bit DLL"
+msgstr "{0} не е {1}-битна DLL"
+
+#: Sidralune.Devices.Native/ToupTek/ToupcamCamera.cs
+msgid "ToupTek camera, through the ToupTek SDK"
+msgstr "Камера ToupTek, преку SDK на ToupTek"
+
+#: Sidralune.Devices.Native/ToupTek/ToupcamCamera.cs
+msgid "{0}: {1} failed (0x{2:X8})"
+msgstr "{0}: {1} не успеа (0x{2:X8})"
+
+#: Sidralune.Devices.Native/ToupTek/ToupcamCamera.cs Sidralune.Devices.Native/Zwo/AsiCamera.cs
+msgid "{0} is not connected to this computer"
+msgstr "{0} не е поврзана со овој компјутер"
+
+#: Sidralune.Devices.Native/ToupTek/ToupcamCamera.cs
+msgid "{0} could not be opened (is another program using it?)"
+msgstr "{0} не може да се отвори (дали ја користи друга програма?)"
+
+#: Sidralune.Devices.Native/ToupTek/ToupcamCamera.cs Sidralune.Devices.Native/Zwo/AsiCamera.cs
+msgid "{0} is streaming video"
+msgstr "{0} емитува видео"
+
+#: Sidralune.Devices.Native/ToupTek/ToupcamCamera.cs Sidralune.Devices.Native/Zwo/AsiCamera.cs
+msgid "{0} has no image to read"
+msgstr "{0} нема слика за читање"
+
+#: Sidralune.Devices.Native/ToupTek/ToupcamCamera.cs Sidralune.Devices.Native/Zwo/AsiCamera.cs
+msgid "{0} has no guide port"
+msgstr "{0} нема порта за водење"
+
+#: Sidralune.Devices.Native/Zwo/AsiCamera.cs
+msgid "ZWO camera, through the ZWO SDK"
+msgstr "Камера ZWO, преку SDK на ZWO"
+
+#: Sidralune.Devices.Native/Zwo/AsiCamera.cs
+msgid "{0}: {1} failed ({2})"
+msgstr "{0}: {1} не успеа ({2})"
+
 #: Sidralune/UI/EclipseMap.cs
 msgid "Add as site"
 msgstr "Додај како место"
@@ -730,6 +778,10 @@ msgstr "Менување на филтерот во {0}"
 #: Sidralune.Devices/Automation/Capture.cs
 msgid "Live view {0}×{1} at {2:0.###} ms"
 msgstr "Приказ во живо {0}×{1} при {2:0.###} ms"
+
+#: Sidralune.Devices/Automation/Capture.cs
+msgid "The camera stopped sending frames"
+msgstr "Камерата престана да испраќа кадри"
 
 #: Sidralune.Devices/Automation/Capture.cs
 msgid "Recording {0}×{1} at {2:0.###} ms"
@@ -4381,6 +4433,26 @@ msgstr "Ѕвездата за водење е изгубена за време �
 msgid "Calibration failed: Dec did not start moving. Dec may not be connected, or the mount has a lot of backlash."
 msgstr "Калибрацијата не успеа: Dec не почна да се движи. Можеби Dec не е поврзана или монтажата има голем зјај."
 
+#: Sidralune.Devices/Native/NativeDrivers.cs
+msgid "Direct camera drivers: not installed ({0} is not beside Sidralune)"
+msgstr "Директни драјвери за камери: не се инсталирани ({0} не е до Sidralune)"
+
+#: Sidralune.Devices/Native/NativeDrivers.cs
+msgid "Direct camera drivers: {0} could not be loaded: {1}"
+msgstr "Директни драјвери за камери: {0} не може да се вчита: {1}"
+
+#: Sidralune.Devices/Native/NativeDrivers.cs
+msgid "Direct camera drivers: {0}"
+msgstr "Директни драјвери за камери: {0}"
+
+#: Sidralune.Devices/Native/NativeDrivers.cs
+msgid "none in the plugin"
+msgstr "нема во приклучокот"
+
+#: Sidralune.Devices/Native/NativeDrivers.cs
+msgid "{0} needs the direct camera drivers, which are not installed ({1})"
+msgstr "{0} ги бара директните драјвери за камери, кои не се инсталирани ({1})"
+
 #: Sidralune/Views/ObservatoryView.cs
 msgid "Start PHD2 and enable its server (Tools → Enable Server)."
 msgstr "Стартувајте го PHD2 и вклучете го неговиот сервер (Tools → Enable Server)."
@@ -4876,6 +4948,18 @@ msgid "Region"
 msgstr "Регион"
 
 #: Sidralune/Views/ObservatoryView.cs
+msgid "Bit depth"
+msgstr "Битна длабочина"
+
+#: Sidralune/Views/ObservatoryView.cs
+msgid "8 bits (fastest)"
+msgstr "8 бита (најбрзо)"
+
+#: Sidralune/Views/ObservatoryView.cs
+msgid "Camera's full depth"
+msgstr "Полна битна длабочина на камерата"
+
+#: Sidralune/Views/ObservatoryView.cs
 msgid "Max frames"
 msgstr "Макс. кадри"
 
@@ -4942,6 +5026,12 @@ msgstr "{0} кадри {1}×{2} · {3:0.0} fps · {4:0.0} s"
 #: Sidralune/Views/ObservatoryView.cs
 msgid "(stopped)"
 msgstr "(запрено)"
+
+#: Sidralune/Views/ObservatoryView.cs
+msgid "{0} dropped frame"
+msgid_plural "{0} dropped frames"
+msgstr[0] "{0} изгубен кадар"
+msgstr[1] "{0} изгубени кадри"
 
 #: Sidralune/Views/ObservatoryView.cs Sidralune/Views/ProcessingView.cs Sidralune/Views/ScriptingView.cs Sidralune/Views/StackingView.cs
 msgid "Saved {0}"

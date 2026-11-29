@@ -367,6 +367,54 @@ msgstr "Topografie van de maan (LRO LOLA, 64 pixels per graad)"
 msgid "The same about 0.47 km apart, for a more detailed lunar limb profile; used instead of the 16 pixels per degree one when installed."
 msgstr "Hetzelfde om de 0,47 km ongeveer, voor een gedetailleerder maanrandprofiel; wordt gebruikt in plaats van die met 16 pixels per graad wanneer geïnstalleerd."
 
+#: Sidralune.Devices.Native/NativeLibrary.cs
+msgid "{0} is not in {1}"
+msgstr "{0} staat niet in {1}"
+
+#: Sidralune.Devices.Native/NativeLibrary.cs
+msgid "{0} is not an ARM64 DLL"
+msgstr "{0} is geen ARM64-DLL"
+
+#: Sidralune.Devices.Native/NativeLibrary.cs
+msgid "{0} is not a {1}-bit DLL"
+msgstr "{0} is geen {1}-bits DLL"
+
+#: Sidralune.Devices.Native/ToupTek/ToupcamCamera.cs
+msgid "ToupTek camera, through the ToupTek SDK"
+msgstr "ToupTek-camera, via de ToupTek-SDK"
+
+#: Sidralune.Devices.Native/ToupTek/ToupcamCamera.cs
+msgid "{0}: {1} failed (0x{2:X8})"
+msgstr "{0}: {1} mislukt (0x{2:X8})"
+
+#: Sidralune.Devices.Native/ToupTek/ToupcamCamera.cs Sidralune.Devices.Native/Zwo/AsiCamera.cs
+msgid "{0} is not connected to this computer"
+msgstr "{0} is niet op deze computer aangesloten"
+
+#: Sidralune.Devices.Native/ToupTek/ToupcamCamera.cs
+msgid "{0} could not be opened (is another program using it?)"
+msgstr "{0} kon niet worden geopend (gebruikt een ander programma hem?)"
+
+#: Sidralune.Devices.Native/ToupTek/ToupcamCamera.cs Sidralune.Devices.Native/Zwo/AsiCamera.cs
+msgid "{0} is streaming video"
+msgstr "{0} streamt video"
+
+#: Sidralune.Devices.Native/ToupTek/ToupcamCamera.cs Sidralune.Devices.Native/Zwo/AsiCamera.cs
+msgid "{0} has no image to read"
+msgstr "{0} heeft geen beeld om te lezen"
+
+#: Sidralune.Devices.Native/ToupTek/ToupcamCamera.cs Sidralune.Devices.Native/Zwo/AsiCamera.cs
+msgid "{0} has no guide port"
+msgstr "{0} heeft geen guidepoort"
+
+#: Sidralune.Devices.Native/Zwo/AsiCamera.cs
+msgid "ZWO camera, through the ZWO SDK"
+msgstr "ZWO-camera, via de ZWO-SDK"
+
+#: Sidralune.Devices.Native/Zwo/AsiCamera.cs
+msgid "{0}: {1} failed ({2})"
+msgstr "{0}: {1} mislukt ({2})"
+
 #: Sidralune/UI/EclipseMap.cs
 msgid "Add as site"
 msgstr "Toevoegen als locatie"
@@ -730,6 +778,10 @@ msgstr "Filter wisselen naar {0}"
 #: Sidralune.Devices/Automation/Capture.cs
 msgid "Live view {0}×{1} at {2:0.###} ms"
 msgstr "Livebeeld {0}×{1} bij {2:0.###} ms"
+
+#: Sidralune.Devices/Automation/Capture.cs
+msgid "The camera stopped sending frames"
+msgstr "De camera stuurt geen beelden meer"
 
 #: Sidralune.Devices/Automation/Capture.cs
 msgid "Recording {0}×{1} at {2:0.###} ms"
@@ -4381,6 +4433,26 @@ msgstr "De guidester ging tijdens de kalibratie verloren."
 msgid "Calibration failed: Dec did not start moving. Dec may not be connected, or the mount has a lot of backlash."
 msgstr "Kalibratie mislukt: Dec kwam niet in beweging. Misschien is Dec niet aangesloten, of heeft de montering veel speling."
 
+#: Sidralune.Devices/Native/NativeDrivers.cs
+msgid "Direct camera drivers: not installed ({0} is not beside Sidralune)"
+msgstr "Directe camerastuurprogramma's: niet geïnstalleerd ({0} staat niet naast Sidralune)"
+
+#: Sidralune.Devices/Native/NativeDrivers.cs
+msgid "Direct camera drivers: {0} could not be loaded: {1}"
+msgstr "Directe camerastuurprogramma's: {0} kon niet worden geladen: {1}"
+
+#: Sidralune.Devices/Native/NativeDrivers.cs
+msgid "Direct camera drivers: {0}"
+msgstr "Directe camerastuurprogramma's: {0}"
+
+#: Sidralune.Devices/Native/NativeDrivers.cs
+msgid "none in the plugin"
+msgstr "geen in de plug-in"
+
+#: Sidralune.Devices/Native/NativeDrivers.cs
+msgid "{0} needs the direct camera drivers, which are not installed ({1})"
+msgstr "{0} heeft de directe camerastuurprogramma's nodig, die niet geïnstalleerd zijn ({1})"
+
 #: Sidralune/Views/ObservatoryView.cs
 msgid "Start PHD2 and enable its server (Tools → Enable Server)."
 msgstr "Start PHD2 en schakel de server in (Tools → Enable Server)."
@@ -4876,6 +4948,18 @@ msgid "Region"
 msgstr "Gebied"
 
 #: Sidralune/Views/ObservatoryView.cs
+msgid "Bit depth"
+msgstr "Bitdiepte"
+
+#: Sidralune/Views/ObservatoryView.cs
+msgid "8 bits (fastest)"
+msgstr "8 bits (snelst)"
+
+#: Sidralune/Views/ObservatoryView.cs
+msgid "Camera's full depth"
+msgstr "Volledige bitdiepte van de camera"
+
+#: Sidralune/Views/ObservatoryView.cs
 msgid "Max frames"
 msgstr "Max. opnamen"
 
@@ -4942,6 +5026,12 @@ msgstr "{0} opnamen {1}×{2} · {3:0.0} fps · {4:0.0} s"
 #: Sidralune/Views/ObservatoryView.cs
 msgid "(stopped)"
 msgstr "(gestopt)"
+
+#: Sidralune/Views/ObservatoryView.cs
+msgid "{0} dropped frame"
+msgid_plural "{0} dropped frames"
+msgstr[0] "{0} verloren beeld"
+msgstr[1] "{0} verloren beelden"
 
 #: Sidralune/Views/ObservatoryView.cs Sidralune/Views/ProcessingView.cs Sidralune/Views/ScriptingView.cs Sidralune/Views/StackingView.cs
 msgid "Saved {0}"

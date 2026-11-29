@@ -143,10 +143,14 @@ namespace Sidralune.Imaging.IO
         private readonly int _w, _h, _depth, _colorId, _ch;
         private int _count;
 
+        /// <summary>
+        /// bitDepth 8, or 9 to 16 for two bytes a value: the depth written in the header is the camera's (a 12-bit camera's
+        /// values run to 4095), so readers scale its frames right.
+        /// </summary>
         public SerWriter(string path, int width, int height, int bitDepth, int channels, BayerPattern bayer = BayerPattern.None, string observer = "", string instrument = "", string telescope = "")
         {
-            _fs = File.Create(path);
-            _w = width; _h = height; _depth = bitDepth > 8 ? 16 : 8; _ch = channels;
+            _fs = new FileStream(path, FileMode.Create, FileAccess.ReadWrite, FileShare.Read, 1 << 20);
+            _w = width; _h = height; _depth = bitDepth > 8 ? Math.Min(16, bitDepth) : 8; _ch = channels;
             _colorId = channels == 3 ? 100 : bayer == BayerPattern.RGGB ? 8 : bayer == BayerPattern.GRBG ? 9 : bayer == BayerPattern.GBRG ? 10 : bayer == BayerPattern.BGGR ? 11 : 0;
             var h = new byte[178];
             Encoding.ASCII.GetBytes("LUCAM-RECORDER").CopyTo(h, 0);
@@ -170,7 +174,7 @@ namespace Sidralune.Imaging.IO
         {
             int n = _w * _h, bpp = _depth > 8 ? 2 : 1;
             var buf = new byte[n * _ch * bpp];
-            double max = _depth > 8 ? 65535 : 255;
+            double max = (1 << _depth) - 1;
             for (int i = 0; i < n; i++)
                 for (int c = 0; c < _ch; c++)
                 {
@@ -181,6 +185,19 @@ namespace Sidralune.Imaging.IO
                 }
             _fs.Write(buf, 0, buf.Length);
             _ts.Add((utc ?? img.DateObs ?? DateTime.UtcNow).Ticks);
+            _count++;
+        }
+
+        /// <summary>
+        /// Writes a frame as the camera sent it: its bytes in the SER's own layout (one or two bytes a value, little-endian,
+        /// channels interleaved), with no conversion, so a fast camera is not held up.
+        /// </summary>
+        public void WriteRaw(byte[] data, int length, DateTime utc)
+        {
+            int expect = _w * _h * _ch * (_depth > 8 ? 2 : 1);
+            if (length != expect) throw new ArgumentException(string.Format("A frame of {0} bytes in a video of {1}-byte frames", length, expect));
+            _fs.Write(data, 0, length);
+            _ts.Add(utc.Ticks);
             _count++;
         }
 

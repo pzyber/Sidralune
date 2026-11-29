@@ -124,6 +124,8 @@ namespace Sidralune.Devices
             // the Sidralune guider is not a device to choose; PHD2 is the guider there is to connect
             if (kind != DeviceKind.Guider) list.Add(new DeviceInfo { Kind = kind, Protocol = DeviceProtocol.Simulator, Name = SimulatorName(kind), Address = "sim" });
             try { list.AddRange(AscomDiscovery.Drivers(kind)); } catch { }
+            // cameras driven directly through their makers' SDKs (the optional plugin); none without it
+            try { list.AddRange(Native.NativeDrivers.Discover(kind)); } catch { }
             if (includeAlpaca)
             {
                 // a guide camera is one of the server's cameras
@@ -157,6 +159,7 @@ namespace Sidralune.Devices
                 case DeviceProtocol.Indi: return IndiClient.Create(info);
                 case DeviceProtocol.Lx200: return new Lx200Telescope(info);
                 case DeviceProtocol.SxAo: return new SxAo(info);
+                case DeviceProtocol.Native: return Native.NativeDrivers.Create(info);
                 case DeviceProtocol.Phd2:
                     {
                         var p = new Phd2Client();

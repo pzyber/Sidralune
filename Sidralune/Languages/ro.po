@@ -371,6 +371,54 @@ msgstr "Topografia Lunii (LRO LOLA, 64 pixeli pe grad)"
 msgid "The same about 0.47 km apart, for a more detailed lunar limb profile; used instead of the 16 pixels per degree one when installed."
 msgstr "Același lucru la aproximativ 0,47 km distanță, pentru un profil mai detaliat al limbului lunar; folosit în locul celui cu 16 pixeli pe grad când este instalat."
 
+#: Sidralune.Devices.Native/NativeLibrary.cs
+msgid "{0} is not in {1}"
+msgstr "{0} nu este în {1}"
+
+#: Sidralune.Devices.Native/NativeLibrary.cs
+msgid "{0} is not an ARM64 DLL"
+msgstr "{0} nu este o bibliotecă DLL ARM64"
+
+#: Sidralune.Devices.Native/NativeLibrary.cs
+msgid "{0} is not a {1}-bit DLL"
+msgstr "{0} nu este o bibliotecă DLL pe {1} biți"
+
+#: Sidralune.Devices.Native/ToupTek/ToupcamCamera.cs
+msgid "ToupTek camera, through the ToupTek SDK"
+msgstr "Cameră ToupTek, prin SDK-ul ToupTek"
+
+#: Sidralune.Devices.Native/ToupTek/ToupcamCamera.cs
+msgid "{0}: {1} failed (0x{2:X8})"
+msgstr "{0}: {1} a eșuat (0x{2:X8})"
+
+#: Sidralune.Devices.Native/ToupTek/ToupcamCamera.cs Sidralune.Devices.Native/Zwo/AsiCamera.cs
+msgid "{0} is not connected to this computer"
+msgstr "{0} nu este conectată la acest computer"
+
+#: Sidralune.Devices.Native/ToupTek/ToupcamCamera.cs
+msgid "{0} could not be opened (is another program using it?)"
+msgstr "{0} nu a putut fi deschisă (o folosește alt program?)"
+
+#: Sidralune.Devices.Native/ToupTek/ToupcamCamera.cs Sidralune.Devices.Native/Zwo/AsiCamera.cs
+msgid "{0} is streaming video"
+msgstr "{0} transmite video"
+
+#: Sidralune.Devices.Native/ToupTek/ToupcamCamera.cs Sidralune.Devices.Native/Zwo/AsiCamera.cs
+msgid "{0} has no image to read"
+msgstr "{0} nu are nicio imagine de citit"
+
+#: Sidralune.Devices.Native/ToupTek/ToupcamCamera.cs Sidralune.Devices.Native/Zwo/AsiCamera.cs
+msgid "{0} has no guide port"
+msgstr "{0} nu are port de ghidare"
+
+#: Sidralune.Devices.Native/Zwo/AsiCamera.cs
+msgid "ZWO camera, through the ZWO SDK"
+msgstr "Cameră ZWO, prin SDK-ul ZWO"
+
+#: Sidralune.Devices.Native/Zwo/AsiCamera.cs
+msgid "{0}: {1} failed ({2})"
+msgstr "{0}: {1} a eșuat ({2})"
+
 #: Sidralune/UI/EclipseMap.cs
 msgid "Add as site"
 msgstr "Adăugați ca loc"
@@ -734,6 +782,10 @@ msgstr "Se schimbă filtrul la {0}"
 #: Sidralune.Devices/Automation/Capture.cs
 msgid "Live view {0}×{1} at {2:0.###} ms"
 msgstr "Vizualizare live {0}×{1} la {2:0.###} ms"
+
+#: Sidralune.Devices/Automation/Capture.cs
+msgid "The camera stopped sending frames"
+msgstr "Camera a încetat să trimită cadre"
 
 #: Sidralune.Devices/Automation/Capture.cs
 msgid "Recording {0}×{1} at {2:0.###} ms"
@@ -4393,6 +4445,26 @@ msgstr "Steaua de ghidare s-a pierdut în timpul calibrării."
 msgid "Calibration failed: Dec did not start moving. Dec may not be connected, or the mount has a lot of backlash."
 msgstr "Calibrarea a eșuat: Dec nu a început să se miște. Poate că Dec nu este conectată sau montura are mult joc."
 
+#: Sidralune.Devices/Native/NativeDrivers.cs
+msgid "Direct camera drivers: not installed ({0} is not beside Sidralune)"
+msgstr "Drivere directe pentru camere: neinstalate ({0} nu este lângă Sidralune)"
+
+#: Sidralune.Devices/Native/NativeDrivers.cs
+msgid "Direct camera drivers: {0} could not be loaded: {1}"
+msgstr "Drivere directe pentru camere: {0} nu a putut fi încărcat: {1}"
+
+#: Sidralune.Devices/Native/NativeDrivers.cs
+msgid "Direct camera drivers: {0}"
+msgstr "Drivere directe pentru camere: {0}"
+
+#: Sidralune.Devices/Native/NativeDrivers.cs
+msgid "none in the plugin"
+msgstr "niciunul în modul"
+
+#: Sidralune.Devices/Native/NativeDrivers.cs
+msgid "{0} needs the direct camera drivers, which are not installed ({1})"
+msgstr "{0} are nevoie de driverele directe pentru camere, care nu sunt instalate ({1})"
+
 #: Sidralune/Views/ObservatoryView.cs
 msgid "Start PHD2 and enable its server (Tools → Enable Server)."
 msgstr "Porniți PHD2 și activați serverul său (Tools → Enable Server)."
@@ -4891,6 +4963,18 @@ msgid "Region"
 msgstr "Regiune"
 
 #: Sidralune/Views/ObservatoryView.cs
+msgid "Bit depth"
+msgstr "Adâncime de biți"
+
+#: Sidralune/Views/ObservatoryView.cs
+msgid "8 bits (fastest)"
+msgstr "8 biți (cel mai rapid)"
+
+#: Sidralune/Views/ObservatoryView.cs
+msgid "Camera's full depth"
+msgstr "Adâncimea completă a camerei"
+
+#: Sidralune/Views/ObservatoryView.cs
 msgid "Max frames"
 msgstr "Max. cadre"
 
@@ -4957,6 +5041,13 @@ msgstr "{0} cadre {1}×{2} · {3:0.0} fps · {4:0.0} s"
 #: Sidralune/Views/ObservatoryView.cs
 msgid "(stopped)"
 msgstr "(oprit)"
+
+#: Sidralune/Views/ObservatoryView.cs
+msgid "{0} dropped frame"
+msgid_plural "{0} dropped frames"
+msgstr[0] "{0} cadru pierdut"
+msgstr[1] "{0} cadre pierdute"
+msgstr[2] "{0} de cadre pierdute"
 
 #: Sidralune/Views/ObservatoryView.cs Sidralune/Views/ProcessingView.cs Sidralune/Views/ScriptingView.cs Sidralune/Views/StackingView.cs
 msgid "Saved {0}"

@@ -56,6 +56,11 @@ namespace Sidralune.Devices.Automation
         public double MaxSeconds = 60;
         public string Filter;
         public string Target = "";
+        /// <summary>
+        /// 8 bits a pixel, for the highest frame rates, rather than the camera's full depth; only a camera that streams
+        /// itself (a direct connection) can send 8-bit frames, the others record at their own depth.
+        /// </summary>
+        public bool EightBit = true;
 
         /// <summary>The regions of interest offered for video, in the Imaging tab and the sequencer.</summary>
         public static readonly string[] Regions = { "Full sensor", "1920 × 1080", "1280 × 960", "800 × 600", "640 × 480", "320 × 240" };
@@ -75,6 +80,10 @@ namespace Sidralune.Devices.Automation
         public int Frames, Width, Height;
         public TimeSpan Elapsed;
         public bool Stopped;
+        /// <summary>Frames a streaming camera dropped because they were read too slowly (0 when it does not tell).</summary>
+        public int Dropped;
+        /// <summary>Why the recording ended early when the camera failed (its frames so far are kept), or null.</summary>
+        public string Problem;
         public double Fps => Elapsed.TotalSeconds > 0 ? Frames / Elapsed.TotalSeconds : 0;
     }
 
@@ -285,6 +294,22 @@ namespace Sidralune.Devices.Automation
             var sw = System.Diagnostics.Stopwatch.StartNew();
             var lastShown = DateTime.MinValue;
             Status?.Invoke(Lang.T("Live view {0}×{1} at {2:0.###} ms", size[0], size[1], r.ExposureMs));
+            var vc = cam as IVideoCamera;
+            if (vc != null)
+            {
+                // a streaming camera: its frames as they come, a few of them shown
+                await Task.Run(() => Stream(vc, seconds, r.EightBit, ct, () => false, f =>
+                {
+                    res.Width = f.Width; res.Height = f.Height;
+                    res.Frames++;
+                    res.Elapsed = sw.Elapsed;
+                    if ((DateTime.UtcNow - lastShown).TotalSeconds >= interval) { lastShown = DateTime.UtcNow; frame?.Invoke(f.ToImage(), res); }
+                }));
+                res.Stopped = ct.IsCancellationRequested;
+                res.Dropped = vc.DroppedFrames;
+                res.Elapsed = sw.Elapsed;
+                return res;
+            }
             try
             {
                 while (true)
@@ -300,6 +325,27 @@ namespace Sidralune.Devices.Automation
             catch (OperationCanceledException) { res.Stopped = true; }
             res.Elapsed = sw.Elapsed;
             return res;
+        }
+
+        /// <summary>
+        /// A streaming camera's frames, each handed on as it comes, until cancelled or done says so; the stream is always
+        /// stopped at the end. A camera that sends nothing for several seconds while it says it streams is waited for;
+        /// one that stops streaming ends it with an error.
+        /// </summary>
+        private static void Stream(IVideoCamera vc, double seconds, bool eightBit, CancellationToken ct, Func<bool> done, Action<RawFrame> each)
+        {
+            int wait = (int)Math.Min(int.MaxValue, Math.Max(500, seconds * 2000 + 500));
+            vc.StartVideo(seconds, eightBit);
+            try
+            {
+                while (!ct.IsCancellationRequested && !done())
+                {
+                    var f = vc.NextFrame(wait);
+                    if (f != null) { each(f); continue; }
+                    if (!vc.Streaming) throw new InvalidOperationException(Lang.T("The camera stopped sending frames"));
+                }
+            }
+            finally { try { vc.StopVideo(); } catch (Exception ex) { Log.Warn("Capture", ex.Message); } }
         }
 
         public async Task<VideoResult> RecordVideo(VideoRequest r, Action<AstroImage, VideoResult> preview, CancellationToken ct)
@@ -320,7 +366,44 @@ namespace Sidralune.Devices.Automation
             var lastPreview = DateTime.MinValue;
             SerWriter writer = null;
             Status?.Invoke(Lang.T("Recording {0}×{1} at {2:0.###} ms", w, h, r.ExposureMs));
-            try
+            var vc = cam as IVideoCamera;
+            if (vc != null)
+            {
+                // a streaming camera: its frames written as they come, unconverted, a couple a second shown
+                try
+                {
+                    await Task.Run(() => Stream(vc, seconds, r.EightBit, ct, () => res.Frames >= r.MaxFrames || sw.Elapsed.TotalSeconds >= r.MaxSeconds, f =>
+                    {
+                        if (writer == null)
+                        {
+                            res.Width = f.Width; res.Height = f.Height;
+                            writer = new SerWriter(temp, f.Width, f.Height, f.BytesPerPixel == 1 ? 8 : f.BitDepth, 1, f.Bayer, "", cam.Info != null ? cam.Info.Name : "", "");
+                            first = f.Utc;
+                        }
+                        writer.WriteRaw(f.Data, f.Length, f.Utc);
+                        last = f.Utc;
+                        res.Frames++;
+                        res.Elapsed = sw.Elapsed;
+                        if ((DateTime.UtcNow - lastPreview).TotalSeconds >= 0.5)
+                        {
+                            lastPreview = DateTime.UtcNow;
+                            var img = f.ToImage();
+                            preview?.Invoke(img, res);
+                            VideoFrame?.Invoke(img, res);
+                        }
+                    }));
+                }
+                catch (InvalidOperationException ex) when (res.Frames > 0)
+                {
+                    // a camera that stops sending (a USB cable pulled, a driver fault): the frames so far are kept
+                    Log.Warn("Capture", ex.Message);
+                    res.Problem = ex.Message;
+                }
+                finally { if (writer != null) writer.Dispose(); }
+                res.Stopped = ct.IsCancellationRequested || res.Problem != null;
+                res.Dropped = vc.DroppedFrames;
+            }
+            else try
             {
                 while (res.Frames < r.MaxFrames && sw.Elapsed.TotalSeconds < r.MaxSeconds)
                 {

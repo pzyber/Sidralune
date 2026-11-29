@@ -25,7 +25,7 @@ namespace Sidralune.AppTests
     [TestClass]
     public class TranslationTests : TestBase
     {
-        private static readonly string[] Projects = { "Sidralune", "Sidralune.Core", "Sidralune.Imaging", "Sidralune.Science", "Sidralune.Devices" };
+        private static readonly string[] Projects = { "Sidralune", "Sidralune.Core", "Sidralune.Imaging", "Sidralune.Science", "Sidralune.Devices", "Sidralune.Devices.Native" };
 
         // the repository, found from this file's place when it was compiled
         private static string RepoRoot([CallerFilePath] string here = "") => Path.GetDirectoryName(Path.GetDirectoryName(here));

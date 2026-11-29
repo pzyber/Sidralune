@@ -587,6 +587,9 @@ namespace Sidralune.Views
             var vBin = vid.Row(T("Binning"), Ui.Combo("1", "2", "3", "4"));
             var vGain = vid.Row(T("Gain"), Ui.Num(100, -1, 10000));
             var vOffset = vid.Row(T("Offset"), Ui.Num(30, -1, 10000));
+            // a camera Sidralune drives directly streams 8-bit frames fastest, or its full depth; others send what their driver gives
+            var vDepth = vid.Row(T("Bit depth"), Ui.Combo(T("8 bits (fastest)"), T("Camera's full depth")));
+            Availability.When(vDepth, () => Dm.Camera is IVideoCamera && Dm.Camera.Connected);
             var vFilter = vid.Row(T("Filter"), new ComboBox { DropDownStyle = ComboBoxStyle.DropDown });
             var vTarget = vid.Row(T("Target"), new TextBox { Text = T("Untitled") });
             var vFrames = vid.Row(T("Max frames"), Ui.Num(1000, 1, 100000));
@@ -628,7 +631,7 @@ namespace Sidralune.Views
                 {
                     ExposureMs = (double)vExp.Value, Bin = int.Parse((string)vBin.SelectedItem), Gain = (int)vGain.Value, Offset = (int)vOffset.Value,
                     RoiWidth = rw, RoiHeight = rh, MaxFrames = (int)vFrames.Value, MaxSeconds = (double)vSecs.Value,
-                    Filter = string.IsNullOrWhiteSpace(vFilter.Text) ? null : vFilter.Text, Target = vTarget.Text
+                    Filter = string.IsNullOrWhiteSpace(vFilter.Text) ? null : vFilter.Text, Target = vTarget.Text, EightBit = vDepth.SelectedIndex != 1
                 };
             };
             live.Click += (s, e) =>
@@ -702,8 +705,9 @@ namespace Sidralune.Views
                     if (r.Path == null) { vidStatus.Text = from + T("Stopped before the first frame; nothing saved."); return; }
                     lastVideo = r.Path;
                     openPl.Enabled = true;
-                    vidStatus.Text = from + T("{0} frames {1}×{2} · {3:0.0} fps · {4:0.0} s", r.Frames, r.Width, r.Height, r.Fps, r.Elapsed.TotalSeconds) + (r.Stopped ? " " + T("(stopped)") : "") + "\r\n" +
-                        T("Saved {0}", System.IO.Path.GetFileName(r.Path));
+                    vidStatus.Text = from + T("{0} frames {1}×{2} · {3:0.0} fps · {4:0.0} s", r.Frames, r.Width, r.Height, r.Fps, r.Elapsed.TotalSeconds) + (r.Stopped ? " " + T("(stopped)") : "") +
+                        (r.Dropped > 0 ? " · " + Tn("{0} dropped frame", "{0} dropped frames", r.Dropped) : "") + "\r\n" +
+                        T("Saved {0}", System.IO.Path.GetFileName(r.Path)) + (r.Problem != null ? "\r\n" + r.Problem : "");
                 });
             };
             CameraButton(rec, true);
