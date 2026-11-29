@@ -956,6 +956,18 @@ msgid "Analysing {0} frames"
 msgstr "Analyse de {0} images"
 
 #: Sidralune.Imaging/Planetary/LuckyStacker.cs
+msgid "Not derotated: the frames have no time stamps"
+msgstr "Pas de dérotation : les images n’ont pas d’horodatage"
+
+#: Sidralune.Imaging/Planetary/LuckyStacker.cs Sidralune/Views/PlanetaryView.cs
+msgid "Measuring the orientation"
+msgstr "Mesure de l’orientation"
+
+#: Sidralune.Imaging/Planetary/LuckyStacker.cs
+msgid "derotated to {0:HH:mm:ss} UT, over {1:0.0}° of rotation"
+msgstr "dérotation à {0:HH:mm:ss} TU, sur {1:0.0}° de rotation"
+
+#: Sidralune.Imaging/Planetary/LuckyStacker.cs
 msgid "Building reference from {0} best frames"
 msgstr "Création de la référence à partir des {0} meilleures images"
 
@@ -980,6 +992,14 @@ msgstr "Toutes les images rejetées"
 #: Sidralune.Imaging/Planetary/Preprocessor.cs
 msgid "{0} of {1} frames written ({2} rejected), crop {3}×{4}"
 msgstr "{0} images sur {1} écrites ({2} rejetées), recadrage {3}×{4}"
+
+#: Sidralune.Imaging/Planetary/SharpenProfile.cs
+msgid "The PSF image {0} is not there"
+msgstr "L’image de PSF {0} est introuvable"
+
+#: Sidralune.Imaging/Processing/Deconvolution.cs
+msgid "The PSF image has no star or other point of light in it"
+msgstr "L’image de PSF ne contient ni étoile ni autre point lumineux"
 
 #: Sidralune.Imaging/Stacking/StackingEngine.cs
 msgid "Unreadable: {0}"
@@ -3188,6 +3208,42 @@ msgstr "Échec de la calibration de l'OA : l'étoile n'a pas suivi les pas Y de 
 #: Sidralune.Devices/Serial/SxAo.cs
 msgid "The SX AO reports firmware 000: it needs its firmware flashed again."
 msgstr "La SX AO indique le firmware 000 : son firmware doit être reflashé."
+
+#: Sidralune.Imaging/IO/FrameSources.cs
+msgid "The dark is {0}×{1}, the video {2}×{3}: they must be the same size, from the same camera and settings"
+msgstr "Le noir fait {0}×{1}, la vidéo {2}×{3} : ils doivent avoir la même taille, venir de la même caméra et des mêmes réglages"
+
+#: Sidralune.Imaging/IO/FrameSources.cs
+msgid "{0} is not the same size or kind of video as {1}"
+msgstr "{0} n’est pas une vidéo de la même taille ou du même type que {1}"
+
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "Windows Media Foundation is not available on this computer (on the N editions of Windows, install the Media Feature Pack)"
+msgstr "Windows Media Foundation n’est pas disponible sur cet ordinateur (sur les éditions N de Windows, installez le Media Feature Pack)"
+
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "{0} was not found"
+msgstr "{0} est introuvable"
+
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "{0} could not be opened as a video: {1}"
+msgstr "{0} n’a pas pu être ouvert comme vidéo : {1}"
+
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "Windows has no decoder for the video in {0} (0x{1:X8}); for HEVC, install the HEVC Video Extensions from the Microsoft Store"
+msgstr "Windows n’a pas de décodeur pour la vidéo de {0} (0x{1:X8}) ; pour le HEVC, installez les Extensions vidéo HEVC depuis le Microsoft Store"
+
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "The frame size changes during {0}"
+msgstr "La taille des images change au cours de {0}"
+
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "No video frames found in {0}"
+msgstr "Aucune image vidéo trouvée dans {0}"
+
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "Opening {0} needs about {1:0.0} GB in the temporary folder for its decoded frames, and {2:0.0} GB is free. Crop the video, or make it shorter, in the program that recorded it."
+msgstr "Ouvrir {0} demande environ {1:0.0} Go dans le dossier temporaire pour ses images décodées, et {2:0.0} Go sont libres. Recadrez la vidéo, ou raccourcissez-la, dans le programme qui l’a enregistrée."
 
 #: Sidralune/Views/ObservatoryView.Guiding.cs
 msgid "The AO is not calibrated yet: it is calibrated after the mount when guiding starts."
@@ -5806,12 +5862,30 @@ msgid "Opening sequence"
 msgstr "Ouverture de la séquence"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "The dark is {0}×{1} and the video {2}×{3}: the dark is not taken from it"
+msgstr "Le noir fait {0}×{1} et la vidéo {2}×{3} : le noir n’en est pas soustrait"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Dark frames: a video or images taken with the telescope covered, at the planet's exposure, gain and temperature"
+msgstr "Noirs : une vidéo ou des images prises télescope couvert, avec la pose, le gain et la température de la planète"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Making the master dark"
+msgstr "Création du noir maître"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "{0}, {1} frame"
+msgid_plural "{0}, {1} frames"
+msgstr[0] "{0}, {1} image"
+msgstr[1] "{0}, {1} images"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "{0}: {1} frames, {2}×{3}, {4}-bit"
 msgstr "{0} : {1} images, {2}×{3}, {4} bits"
 
 #: Sidralune/Views/PlanetaryView.cs
-msgid "Open a SER/AVI video or an image sequence"
-msgstr "Ouvrez une vidéo SER/AVI ou une séquence d'images"
+msgid "Open a SER/AVI/MP4/MOV video or an image sequence"
+msgstr "Ouvrez une vidéo SER/AVI/MP4/MOV ou une séquence d'images"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Frame quality"
@@ -5878,8 +5952,8 @@ msgid "Reading frame"
 msgstr "Lecture de l'image"
 
 #: Sidralune/Views/PlanetaryView.cs
-msgid "Open a SER/AVI (ideally centred in Pre-process) and press Stack"
-msgstr "Ouvrez une SER/AVI (idéalement centrée dans Prétraitement) puis cliquez sur Analyser et empiler"
+msgid "Open a SER/AVI/MP4/MOV (ideally centred in Pre-process) and press Stack"
+msgstr "Ouvrez une SER/AVI/MP4/MOV (idéalement centrée dans Prétraitement) puis cliquez sur Analyser et empiler"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Frame quality (sorted)"
@@ -5894,8 +5968,16 @@ msgid "Stack %:"
 msgstr "Empiler % :"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "Derotate:"
+msgstr "Dérotation :"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "Analyse & stack"
 msgstr "Analyser et empiler"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "knee {0}%"
+msgstr "coude {0} %"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Nothing stacked yet: open a sequence and click Analyse & stack"
@@ -5904,6 +5986,10 @@ msgstr "Rien d'empilé pour l'instant : ouvrez une séquence et cliquez sur Anal
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Next stack"
 msgstr "Empilement suivant"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Use the knee"
+msgstr "Utiliser le coude"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Save stacks…"
@@ -5918,12 +6004,95 @@ msgid "Stacking options"
 msgstr "Options d'empilement"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "Label Jupiter's moons"
+msgstr "Nommer les lunes de Jupiter"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Best {0}%: {1} frame"
+msgid_plural "Best {0}%: {1} frames"
+msgstr[0] "Meilleures {0} % : {1} image"
+msgstr[1] "Meilleures {0} % : {1} images"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "too few frames to measure the detail"
+msgstr "trop peu d’images pour mesurer les détails"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "signal down to the pixels (2 px): finer sampling would show more"
+msgstr "signal jusqu’aux pixels (2 px) : un échantillonnage plus fin montrerait davantage"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "signal down to {0:0.0} px"
+msgstr "signal jusqu’à {0:0.0} px"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "the telescope's limit {0:0.00}″ (λ/D at 550 nm)"
+msgstr "limite du télescope {0:0.00}″ (λ/D à 550 nm)"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "the quality curve's knee suggests {0}%"
+msgstr "le coude de la courbe de qualité suggère {0} %"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "{0}'s shadow"
+msgstr "ombre de {0}"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Applying the profile"
+msgstr "Application du profil"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Deconvolution {0:0.0} px, {1} iterations"
+msgstr "Déconvolution {0:0.0} px, {1} itérations"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Deconvolution with {0}, {1} iterations"
+msgstr "Déconvolution avec {0}, {1} itérations"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "Open a stacked planetary image (TIFF/FITS/PNG) or send one from Stacking"
 msgstr "Ouvrez une image planétaire empilée (TIFF/FITS/PNG) ou envoyez-en une depuis l'empilement"
 
 #: Sidralune/Views/PlanetaryView.cs Sidralune/Views/ProcessingView.cs
 msgid "Wavelets"
 msgstr "Ondelettes"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Radius"
+msgstr "Rayon"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Amount"
+msgstr "Quantité"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Unsharp mask"
+msgstr "Masque flou"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Bilateral"
+msgstr "Bilatéral"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Sigma"
+msgstr "Sigma"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Bilateral, then sigma"
+msgstr "Bilatéral, puis sigma"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgctxt "sharpening"
+msgid "Profile"
+msgstr "Profil"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "When opening"
+msgstr "À l’ouverture"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Apply the profile"
+msgstr "Appliquer le profil"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Layer {0}"
@@ -5940,10 +6109,6 @@ msgstr "FWHM déconv."
 #: Sidralune/Views/PlanetaryView.cs Sidralune/Views/ProcessingView.cs
 msgid "Iterations"
 msgstr "Itérations"
-
-#: Sidralune/Views/PlanetaryView.cs
-msgid "Richardson-Lucy deconvolution (TV)"
-msgstr "Déconvolution Richardson-Lucy (TV)"
 
 #: Sidralune/Views/PlanetaryView.cs Sidralune/Views/ProcessingView.cs
 msgid "Deconvolution"
@@ -5962,12 +6127,86 @@ msgid "Aligning colour channels"
 msgstr "Alignement des canaux de couleur"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "Revert to the opened image"
+msgstr "Revenir à l’image ouverte"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "Save result…"
 msgstr "Enregistrer le résultat…"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "Saved. These settings are now the {0} profile."
+msgstr "Enregistré. Ces réglages sont maintenant le profil de {0}."
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Sharpen files…"
+msgstr "Accentuer des fichiers…"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Watch folder…"
+msgstr "Surveiller un dossier…"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Save preset…"
+msgstr "Enregistrer un préréglage…"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Load preset…"
+msgstr "Charger un préréglage…"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Richardson-Lucy (TV)"
+msgstr "Richardson-Lucy (TV)"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Wiener"
+msgstr "Wiener"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Sharpening images"
+msgstr "Accentuation des images"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "Layer sliders amplify the à trous (B3 spline) detail scales 1, 2, 4, 8, 16, 32 px. Denoise soft-thresholds the finest layers against the measured noise. Apply deconvolution before wavelets."
 msgstr "Les curseurs de couche amplifient les échelles de détail à trous (spline B3) 1, 2, 4, 8, 16, 32 px. Le débruitage applique un seuillage doux aux couches les plus fines selon le bruit mesuré. Appliquez la déconvolution avant les ondelettes."
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Could not sharpen {0}: {1}"
+msgstr "Impossible d’accentuer {0} : {1}"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "{0} image sharpened and saved beside it, ending in _sharpened.tif"
+msgid_plural "{0} images sharpened and saved beside them, ending in _sharpened.tif"
+msgstr[0] "{0} image accentuée et enregistrée à côté, avec le suffixe _sharpened.tif"
+msgstr[1] "{0} images accentuées et enregistrées à côté, avec le suffixe _sharpened.tif"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Stop watching"
+msgstr "Arrêter la surveillance"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Watching {0}"
+msgstr "Surveillance de {0}"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Sharpened {0}"
+msgstr "Accentuée : {0}"
+
+#: Sidralune/Views/PlanetaryView.cs Sidralune/Views/SolarSystemView.cs
+msgid "System I"
+msgstr "Système I"
+
+#: Sidralune/Views/PlanetaryView.cs Sidralune/Views/SolarSystemView.cs
+msgid "System III"
+msgstr "Système III"
+
+#: Sidralune/Views/PlanetaryView.cs Sidralune/Views/SolarSystemView.cs
+msgid "System II"
+msgstr "Système II"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Observation report"
+msgstr "Compte rendu d’observation"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Add stacked images of the same planet (times from FITS DATE-OBS or WinJUPOS file names)"
@@ -5994,6 +6233,18 @@ msgid "Target time (UTC)"
 msgstr "Heure cible (UTC)"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "Central meridian (I / II / III)"
+msgstr "Méridien central (I / II / III)"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Central meridian"
+msgstr "Méridien central"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Images"
+msgstr "Images"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "Limb darkening comp."
 msgstr "Comp. centre-bord"
 
@@ -6002,10 +6253,54 @@ msgid "Compensate"
 msgstr "Compenser"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "Leave out beyond (°)"
+msgstr "Exclure au-delà de (°)"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Weight of the farthest (%)"
+msgstr "Poids de la plus éloignée (%)"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Moons"
+msgstr "Lunes"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Follow moons and shadows"
+msgstr "Suivre les lunes et leurs ombres"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Animation frames"
+msgstr "Images de l’animation"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Frames per second"
+msgstr "Images par seconde"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "{0} image"
 msgid_plural "{0} images, in time order"
 msgstr[0] "{0} image"
 msgstr[1] "{0} images, par ordre chronologique"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "span {0:0.0} min"
+msgstr "durée {0:0.0} min"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Derotated to the target time"
+msgstr "Dérotation à l’heure cible"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Map"
+msgstr "Carte"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Map in System II longitudes, from 360° at the left to 0° at the right, latitudes +90° to -90°"
+msgstr "Carte en longitudes du système II, de 360° à gauche à 0° à droite, latitudes +90° à -90°"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Map in longitudes from 360° at the left to 0° at the right, latitudes +90° to -90°"
+msgstr "Carte en longitudes de 360° à gauche à 0° à droite, latitudes +90° à -90°"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Loading {0} image"
@@ -6036,6 +6331,102 @@ msgstr "Dérotation"
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Disc radius {0:0.0} px · pole PA {1:0.0}° · sub-Earth lat {2:+0.0;-0.0}° · span {3:0.0} min"
 msgstr "Rayon du disque {0:0.0} px · AP du pôle {1:0.0}° · latitude subterrestre {2:+0.0;-0.0}° · étendue {3:0.0} min"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "{0} of {1} image used: the others are more than {2}° of rotation from the target time"
+msgid_plural "{0} of {1} images used: the others are more than {2}° of rotation from the target time"
+msgstr[0] "{0} image sur {1} utilisée : les autres sont à plus de {2}° de rotation de l’heure cible"
+msgstr[1] "{0} images sur {1} utilisées : les autres sont à plus de {2}° de rotation de l’heure cible"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "R, G and B combined into colour"
+msgstr "R, V et B combinés en couleur"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "R, G and B combined into colour, with {0} as the luminance"
+msgstr "R, V et B combinés en couleur, avec {0} comme luminance"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Colour images with {0} as the luminance"
+msgstr "Images couleur avec {0} comme luminance"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Colour needs R, G and B: these filters were stacked together"
+msgstr "La couleur demande R, V et B : ces filtres ont été empilés ensemble"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Click a feature on the planet for its longitude"
+msgstr "Cliquez sur un détail de la planète pour sa longitude"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Longitude {0:0.0}° ({1}), latitude {2:+0.0;-0.0}°"
+msgstr "Longitude {0:0.0}° ({1}), latitude {2:+0.0;-0.0}°"
+
+#: Sidralune/Views/PlanetaryView.cs Sidralune/Views/SolarSystemView.cs
+msgid "Central meridian transits"
+msgstr "Passages au méridien central"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Making the map"
+msgstr "Création de la carte"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Animation…"
+msgstr "Animation…"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "An animation needs images taken at different times"
+msgstr "Une animation demande des images prises à des heures différentes"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Animated GIF"
+msgstr "GIF animé"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "MP4 video"
+msgstr "Vidéo MP4"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Making the animation"
+msgstr "Création de l’animation"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Animation saved: {0} frame"
+msgid_plural "Animation saved: {0} frames"
+msgstr[0] "Animation enregistrée : {0} image"
+msgstr[1] "Animation enregistrée : {0} images"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Report…"
+msgstr "Compte rendu…"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Web page"
+msgstr "Page web"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Writing the report"
+msgstr "Rédaction du compte rendu"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Report saved. Open it in a browser to read, print or save it as a PDF."
+msgstr "Compte rendu enregistré. Ouvrez-le dans un navigateur pour le lire, l’imprimer ou l’enregistrer en PDF."
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Measure orientation"
+msgstr "Mesurer l’orientation"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "The planet must turn at least {0}° between the first and the last image to measure its orientation"
+msgstr "La planète doit tourner d’au moins {0}° entre la première et la dernière image pour mesurer son orientation"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Image north angle {0:0.0}°, mirror-reversed"
+msgstr "Angle du nord de l’image {0:0.0}°, inversée en miroir"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Image north angle {0:0.0}°, not mirror-reversed"
+msgstr "Angle du nord de l’image {0:0.0}°, non inversée"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Select the images to remove in the list"
@@ -6070,12 +6461,32 @@ msgid "Limb flattening"
 msgstr "Aplanissement du limbe"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "Sweet-spot flattening"
+msgstr "Correction du sweet spot"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "Limb: centre ({0:0.0}, {1:0.0}), radius {2:0.0} px"
 msgstr "Limbe : centre ({0:0.0}, {1:0.0}), rayon {2:0.0} px"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "No disc found"
 msgstr "Aucun disque trouvé"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Show the heliographic grid"
+msgstr "Afficher la grille héliographique"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Detect the limb first"
+msgstr "Détectez d’abord le limbe"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Enter the time the image was taken (UTC)"
+msgstr "Saisissez l’heure de prise de vue (UTC)"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Set the limb by clicking"
+msgstr "Placer le limbe en cliquant"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Detect limb"
@@ -6086,12 +6497,32 @@ msgid "Detecting the limb"
 msgstr "Détection du limbe"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "Click at least three points on the edge of the disc"
+msgstr "Cliquez au moins trois points sur le bord du disque"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Finish the limb"
+msgstr "Terminer le limbe"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Click three or more points on the edge of the disc, spread round it"
+msgstr "Cliquez trois points ou plus sur le bord du disque, répartis tout autour"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "Flatten limb darkening"
 msgstr "Aplanir l'assombrissement centre-bord"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Flattening limb darkening"
 msgstr "Aplanissement de l'assombrissement centre-bord"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Flatten the sweet spot"
+msgstr "Corriger le sweet spot"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Flattening the sweet spot"
+msgstr "Correction du sweet spot en cours"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Enhance prominences"
@@ -6102,8 +6533,52 @@ msgid "Enhancing prominences"
 msgstr "Renforcement des protubérances"
 
 #: Sidralune/Views/PlanetaryView.cs
-msgid "Colourise H-alpha"
-msgstr "Coloriser H-alpha"
+msgid "Add a prominence exposure…"
+msgstr "Ajouter une pose pour les protubérances…"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "A longer exposure of the same disc, for the prominences"
+msgstr "Une pose plus longue du même disque, pour les protubérances"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Adding the prominences"
+msgstr "Ajout des protubérances"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "No disc found in {0}"
+msgstr "Aucun disque trouvé dans {0}"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Invert the disc only"
+msgstr "Inverser le disque seulement"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Inverting the disc"
+msgstr "Inversion du disque"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Add a prominence exposure lays the prominences of a longer exposure, taken the same way up, round the disc of this one, matched by their limbs. Invert the disc only shows the disc as a negative and keeps the prominences bright."
+msgstr "Ajouter une pose pour les protubérances place les protubérances d’une pose plus longue, prise dans le même sens, autour du disque de celle-ci, alignées sur leurs limbes. Inverser le disque seulement montre le disque en négatif et garde les protubérances claires."
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Prominences"
+msgstr "Protubérances"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "H-alpha"
+msgstr "H-alpha"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Calcium K"
+msgstr "Calcium K"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "White light"
+msgstr "Lumière blanche"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Colourise"
+msgstr "Coloriser"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Colourising"
@@ -6118,12 +6593,58 @@ msgid "Inverting"
 msgstr "Inversion"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "Grid every"
+msgstr "Grille tous les"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Find sunspots"
+msgstr "Trouver les taches"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Finding sunspots"
+msgstr "Recherche des taches solaires"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "No sunspots found"
+msgstr "Aucune tache solaire trouvée"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "{0} sunspot found"
+msgid_plural "{0} sunspots found"
+msgstr[0] "{0} tache solaire trouvée"
+msgstr[1] "{0} taches solaires trouvées"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Each spot: latitude, Carrington longitude, distance from the central meridian (west +) and area in millionths of the hemisphere. Click the disc for any place's position. Set the image north angle and mirroring so the grid's north is the Sun's."
+msgstr "Chaque tache : latitude, longitude de Carrington, distance au méridien central (ouest +) et aire en millionièmes d’hémisphère. Cliquez sur le disque pour la position d’un endroit. Réglez l’angle du nord et le miroir pour que le nord de la grille soit celui du Soleil."
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Heliographic grid"
+msgstr "Grille héliographique"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Click on the disc"
+msgstr "Cliquez sur le disque"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Latitude {0:+0.0;-0.0}°, Carrington longitude {1:0.0}°, {2:+0.0;-0.0}° from the central meridian (west +)"
+msgstr "Latitude {0:+0.0;-0.0}°, longitude de Carrington {1:0.0}°, {2:+0.0;-0.0}° du méridien central (ouest +)"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "Wavelet sharpen"
 msgstr "Netteté par ondelettes"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Wavelet sharpening"
 msgstr "Accentuation par ondelettes"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "The sweet spot is the uneven brightness an H-alpha etalon leaves across the disc; a gradient from a tilted filter goes too. Limb darkening stays: flatten it separately."
+msgstr "Le sweet spot est la luminosité inégale qu’un étalon H-alpha laisse sur le disque ; un dégradé dû à un filtre incliné disparaît aussi. L’assombrissement centre-bord reste : corrigez-le à part."
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Disc"
+msgstr "Disque"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Stitch mosaic tiles…"
@@ -6150,8 +6671,8 @@ msgid "Solar & lunar tools"
 msgstr "Outils solaires et lunaires"
 
 #: Sidralune/Views/PlanetaryView.cs
-msgid "Planetary: open video (SER/AVI)"
-msgstr "Planètes : ouvrir une vidéo (SER/AVI)"
+msgid "Planetary: open video (SER/AVI/MP4/MOV)"
+msgstr "Planètes : ouvrir une vidéo (SER/AVI/MP4/MOV)"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Planetary: lucky stacking"
@@ -6661,6 +7182,26 @@ msgstr "Teinte"
 msgid "Align RGB channels"
 msgstr "Aligner les canaux RVB"
 
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Wiener {0:0.0} px, K {1:0.####}"
+msgstr "Wiener {0:0.0} px, K {1:0.####}"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Wiener with {0}, K {1:0.####}"
+msgstr "Wiener avec {0}, K {1:0.####}"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Steps: none"
+msgstr "Étapes : aucune"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Steps: {0}"
+msgstr "Étapes : {0}"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "PSF: {0}"
+msgstr "PSF : {0}"
+
 #: Sidralune/Views/ProcessingView.cs
 msgid "Align channels"
 msgstr "Aligner les canaux"
@@ -6677,6 +7218,10 @@ msgstr "Convertir en profil…"
 msgid "Colour"
 msgstr "Couleur"
 
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Sharpen the luminance only"
+msgstr "Accentuer la luminance seulement"
+
 #: Sidralune/Views/ProcessingView.cs
 msgid "PSF"
 msgstr "PSF"
@@ -6688,6 +7233,10 @@ msgstr "Depuis les étoiles (empirique)"
 #: Sidralune/Views/ProcessingView.cs
 msgid "Gaussian"
 msgstr "Gaussienne"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "From an image…"
+msgstr "À partir d’une image…"
 
 #: Sidralune/Views/ProcessingView.cs
 msgid "Moffat"
@@ -6713,6 +7262,10 @@ msgstr "Anti-anneaux"
 msgid "Wiener K"
 msgstr "Wiener K"
 
+#: Sidralune/Views/PlanetaryView.cs
+msgid "An image of a star, or of a moon of the planet"
+msgstr "Une image d’étoile, ou d’une lune de la planète"
+
 #: Sidralune/Views/ProcessingView.cs
 msgid "Measure FWHM"
 msgstr "Mesurer la FWHM"
@@ -6736,6 +7289,54 @@ msgstr "Appliquer la netteté par ondelettes"
 #: Sidralune/Views/ProcessingView.cs
 msgid "Strength"
 msgstr "Force"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Protect limb"
+msgstr "Protéger le limbe"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Suppress halos"
+msgstr "Atténuer les halos"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Limb & halos"
+msgstr "Limbe et halos"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Balance"
+msgstr "Balance"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Normalise the colour"
+msgstr "Normaliser la couleur"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Gamma"
+msgstr "Gamma"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Contrast"
+msgstr "Contraste"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Straight curve"
+msgstr "Courbe droite"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Colour & tone"
+msgstr "Couleur et tons"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Add a caption under the image"
+msgstr "Ajouter une légende sous l’image"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Sharpening presets"
+msgstr "Préréglages d’accentuation"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "{0} is not a sharpening preset"
+msgstr "{0} n’est pas un préréglage d’accentuation"
 
 #: Sidralune/Views/ProcessingView.cs
 msgid "Multiscale wavelet denoise"
@@ -7488,6 +8089,10 @@ msgstr "À propos"
 msgid "Site"
 msgstr "Site"
 
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Scale"
+msgstr "Échelle"
+
 #: Sidralune/Views/SettingsView.cs
 msgid "Latitude (°, N positive)"
 msgstr "Latitude (°, N positif)"
@@ -7706,6 +8311,22 @@ msgstr "Rien n'est téléchargé automatiquement. Les jeux de données recommand
 msgid "Observer"
 msgstr "Observateur"
 
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Instrument"
+msgstr "Instrument"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Scale (″/px)"
+msgstr "Échelle (″/px)"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "The object, the time and the central meridian come from the image; the instrument and the scale start from the equipment in use."
+msgstr "L’objet, l’heure et le méridien central viennent de l’image ; l’instrument et l’échelle partent de l’équipement utilisé."
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Caption"
+msgstr "Légende"
+
 #: Sidralune/Views/SettingsView.cs
 msgid "Age (affects dark-adapted pupil)"
 msgstr "Âge (influe sur la pupille adaptée à l'obscurité)"
@@ -7825,6 +8446,18 @@ msgstr "Mode de rendu de l’épreuve"
 #: Sidralune/Views/SettingsView.cs
 msgid "Choose…"
 msgstr "Choisir…"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "None: the frames are used as recorded"
+msgstr "Aucun : les images sont utilisées telles qu’enregistrées"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Taken from each video: {0}"
+msgstr "Soustrait de chaque vidéo : {0}"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Show clipped areas"
+msgstr "Montrer les zones écrêtées"
 
 #: Sidralune/Views/SettingsView.cs
 msgid "Gamut warning colour"
@@ -8787,8 +9420,8 @@ msgid "Moon: libration l = {0:+0.00;-0.00}°, b = {1:+0.00;-0.00}°, axis PA {2:
 msgstr "Lune : libration l = {0:+0.00;-0.00}°, b = {1:+0.00;-0.00}°, AP de l'axe {2:0.0}°, colongitude {3:0.0}°"
 
 #: Sidralune/Views/SolarSystemView.cs
-msgid "Jupiter: CM System I {0:0.0}°, II {1:0.0}°, III {2:0.0}°  (GRS transits when System II ≈ GRS longitude, see JUPOS)"
-msgstr "Jupiter : MC Système I {0:0.0}°, II {1:0.0}°, III {2:0.0}°  (la GTR transite quand Système II ≈ longitude de la GTR, voir JUPOS)"
+msgid "Jupiter: CM System I {0:0.0}°, II {1:0.0}°, III {2:0.0}°"
+msgstr "Jupiter : MC système I {0:0.0}°, II {1:0.0}°, III {2:0.0}°"
 
 #: Sidralune/Views/SolarSystemView.cs
 msgid "Saturn: ring tilt B = {0:+0.00;-0.00}°, P = {1:0.00}°"
@@ -8811,6 +9444,22 @@ msgid "Transits and occultations (local time); ✓ = Jupiter above 10° in a dar
 msgstr "Passages et occultations (heure locale) ; ✓ = Jupiter à plus de 10° dans un ciel noir"
 
 #: Sidralune/Views/SolarSystemView.cs
+msgid "{0}: longitude {1:0.0}° on the central meridian (local time); ✓ = above 10° in a dark sky"
+msgstr "{0} : longitude {1:0.0}° au méridien central (heure locale) ; ✓ = à plus de 10° dans un ciel noir"
+
+#: Sidralune/Views/SolarSystemView.cs
+msgid "altitude {0:0}°"
+msgstr "hauteur {0:0}°"
+
+#: Sidralune/Views/SolarSystemView.cs
+msgid "Central meridian transits (7 days)"
+msgstr "Passages au méridien central (7 jours)"
+
+#: Sidralune/Views/SolarSystemView.cs
+msgid "Longitude (°)"
+msgstr "Longitude (°)"
+
+#: Sidralune/Views/SolarSystemView.cs
 msgid "Jupiter's Galilean moons (as seen in binoculars: north up, west right)"
 msgstr "Satellites galiléens de Jupiter (comme aux jumelles : nord en haut, ouest à droite)"
 
@@ -8821,6 +9470,14 @@ msgstr "Événement"
 #: Sidralune/Views/SolarSystemView.cs
 msgid "Time (UTC)"
 msgstr "Heure (UTC)"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Weight (%)"
+msgstr "Poids (%)"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Made with Sidralune {0}"
+msgstr "Réalisé avec Sidralune {0}"
 
 #: Sidralune/Views/SolarSystemView.cs
 msgid "Star mag"

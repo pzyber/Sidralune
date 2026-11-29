@@ -50,12 +50,37 @@ namespace Sidralune.Imaging.Planetary
         public List<int[]> AlignmentPoints = new List<int[]>(); // x, y, size
         public AstroImage Reference;
         public string Report;
+        /// <summary>The stack size the quality curve's knee suggests (%), or NaN.</summary>
+        public double SuggestedPercent = double.NaN;
+        /// <summary>Per stack: the finest period with signal (pixels of the stack, 2 at the pixel grid), or NaN when too few frames.</summary>
+        public List<double> ResolutionPx = new List<double>();
+        /// <summary>Per stack: the frames used, at least at one alignment point.</summary>
+        public List<int> FramesUsed = new List<int>();
     }
 
     /// <summary>Lucky-imaging stacker with global alignment, multi-point local alignment and per-AP frame selection.</summary>
+    /// <summary>
+    /// The planet's rotation, for derotating each frame of a long video (or of several in a row) to their middle time:
+    /// its period and its disc's orientation from the ephemeris. The disc's centre and size are found in the frames.
+    /// </summary>
+    public class PlanetRotation
+    {
+        public double PeriodHours, Flattening = 1, PoleAngleDeg, SubObserverLatDeg;
+        public bool Mirrored;
+        /// <summary>Rings (Saturn's), in equatorial radii; 0 for none.</summary>
+        public double RingInner, RingOuter;
+        /// <summary>Measure the pole angle and mirroring from the frames when the planet turns enough during them.</summary>
+        public bool MeasureOrientation = true;
+    }
+
     public class LuckyStacker
     {
         public LuckyOptions Options = new LuckyOptions();
+        /// <summary>When set, every frame is derotated to the middle time of the frames before it is used (planet alignment only).</summary>
+        public PlanetRotation Derotation;
+        /// <summary>The disc and time the frames were derotated to in the last run, or null.</summary>
+        public DiscGeometry DerotatedDisc { get; private set; }
+        public DateTime DerotatedTo { get; private set; }
 
         public LuckyResult Run(IFrameSource src, IProgress<string> status = null, IProgress<double> progress = null, CancellationToken ct = default(CancellationToken))
         {
@@ -97,6 +122,7 @@ namespace Sidralune.Imaging.Planetary
                 if ((d & 31) == 0) progress?.Report(0.3 * d / n);
             });
             res.Frames = frames.ToList();
+            res.SuggestedPercent = QualityKnee.SuggestPercent(frames.Select(f => f.Quality));
             var ranked = frames.OrderByDescending(f => f.Quality).ToList();
             // surface mode: global alignment by phase correlation to the best frame
             int pcs = Fft.NextPowerOfTwo(Math.Min(w, h)) / 2;
@@ -113,13 +139,62 @@ namespace Sidralune.Imaging.Planetary
                     fr.Dx = dx; fr.Dy = dy;
                 });
             }
+            // derotation of each frame to the middle time, on the disc of the first frame
+            DerotatedDisc = null;
+            string rotNote = null;
+            DateTime?[] stamp = null;
+            var rot = Derotation;
+            if (rot != null && o.Align == GlobalAlignMode.Planet)
+            {
+                stamp = Enumerable.Range(0, n).Select(i => src.Timestamp(i)).ToArray();
+                if (stamp.Any(s => !s.HasValue)) rotNote = Lang.T("Not derotated: the frames have no time stamps");
+                else
+                {
+                    DateTime t0 = stamp.Min(s => s.Value), t1 = stamp.Max(s => s.Value);
+                    DerotatedTo = t0 + TimeSpan.FromTicks((t1 - t0).Ticks / 2);
+                    var circ = (rot.RingOuter > 0 ? SphereDerotation.RingedDisc(firstLum, w, h, obj0, rot.PoleAngleDeg, rot.Mirrored, rot.RingOuter) : ObjectDetection.FitLimb(firstLum, w, h, obj0))
+                        ?? new[] { obj0.Cx, obj0.Cy, obj0.Radius };
+                    var disc = new DiscGeometry { Cx = circ[0], Cy = circ[1], Radius = circ[2], Flattening = rot.Flattening, PoleAngleDeg = rot.PoleAngleDeg, SubObserverLatDeg = rot.SubObserverLatDeg, Mirrored = rot.Mirrored, RingInner = rot.RingInner, RingOuter = rot.RingOuter };
+                    double span = Math.Abs(SphereDerotation.RotationDeg((t1 - t0).TotalSeconds, rot.PeriodHours));
+                    if (rot.MeasureOrientation && span >= OrientationEstimator.MinRotationDeg * 1.5)
+                    {
+                        // the best frames of the first and of the last quarter, against each other
+                        status?.Report(Lang.T("Measuring the orientation"));
+                        Func<double, double, Tuple<AstroImage, DateTime>> part = (from, to) =>
+                        {
+                            var pick = frames.Where(f => { double q = (stamp[f.Index].Value - t0).TotalSeconds / Math.Max(1e-9, (t1 - t0).TotalSeconds); return q >= from && q <= to; })
+                                .OrderByDescending(f => f.Quality).ToList();
+                            pick = pick.Take(Math.Max(3, pick.Count / 10)).ToList();
+                            var avg = new AstroImage(w, h, ch);
+                            foreach (var f in pick)
+                            {
+                                var img = Shifted(read(f.Index), f.Dx, f.Dy, Rotation(f.Index));
+                                for (int c = 0; c < ch; c++) for (int i = 0; i < w * h; i++) avg.Data[c][i] += img.Data[Math.Min(c, img.Channels - 1)][i] / pick.Count;
+                            }
+                            return Tuple.Create(avg, new DateTime((long)pick.Average(f => (double)stamp[f.Index].Value.Ticks), DateTimeKind.Utc));
+                        };
+                        var early = part(0, 0.25); var late = part(0.75, 1);
+                        var est = OrientationEstimator.Estimate(early.Item1, disc, early.Item2, late.Item1, disc, late.Item2, rot.PeriodHours, ct);
+                        if (est != null) { disc.PoleAngleDeg = est.PoleAngleDeg; disc.Mirrored = est.Mirrored; }
+                    }
+                    DerotatedDisc = disc;
+                    rotNote = Lang.T("derotated to {0:HH:mm:ss} UT, over {1:0.0}° of rotation", DerotatedTo, span);
+                }
+            }
+            // a frame globally aligned, then derotated when asked
+            Func<LuckyFrame, AstroImage> prepared = fr =>
+            {
+                var img = Shifted(read(fr.Index), fr.Dx, fr.Dy, Rotation(fr.Index));
+                if (DerotatedDisc == null) return img;
+                return SphereDerotation.Derotate(img, DerotatedDisc, (DerotatedTo - stamp[fr.Index].Value).TotalSeconds, rot.PeriodHours, true, false);
+            };
             // 2. reference: average of the best frames, globally aligned
             int nref = o.ReferenceFrames > 0 ? o.ReferenceFrames : Math.Max(3, Math.Min(50, n / 20));
             status?.Report(Lang.T("Building reference from {0} best frames", nref));
             var reference = new AstroImage(w, h, ch);
             foreach (var fr in ranked.Take(nref))
             {
-                var img = Shifted(read(fr.Index), fr.Dx, fr.Dy, Rotation(fr.Index));
+                var img = prepared(fr);
                 for (int c = 0; c < ch; c++) for (int i = 0; i < w * h; i++) reference.Data[c][i] += img.Data[Math.Min(c, img.Channels - 1)][i] / nref;
             }
             res.Reference = reference;
@@ -138,7 +213,7 @@ namespace Sidralune.Imaging.Planetary
             Parallel.For(0, candidates.Count, new ParallelOptions { CancellationToken = ct }, k =>
             {
                 var fr = candidates[k];
-                var lum = Shifted(read(fr.Index), fr.Dx, fr.Dy, Rotation(fr.Index)).Luminance();
+                var lum = prepared(fr).Luminance();
                 var sh = new double[aps.Count * 2];
                 var q = new double[aps.Count];
                 for (int a = 0; a < aps.Count; a++)
@@ -164,6 +239,13 @@ namespace Sidralune.Imaging.Planetary
                 var acc = new double[ch][];
                 for (int c = 0; c < ch; c++) acc[c] = new double[ow * oh];
                 var wsum = new double[ow * oh];
+                // the luminance of the frames stacked in two halves, by turns down the quality order, for the resolution
+                var halfAcc = new[] { new double[ow * oh], new double[ow * oh] };
+                var halfW = new[] { new double[ow * oh], new double[ow * oh] };
+                var halfCount = new int[2];
+                // per channel, the weight of the samples that were clipped: where most were, the stack stays clipped
+                var clipAcc = new double[ch][];
+                for (int c = 0; c < ch; c++) clipAcc[c] = new double[ow * oh];
                 // per-AP frame selection
                 var chosen = new List<int>[aps.Count];
                 for (int a = 0; a < aps.Count; a++)
@@ -178,11 +260,13 @@ namespace Sidralune.Imaging.Planetary
                 Parallel.ForEach(used, Core.Util.StopRequest.Options, k =>
                 {
                     var fr = candidates[k];
-                    var img = Shifted(read(fr.Index), fr.Dx, fr.Dy, Rotation(fr.Index));
+                    var img = prepared(fr);
                     double bnorm = o.Normalize && fr.Brightness > 0 ? ranked[0].Brightness / fr.Brightness : 1;
                     var localAcc = new double[ch][];
                     for (int c = 0; c < ch; c++) localAcc[c] = new double[ow * oh];
                     var localW = new double[ow * oh];
+                    var localClip = new double[ch][];
+                    for (int c = 0; c < ch; c++) localClip[c] = new double[ow * oh];
                     for (int a = 0; a < aps.Count; a++)
                     {
                         if (!chosen[a].Contains(k)) continue;
@@ -203,7 +287,9 @@ namespace Sidralune.Imaging.Planetary
                                 for (int c = 0; c < ch; c++)
                                 {
                                     float v = Geometry.SampleAt(img.Data[Math.Min(c, img.Channels - 1)], w, h, sx, sy, scale > 1 ? Interpolation.Bilinear : Interpolation.Bicubic);
-                                    if (!float.IsNaN(v)) localAcc[c][oi] += v * bnorm * wt;
+                                    if (float.IsNaN(v)) continue;
+                                    localAcc[c][oi] += v * bnorm * wt;
+                                    if (v >= Clipping.Level) localClip[c][oi] += wt;
                                 }
                                 localW[oi] += wt;
                             }
@@ -212,9 +298,31 @@ namespace Sidralune.Imaging.Planetary
                     lock (lockObj)
                     {
                         for (int c = 0; c < ch; c++) { var A = acc[c]; var L = localAcc[c]; for (int i = 0; i < A.Length; i++) A[i] += L[i]; }
+                        for (int c = 0; c < ch; c++) { var C = clipAcc[c]; var L = localClip[c]; for (int i = 0; i < C.Length; i++) C[i] += L[i]; }
                         for (int i = 0; i < wsum.Length; i++) wsum[i] += localW[i];
+                        int part = k & 1;
+                        var H = halfAcc[part]; var HW = halfW[part];
+                        for (int i = 0; i < H.Length; i++)
+                        {
+                            if (localW[i] <= 0) continue;
+                            double l = 0; for (int c = 0; c < ch; c++) l += localAcc[c][i];
+                            H[i] += l / ch; HW[i] += localW[i];
+                        }
+                        halfCount[part]++;
                     }
                 });
+                res.FramesUsed.Add(used.Count);
+                // the two halves compared where both have frames, around the planet
+                double resolution = double.NaN;
+                if (halfCount[0] >= 2 && halfCount[1] >= 2)
+                {
+                    var ha = new float[ow * oh]; var hb = new float[ow * oh];
+                    for (int i = 0; i < ha.Length; i++)
+                        if (halfW[0][i] > 1e-6 && halfW[1][i] > 1e-6) { ha[i] = (float)(halfAcc[0][i] / halfW[0][i]); hb[i] = (float)(halfAcc[1][i] / halfW[1][i]); }
+                    bool disc = o.Align == GlobalAlignMode.Planet && obj0.Found;
+                    resolution = StackResolution.Measure(ha, hb, ow, oh, (disc ? obj0.Cx : w / 2.0) * scale, (disc ? obj0.Cy : h / 2.0) * scale, (disc ? obj0.Radius : Math.Min(w, h) / 2.4) * scale);
+                }
+                res.ResolutionPx.Add(resolution);
                 // areas not covered by APs fall back to the reference
                 var outImg = new AstroImage(ow, oh, ch);
                 for (int c = 0; c < ch; c++)
@@ -222,14 +330,16 @@ namespace Sidralune.Imaging.Planetary
                         for (int x = 0; x < ow; x++)
                         {
                             int i = y * ow + x;
-                            outImg.Data[c][i] = wsum[i] > 1e-6 ? (float)(acc[c][i] / wsum[i]) : Geometry.SampleAt(reference.Data[c], w, h, x / scale, y / scale, Interpolation.Bicubic);
+                            outImg.Data[c][i] = wsum[i] > 1e-6 ? (clipAcc[c][i] > 0.5 * wsum[i] ? 1f : (float)(acc[c][i] / wsum[i])) : Geometry.SampleAt(reference.Data[c], w, h, x / scale, y / scale, Interpolation.Bicubic);
                         }
                 if (!debayer && first.Profile != null && first.Channels == ch) outImg.Profile = first.Profile; // frames of an image sequence that carry a profile
                 outImg.Header.Set("NCOMBINE", take);
                 outImg.Header.Set("STACKPCT", pct);
                 outImg.Header.AddHistory(string.Format("Lucky stack: best {0}% of {1} frames, {2} APs (size {3}), drizzle {4}", pct, n, aps.Count, o.ApSize, scale));
                 var ts = src.Timestamp(ranked[0].Index);
-                if (ts.HasValue)
+                // derotated frames show the planet at the time they were derotated to
+                if (DerotatedDisc != null) outImg.DateObs = DerotatedTo;
+                else if (ts.HasValue)
                 {
                     // mid-time of the frames used (for WinJUPOS)
                     var times = candidates.Take(take).Select(c => src.Timestamp(c.Index)).Where(t => t.HasValue).Select(t => (double)t.Value.Ticks).ToList();
@@ -239,7 +349,7 @@ namespace Sidralune.Imaging.Planetary
                 res.Stacks.Add(outImg);
             }
             progress?.Report(1);
-            res.Report = Lang.T("{0} frames analysed, {1} APs, stacks: {2}", n, aps.Count, string.Join(", ", o.StackPercents.Select(p => p + "%")));
+            res.Report = Lang.T("{0} frames analysed, {1} APs, stacks: {2}", n, aps.Count, string.Join(", ", o.StackPercents.Select(p => p + "%"))) + (rotNote != null ? "; " + rotNote : "");
             return res;
         }
 

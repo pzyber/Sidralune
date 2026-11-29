@@ -962,6 +962,18 @@ msgid "Analysing {0} frames"
 msgstr "Analizē {0} kadrus"
 
 #: Sidralune.Imaging/Planetary/LuckyStacker.cs
+msgid "Not derotated: the frames have no time stamps"
+msgstr "Nav derotēts: kadriem nav laika zīmogu"
+
+#: Sidralune.Imaging/Planetary/LuckyStacker.cs Sidralune/Views/PlanetaryView.cs
+msgid "Measuring the orientation"
+msgstr "Mēra orientāciju"
+
+#: Sidralune.Imaging/Planetary/LuckyStacker.cs
+msgid "derotated to {0:HH:mm:ss} UT, over {1:0.0}° of rotation"
+msgstr "derotēts uz {0:HH:mm:ss} UT, {1:0.0}° rotācijas robežās"
+
+#: Sidralune.Imaging/Planetary/LuckyStacker.cs
 msgid "Building reference from {0} best frames"
 msgstr "Veido atsauci no {0} labākajiem kadriem"
 
@@ -987,6 +999,14 @@ msgstr "Visi kadri noraidīti"
 #: Sidralune.Imaging/Planetary/Preprocessor.cs
 msgid "{0} of {1} frames written ({2} rejected), crop {3}×{4}"
 msgstr "Ierakstīti {0} no {1} kadriem ({2} noraidīti), apgriezums {3}×{4}"
+
+#: Sidralune.Imaging/Planetary/SharpenProfile.cs
+msgid "The PSF image {0} is not there"
+msgstr "PSF attēla {0} nav"
+
+#: Sidralune.Imaging/Processing/Deconvolution.cs
+msgid "The PSF image has no star or other point of light in it"
+msgstr "PSF attēlā nav zvaigznes vai cita gaismas punkta"
 
 #: Sidralune.Imaging/Stacking/StackingEngine.cs
 msgid "Unreadable: {0}"
@@ -3200,6 +3220,42 @@ msgstr "AO kalibrēšana neizdevās: zvaigzne nekustējās līdz ar AO Y soļiem
 #: Sidralune.Devices/Serial/SxAo.cs
 msgid "The SX AO reports firmware 000: it needs its firmware flashed again."
 msgstr "SX AO ziņo programmaparatūru 000: tā jāieraksta no jauna."
+
+#: Sidralune.Imaging/IO/FrameSources.cs
+msgid "The dark is {0}×{1}, the video {2}×{3}: they must be the same size, from the same camera and settings"
+msgstr "Tumšais kadrs ir {0}×{1}, video {2}×{3}: tiem jābūt vienāda izmēra, no tās pašas kameras un ar tiem pašiem iestatījumiem"
+
+#: Sidralune.Imaging/IO/FrameSources.cs
+msgid "{0} is not the same size or kind of video as {1}"
+msgstr "{0} nav tāda paša izmēra vai veida video kā {1}"
+
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "Windows Media Foundation is not available on this computer (on the N editions of Windows, install the Media Feature Pack)"
+msgstr "Windows Media Foundation šajā datorā nav pieejams (Windows N izdevumos instalējiet Media Feature Pack)"
+
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "{0} was not found"
+msgstr "{0} netika atrasts"
+
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "{0} could not be opened as a video: {1}"
+msgstr "{0} neizdevās atvērt kā video: {1}"
+
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "Windows has no decoder for the video in {0} (0x{1:X8}); for HEVC, install the HEVC Video Extensions from the Microsoft Store"
+msgstr "Windows nav dekodētāja video failā {0} (0x{1:X8}); HEVC gadījumā instalējiet HEVC video paplašinājumus no Microsoft Store"
+
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "The frame size changes during {0}"
+msgstr "Kadra izmērs mainās failā {0}"
+
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "No video frames found in {0}"
+msgstr "Failā {0} nav atrasti video kadri"
+
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "Opening {0} needs about {1:0.0} GB in the temporary folder for its decoded frames, and {2:0.0} GB is free. Crop the video, or make it shorter, in the program that recorded it."
+msgstr "Lai atvērtu {0}, pagaidu mapē dekodētajiem kadriem vajag ap {1:0.0} GB, bet brīvi ir {2:0.0} GB. Apgrieziet video vai saīsiniet to programmā, ar kuru tas ierakstīts."
 
 #: Sidralune/Views/ObservatoryView.Guiding.cs
 msgid "The AO is not calibrated yet: it is calibrated after the mount when guiding starts."
@@ -5823,12 +5879,31 @@ msgid "Opening sequence"
 msgstr "Atver secību"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "The dark is {0}×{1} and the video {2}×{3}: the dark is not taken from it"
+msgstr "Tumšais kadrs ir {0}×{1}, bet video {2}×{3}: tumšais kadrs no tā netiek atņemts"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Dark frames: a video or images taken with the telescope covered, at the planet's exposure, gain and temperature"
+msgstr "Tumšie kadri: video vai attēli, uzņemti ar aizsegtu teleskopu, ar planētas ekspozīciju, pastiprinājumu un temperatūru"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Making the master dark"
+msgstr "Veido galveno tumšo kadru"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "{0}, {1} frame"
+msgid_plural "{0}, {1} frames"
+msgstr[0] "{0}, {1} kadrs"
+msgstr[1] "{0}, {1} kadri"
+msgstr[2] "{0}, {1} kadru"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "{0}: {1} frames, {2}×{3}, {4}-bit"
 msgstr "{0}: {1} kadri, {2}×{3}, {4} biti"
 
 #: Sidralune/Views/PlanetaryView.cs
-msgid "Open a SER/AVI video or an image sequence"
-msgstr "Atveriet SER/AVI video vai attēlu secību"
+msgid "Open a SER/AVI/MP4/MOV video or an image sequence"
+msgstr "Atveriet SER/AVI/MP4/MOV video vai attēlu secību"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Frame quality"
@@ -5895,8 +5970,8 @@ msgid "Reading frame"
 msgstr "Nolasa kadru"
 
 #: Sidralune/Views/PlanetaryView.cs
-msgid "Open a SER/AVI (ideally centred in Pre-process) and press Stack"
-msgstr "Atveriet SER/AVI (vēlams centrētu Priekšapstrādē) un noklikšķiniet Analizēt un sakraut"
+msgid "Open a SER/AVI/MP4/MOV (ideally centred in Pre-process) and press Stack"
+msgstr "Atveriet SER/AVI/MP4/MOV (vēlams centrētu Priekšapstrādē) un noklikšķiniet Analizēt un sakraut"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Frame quality (sorted)"
@@ -5911,8 +5986,16 @@ msgid "Stack %:"
 msgstr "Sakraut %:"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "Derotate:"
+msgstr "Derotēt:"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "Analyse & stack"
 msgstr "Analizēt un sakraut"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "knee {0}%"
+msgstr "lūzums {0}%"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Nothing stacked yet: open a sequence and click Analyse & stack"
@@ -5921,6 +6004,10 @@ msgstr "Vēl nekas nav sakrauts: atveriet secību un noklikšķiniet Analizēt u
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Next stack"
 msgstr "Nākamā kaudze"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Use the knee"
+msgstr "Izmantot lūzumu"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Save stacks…"
@@ -5935,12 +6022,96 @@ msgid "Stacking options"
 msgstr "Sakraušanas opcijas"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "Label Jupiter's moons"
+msgstr "Iezīmēt Jupitera pavadoņus"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Best {0}%: {1} frame"
+msgid_plural "Best {0}%: {1} frames"
+msgstr[0] "Labākie {0}%: {1} kadrs"
+msgstr[1] "Labākie {0}%: {1} kadri"
+msgstr[2] "Labākie {0}%: {1} kadru"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "too few frames to measure the detail"
+msgstr "par maz kadru, lai izmērītu detaļas"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "signal down to the pixels (2 px): finer sampling would show more"
+msgstr "signāls līdz pat pikseļiem (2 px): blīvāka diskretizācija parādītu vairāk"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "signal down to {0:0.0} px"
+msgstr "signāls līdz {0:0.0} px"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "the telescope's limit {0:0.00}″ (λ/D at 550 nm)"
+msgstr "teleskopa robeža {0:0.00}″ (λ/D pie 550 nm)"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "the quality curve's knee suggests {0}%"
+msgstr "kvalitātes līknes lūzums iesaka {0}%"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "{0}'s shadow"
+msgstr "{0} ēna"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Applying the profile"
+msgstr "Lieto profilu"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Deconvolution {0:0.0} px, {1} iterations"
+msgstr "Dekonvolūcija {0:0.0} px, iterācijas: {1}"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Deconvolution with {0}, {1} iterations"
+msgstr "Dekonvolūcija ar {0}, iterācijas: {1}"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "Open a stacked planetary image (TIFF/FITS/PNG) or send one from Stacking"
 msgstr "Atveriet sakrautu planētas attēlu (TIFF/FITS/PNG) vai nosūtiet to no Sakraušanas"
 
 #: Sidralune/Views/PlanetaryView.cs Sidralune/Views/ProcessingView.cs
 msgid "Wavelets"
 msgstr "Viļņveidoles"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Radius"
+msgstr "Rādiuss"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Amount"
+msgstr "Daudzums"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Unsharp mask"
+msgstr "Neasa maska"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Bilateral"
+msgstr "Divpusējs"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Sigma"
+msgstr "Sigma"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Bilateral, then sigma"
+msgstr "Divpusējs, tad sigma"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgctxt "sharpening"
+msgid "Profile"
+msgstr "Profils"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "When opening"
+msgstr "Atverot"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Apply the profile"
+msgstr "Lietot profilu"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Layer {0}"
@@ -5957,10 +6128,6 @@ msgstr "Dekonv. FWHM"
 #: Sidralune/Views/PlanetaryView.cs Sidralune/Views/ProcessingView.cs
 msgid "Iterations"
 msgstr "Iterācijas"
-
-#: Sidralune/Views/PlanetaryView.cs
-msgid "Richardson-Lucy deconvolution (TV)"
-msgstr "Richardson-Lucy dekonvolūcija (TV)"
 
 #: Sidralune/Views/PlanetaryView.cs Sidralune/Views/ProcessingView.cs
 msgid "Deconvolution"
@@ -5979,12 +6146,87 @@ msgid "Aligning colour channels"
 msgstr "Izlīdzina krāsu kanālus"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "Revert to the opened image"
+msgstr "Atgriezties pie atvērtā attēla"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "Save result…"
 msgstr "Saglabāt rezultātu…"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "Saved. These settings are now the {0} profile."
+msgstr "Saglabāts. Šie iestatījumi tagad ir objekta {0} profils."
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Sharpen files…"
+msgstr "Asināt failus…"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Watch folder…"
+msgstr "Uzraudzīt mapi…"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Save preset…"
+msgstr "Saglabāt iestatījumu kopu…"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Load preset…"
+msgstr "Ielādēt iestatījumu kopu…"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Richardson-Lucy (TV)"
+msgstr "Richardson-Lucy (TV)"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Wiener"
+msgstr "Wiener"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Sharpening images"
+msgstr "Attēlu asināšana"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "Layer sliders amplify the à trous (B3 spline) detail scales 1, 2, 4, 8, 16, 32 px. Denoise soft-thresholds the finest layers against the measured noise. Apply deconvolution before wavelets."
 msgstr "Slāņu slīdņi pastiprina à trous (B3 spline) detaļu mērogus 1, 2, 4, 8, 16, 32 px. Trokšņu mazināšana maigi sliekšņo smalkākos slāņus attiecībā pret izmērīto troksni. Dekonvolūciju veiciet pirms viļņveidolēm."
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Could not sharpen {0}: {1}"
+msgstr "Neizdevās asināt {0}: {1}"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "{0} image sharpened and saved beside it, ending in _sharpened.tif"
+msgid_plural "{0} images sharpened and saved beside them, ending in _sharpened.tif"
+msgstr[0] "{0} attēls asināts un saglabāts blakus ar nobeigumu _sharpened.tif"
+msgstr[1] "{0} attēli asināti un saglabāti blakus ar nobeigumu _sharpened.tif"
+msgstr[2] "{0} attēlu asināts un saglabāts blakus ar nobeigumu _sharpened.tif"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Stop watching"
+msgstr "Pārtraukt uzraudzību"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Watching {0}"
+msgstr "Uzrauga {0}"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Sharpened {0}"
+msgstr "Asināts: {0}"
+
+#: Sidralune/Views/PlanetaryView.cs Sidralune/Views/SolarSystemView.cs
+msgid "System I"
+msgstr "Sistēma I"
+
+#: Sidralune/Views/PlanetaryView.cs Sidralune/Views/SolarSystemView.cs
+msgid "System III"
+msgstr "Sistēma III"
+
+#: Sidralune/Views/PlanetaryView.cs Sidralune/Views/SolarSystemView.cs
+msgid "System II"
+msgstr "Sistēma II"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Observation report"
+msgstr "Novērojumu pārskats"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Add stacked images of the same planet (times from FITS DATE-OBS or WinJUPOS file names)"
@@ -6011,6 +6253,18 @@ msgid "Target time (UTC)"
 msgstr "Mērķa laiks (UTC)"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "Central meridian (I / II / III)"
+msgstr "Centrālais meridiāns (I / II / III)"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Central meridian"
+msgstr "Centrālais meridiāns"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Images"
+msgstr "Attēli"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "Limb darkening comp."
 msgstr "Malu aptumš. kompens."
 
@@ -6019,11 +6273,55 @@ msgid "Compensate"
 msgstr "Kompensēt"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "Leave out beyond (°)"
+msgstr "Izlaist pāri (°)"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Weight of the farthest (%)"
+msgstr "Tālākā svars (%)"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Moons"
+msgstr "Pavadoņi"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Follow moons and shadows"
+msgstr "Sekot pavadoņiem un ēnām"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Animation frames"
+msgstr "Animācijas kadri"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Frames per second"
+msgstr "Kadri sekundē"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "{0} image"
 msgid_plural "{0} images, in time order"
 msgstr[0] "{0} attēls"
 msgstr[1] "{0} attēli, laika secībā"
 msgstr[2] "{0} attēlu, laika secībā"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "span {0:0.0} min"
+msgstr "laika posms {0:0.0} min"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Derotated to the target time"
+msgstr "Derotēts uz mērķa laiku"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Map"
+msgstr "Karte"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Map in System II longitudes, from 360° at the left to 0° at the right, latitudes +90° to -90°"
+msgstr "Karte II sistēmas garumos, no 360° pa kreisi līdz 0° pa labi, platumi no +90° līdz -90°"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Map in longitudes from 360° at the left to 0° at the right, latitudes +90° to -90°"
+msgstr "Karte garumos no 360° pa kreisi līdz 0° pa labi, platumi no +90° līdz -90°"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Loading {0} image"
@@ -6055,6 +6353,104 @@ msgstr "Derotē"
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Disc radius {0:0.0} px · pole PA {1:0.0}° · sub-Earth lat {2:+0.0;-0.0}° · span {3:0.0} min"
 msgstr "Diska rādiuss {0:0.0} px · pola PA {1:0.0}° · Zemes punkta platums {2:+0.0;-0.0}° · aptvērums {3:0.0} min"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "{0} of {1} image used: the others are more than {2}° of rotation from the target time"
+msgid_plural "{0} of {1} images used: the others are more than {2}° of rotation from the target time"
+msgstr[0] "Izmantots {0} no {1} attēla: citi ir vairāk nekā {2}° rotācijas no mērķa laika"
+msgstr[1] "Izmantoti {0} no {1} attēliem: citi ir vairāk nekā {2}° rotācijas no mērķa laika"
+msgstr[2] "Izmantoti {0} no {1} attēliem: citi ir vairāk nekā {2}° rotācijas no mērķa laika"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "R, G and B combined into colour"
+msgstr "R, G un B apvienoti krāsā"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "R, G and B combined into colour, with {0} as the luminance"
+msgstr "R, G un B apvienoti krāsā, ar {0} kā spožumu"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Colour images with {0} as the luminance"
+msgstr "Krāsainie attēli ar {0} kā spožumu"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Colour needs R, G and B: these filters were stacked together"
+msgstr "Krāsai vajag R, G un B: šie filtri tika saskaitīti kopā"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Click a feature on the planet for its longitude"
+msgstr "Noklikšķiniet uz planētas detaļas, lai redzētu tās garumu"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Longitude {0:0.0}° ({1}), latitude {2:+0.0;-0.0}°"
+msgstr "Garums {0:0.0}° ({1}), platums {2:+0.0;-0.0}°"
+
+#: Sidralune/Views/PlanetaryView.cs Sidralune/Views/SolarSystemView.cs
+msgid "Central meridian transits"
+msgstr "Centrālā meridiāna šķērsojumi"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Making the map"
+msgstr "Veido karti"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Animation…"
+msgstr "Animācija…"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "An animation needs images taken at different times"
+msgstr "Animācijai vajag dažādos laikos uzņemtus attēlus"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Animated GIF"
+msgstr "Animēts GIF"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "MP4 video"
+msgstr "MP4 video"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Making the animation"
+msgstr "Veido animāciju"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Animation saved: {0} frame"
+msgid_plural "Animation saved: {0} frames"
+msgstr[0] "Animācija saglabāta: {0} kadrs"
+msgstr[1] "Animācija saglabāta: {0} kadri"
+msgstr[2] "Animācija saglabāta: {0} kadru"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Report…"
+msgstr "Pārskats…"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Web page"
+msgstr "Tīmekļa lapa"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Writing the report"
+msgstr "Raksta pārskatu"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Report saved. Open it in a browser to read, print or save it as a PDF."
+msgstr "Pārskats saglabāts. Atveriet to pārlūkā, lai lasītu, drukātu vai saglabātu kā PDF."
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Measure orientation"
+msgstr "Izmērīt orientāciju"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "The planet must turn at least {0}° between the first and the last image to measure its orientation"
+msgstr "Planētai starp pirmo un pēdējo attēlu jāpagriežas vismaz par {0}°, lai izmērītu tās orientāciju"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Image north angle {0:0.0}°, mirror-reversed"
+msgstr "Attēla ziemeļu leņķis {0:0.0}°, spoguļots"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Image north angle {0:0.0}°, not mirror-reversed"
+msgstr "Attēla ziemeļu leņķis {0:0.0}°, nav spoguļots"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Select the images to remove in the list"
@@ -6089,12 +6485,32 @@ msgid "Limb flattening"
 msgstr "Malas izlīdzināšana"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "Sweet-spot flattening"
+msgstr "Gaišā plankuma izlīdzināšana"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "Limb: centre ({0:0.0}, {1:0.0}), radius {2:0.0} px"
 msgstr "Mala: centrs ({0:0.0}, {1:0.0}), rādiuss {2:0.0} px"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "No disc found"
 msgstr "Disks nav atrasts"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Show the heliographic grid"
+msgstr "Rādīt heliogrāfisko režģi"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Detect the limb first"
+msgstr "Vispirms nosakiet malu"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Enter the time the image was taken (UTC)"
+msgstr "Ievadiet attēla uzņemšanas laiku (UTC)"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Set the limb by clicking"
+msgstr "Iestatīt malu ar klikšķiem"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Detect limb"
@@ -6105,12 +6521,32 @@ msgid "Detecting the limb"
 msgstr "Nosaka malu"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "Click at least three points on the edge of the disc"
+msgstr "Noklikšķiniet vismaz trīs punktos uz diska malas"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Finish the limb"
+msgstr "Pabeigt malu"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Click three or more points on the edge of the disc, spread round it"
+msgstr "Noklikšķiniet trīs vai vairāk punktos uz diska malas, izkliedētos visapkārt"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "Flatten limb darkening"
 msgstr "Izlīdzināt malu aptumšošanos"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Flattening limb darkening"
 msgstr "Izlīdzina malu aptumšošanos"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Flatten the sweet spot"
+msgstr "Izlīdzināt gaišo plankumu"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Flattening the sweet spot"
+msgstr "Izlīdzina gaišo plankumu"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Enhance prominences"
@@ -6121,8 +6557,52 @@ msgid "Enhancing prominences"
 msgstr "Pastiprina protuberances"
 
 #: Sidralune/Views/PlanetaryView.cs
-msgid "Colourise H-alpha"
-msgstr "Iekrāsot H-alfa"
+msgid "Add a prominence exposure…"
+msgstr "Pievienot protuberanču ekspozīciju…"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "A longer exposure of the same disc, for the prominences"
+msgstr "Garāka tā paša diska ekspozīcija, protuberancēm"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Adding the prominences"
+msgstr "Pievieno protuberances"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "No disc found in {0}"
+msgstr "Failā {0} disks nav atrasts"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Invert the disc only"
+msgstr "Invertēt tikai disku"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Inverting the disc"
+msgstr "Invertē disku"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Add a prominence exposure lays the prominences of a longer exposure, taken the same way up, round the disc of this one, matched by their limbs. Invert the disc only shows the disc as a negative and keeps the prominences bright."
+msgstr "Pievienot protuberanču ekspozīciju novieto garākas, tāpat orientētas ekspozīcijas protuberances ap šī attēla disku, saskaņotas pēc malām. Invertēt tikai disku rāda disku kā negatīvu un atstāj protuberances gaišas."
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Prominences"
+msgstr "Protuberances"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "H-alpha"
+msgstr "H-alfa"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Calcium K"
+msgstr "Kalcijs K"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "White light"
+msgstr "Baltā gaisma"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Colourise"
+msgstr "Iekrāsot"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Colourising"
@@ -6137,12 +6617,59 @@ msgid "Inverting"
 msgstr "Invertē"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "Grid every"
+msgstr "Režģis ik pa"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Find sunspots"
+msgstr "Atrast Saules plankumus"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Finding sunspots"
+msgstr "Meklē Saules plankumus"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "No sunspots found"
+msgstr "Saules plankumi nav atrasti"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "{0} sunspot found"
+msgid_plural "{0} sunspots found"
+msgstr[0] "Atrasts {0} Saules plankums"
+msgstr[1] "Atrasti {0} Saules plankumi"
+msgstr[2] "Atrasti {0} Saules plankumu"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Each spot: latitude, Carrington longitude, distance from the central meridian (west +) and area in millionths of the hemisphere. Click the disc for any place's position. Set the image north angle and mirroring so the grid's north is the Sun's."
+msgstr "Katrs plankums: platums, Kerringtona garums, attālums no centrālā meridiāna (rietumi +) un laukums puslodes miljonajās daļās. Noklikšķiniet uz diska, lai iegūtu vietas stāvokli. Iestatiet ziemeļu leņķi un spoguļattēlu, lai režģa ziemeļi būtu Saules."
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Heliographic grid"
+msgstr "Heliogrāfiskais režģis"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Click on the disc"
+msgstr "Noklikšķiniet uz diska"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Latitude {0:+0.0;-0.0}°, Carrington longitude {1:0.0}°, {2:+0.0;-0.0}° from the central meridian (west +)"
+msgstr "Platums {0:+0.0;-0.0}°, Kerringtona garums {1:0.0}°, {2:+0.0;-0.0}° no centrālā meridiāna (rietumi +)"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "Wavelet sharpen"
 msgstr "Viļņveidoļu asināšana"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Wavelet sharpening"
 msgstr "Viļņveidoļu asināšana"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "The sweet spot is the uneven brightness an H-alpha etalon leaves across the disc; a gradient from a tilted filter goes too. Limb darkening stays: flatten it separately."
+msgstr "Gaišais plankums (sweet spot) ir nevienmērīgais spožums, ko H-alfa etalons atstāj uz diska; pazūd arī sasvērta filtra gradients. Malas aptumšošanās paliek: izlīdziniet to atsevišķi."
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Disc"
+msgstr "Disks"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Stitch mosaic tiles…"
@@ -6169,8 +6696,8 @@ msgid "Solar & lunar tools"
 msgstr "Saules un Mēness rīki"
 
 #: Sidralune/Views/PlanetaryView.cs
-msgid "Planetary: open video (SER/AVI)"
-msgstr "Planētas: atvērt video (SER/AVI)"
+msgid "Planetary: open video (SER/AVI/MP4/MOV)"
+msgstr "Planētas: atvērt video (SER/AVI/MP4/MOV)"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Planetary: lucky stacking"
@@ -6684,6 +7211,26 @@ msgstr "Tonis"
 msgid "Align RGB channels"
 msgstr "Izlīdzināt RGB kanālus"
 
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Wiener {0:0.0} px, K {1:0.####}"
+msgstr "Wiener {0:0.0} px, K {1:0.####}"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Wiener with {0}, K {1:0.####}"
+msgstr "Wiener ar {0}, K {1:0.####}"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Steps: none"
+msgstr "Soļi: nav"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Steps: {0}"
+msgstr "Soļi: {0}"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "PSF: {0}"
+msgstr "PSF: {0}"
+
 #: Sidralune/Views/ProcessingView.cs
 msgid "Align channels"
 msgstr "Izlīdzināt kanālus"
@@ -6700,6 +7247,10 @@ msgstr "Pārvērst profilā…"
 msgid "Colour"
 msgstr "Krāsa"
 
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Sharpen the luminance only"
+msgstr "Asināt tikai spožumu"
+
 #: Sidralune/Views/ProcessingView.cs
 msgid "PSF"
 msgstr "PSF"
@@ -6711,6 +7262,10 @@ msgstr "No zvaigznēm (empīriska)"
 #: Sidralune/Views/ProcessingView.cs
 msgid "Gaussian"
 msgstr "Gausa"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "From an image…"
+msgstr "No attēla…"
 
 #: Sidralune/Views/ProcessingView.cs
 msgid "Moffat"
@@ -6736,6 +7291,10 @@ msgstr "Gredzenu mazināšana"
 msgid "Wiener K"
 msgstr "Wiener K"
 
+#: Sidralune/Views/PlanetaryView.cs
+msgid "An image of a star, or of a moon of the planet"
+msgstr "Zvaigznes vai planētas pavadoņa attēls"
+
 #: Sidralune/Views/ProcessingView.cs
 msgid "Measure FWHM"
 msgstr "Mērīt FWHM"
@@ -6759,6 +7318,54 @@ msgstr "Lietot viļņveidoļu asināšanu"
 #: Sidralune/Views/ProcessingView.cs
 msgid "Strength"
 msgstr "Stiprums"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Protect limb"
+msgstr "Aizsargāt malu"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Suppress halos"
+msgstr "Slāpēt oreolus"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Limb & halos"
+msgstr "Mala un oreoli"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Balance"
+msgstr "Līdzsvars"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Normalise the colour"
+msgstr "Normalizēt krāsu"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Gamma"
+msgstr "Gamma"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Contrast"
+msgstr "Kontrasts"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Straight curve"
+msgstr "Taisna līkne"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Colour & tone"
+msgstr "Krāsa un tonis"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Add a caption under the image"
+msgstr "Pievienot parakstu zem attēla"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Sharpening presets"
+msgstr "Asināšanas iestatījumu kopas"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "{0} is not a sharpening preset"
+msgstr "{0} nav asināšanas iestatījumu kopa"
 
 #: Sidralune/Views/ProcessingView.cs
 msgid "Multiscale wavelet denoise"
@@ -7512,6 +8119,10 @@ msgstr "Par"
 msgid "Site"
 msgstr "Vieta"
 
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Scale"
+msgstr "Mērogs"
+
 #: Sidralune/Views/SettingsView.cs
 msgid "Latitude (°, N positive)"
 msgstr "Platums (°, N pozitīvs)"
@@ -7731,6 +8342,22 @@ msgstr "Nekas netiek lejupielādēts automātiski. Ieteiktās datu kopas ir iepr
 msgid "Observer"
 msgstr "Novērotājs"
 
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Instrument"
+msgstr "Instruments"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Scale (″/px)"
+msgstr "Mērogs (″/px)"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "The object, the time and the central meridian come from the image; the instrument and the scale start from the equipment in use."
+msgstr "Objekts, laiks un centrālais meridiāns nāk no attēla; instruments un mērogs sākas no izmantotā aprīkojuma."
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Caption"
+msgstr "Paraksts"
+
 #: Sidralune/Views/SettingsView.cs
 msgid "Age (affects dark-adapted pupil)"
 msgstr "Vecums (ietekmē tumsai pielāgoto zīlīti)"
@@ -7850,6 +8477,18 @@ msgstr "Provēšanas renderēšanas nolūks"
 #: Sidralune/Views/SettingsView.cs
 msgid "Choose…"
 msgstr "Izvēlēties…"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "None: the frames are used as recorded"
+msgstr "Nav: kadri tiek izmantoti tādi, kādi ierakstīti"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Taken from each video: {0}"
+msgstr "Atņem no katra video: {0}"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Show clipped areas"
+msgstr "Rādīt nogrieztos apgabalus"
 
 #: Sidralune/Views/SettingsView.cs
 msgid "Gamut warning colour"
@@ -8812,8 +9451,8 @@ msgid "Moon: libration l = {0:+0.00;-0.00}°, b = {1:+0.00;-0.00}°, axis PA {2:
 msgstr "Mēness: librācija l = {0:+0.00;-0.00}°, b = {1:+0.00;-0.00}°, ass PA {2:0.0}°, kolongitūda {3:0.0}°"
 
 #: Sidralune/Views/SolarSystemView.cs
-msgid "Jupiter: CM System I {0:0.0}°, II {1:0.0}°, III {2:0.0}°  (GRS transits when System II ≈ GRS longitude, see JUPOS)"
-msgstr "Jupiters: CM System I {0:0.0}°, II {1:0.0}°, III {2:0.0}°  (GRS šķērso, kad System II ≈ GRS garums, sk. JUPOS)"
+msgid "Jupiter: CM System I {0:0.0}°, II {1:0.0}°, III {2:0.0}°"
+msgstr "Jupiters: CM sistēma I {0:0.0}°, II {1:0.0}°, III {2:0.0}°"
 
 #: Sidralune/Views/SolarSystemView.cs
 msgid "Saturn: ring tilt B = {0:+0.00;-0.00}°, P = {1:0.00}°"
@@ -8836,6 +9475,22 @@ msgid "Transits and occultations (local time); ✓ = Jupiter above 10° in a dar
 msgstr "Tranzīti un aizklāšanas (vietējais laiks); ✓ = Jupiters virs 10° tumšās debesīs"
 
 #: Sidralune/Views/SolarSystemView.cs
+msgid "{0}: longitude {1:0.0}° on the central meridian (local time); ✓ = above 10° in a dark sky"
+msgstr "{0}: garums {1:0.0}° centrālajā meridiānā (vietējais laiks); ✓ = virs 10° tumšās debesīs"
+
+#: Sidralune/Views/SolarSystemView.cs
+msgid "altitude {0:0}°"
+msgstr "augstums {0:0}°"
+
+#: Sidralune/Views/SolarSystemView.cs
+msgid "Central meridian transits (7 days)"
+msgstr "Centrālā meridiāna šķērsojumi (7 dienas)"
+
+#: Sidralune/Views/SolarSystemView.cs
+msgid "Longitude (°)"
+msgstr "Garums (°)"
+
+#: Sidralune/Views/SolarSystemView.cs
 msgid "Jupiter's Galilean moons (as seen in binoculars: north up, west right)"
 msgstr "Jupitera Galileja pavadoņi (kā binoklī: ziemeļi augšā, rietumi pa labi)"
 
@@ -8846,6 +9501,14 @@ msgstr "Notikums"
 #: Sidralune/Views/SolarSystemView.cs
 msgid "Time (UTC)"
 msgstr "Laiks (UTC)"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Weight (%)"
+msgstr "Svars (%)"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Made with Sidralune {0}"
+msgstr "Veidots ar Sidralune {0}"
 
 #: Sidralune/Views/SolarSystemView.cs
 msgid "Star mag"

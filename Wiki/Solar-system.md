@@ -70,13 +70,15 @@ A text report for the current time and site:
 - a table of the Sun, Moon and planets with magnitude, diameter, illuminated fraction, elongation, altitude, and rise, transit and set times,
 - **Sun**: position angle of the rotation axis P, heliographic latitude of the disc centre B0, longitude of the central meridian L0 and the Carrington rotation number, for solar observers,
 - **Moon**: libration in longitude and latitude, position angle of the axis, and the Sun's selenographic colongitude (which tells you where the terminator is),
-- **Jupiter**: central meridian longitudes in Systems I, II and III, for planning Great Red Spot transits,
-- **Saturn**: ring tilt B and position angle P,
-- **Mars, Jupiter, Saturn, Venus**: central meridian, sub-Earth latitude and pole position angle.
+- **Venus, Mars, Jupiter, Saturn**: central meridian, sub-Earth latitude and pole position angle, in that order,
+- **Jupiter**, under its line: central meridian longitudes in Systems I, II and III, for planning Great Red Spot transits,
+- **Saturn**, under its line: ring tilt B and position angle P.
 
 **Refresh for current time** updates the report after you change the time.
 
 The **Jupiter's Galilean moons** diagram at the top shows Io, Europa, Ganymede and Callisto east and west of Jupiter as in binoculars (north up, west right).
+
+**Central meridian transits (7 days)** lists when a longitude is on a planet's central meridian over the next week, in local time: choose Jupiter (and its **System I**, **II** or **III**), Saturn or Mars, and enter the **Longitude (°)**. Transits marked ✓ happen with the planet higher than 10° in a sky darker than civil twilight. Use it to know when a feature faces you: for the Great Red Spot, enter its current System II longitude, which JUPOS and other amateur projects keep track of, or click it on a derotated image in [Planetary → Derotation](Planetary,-lunar-and-solar-imaging#clicking-a-feature), which fills the longitude in for you. The longitude is remembered.
 
 **Galilean moon events (7 days)** lists the start and end of every transit (moon crossing Jupiter's disc) and occultation (moon hidden behind Jupiter) in the next week, in local time. Events marked ✓ happen with Jupiter higher than 10° in a sky darker than civil twilight.
 

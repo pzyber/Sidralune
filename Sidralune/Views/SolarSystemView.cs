@@ -496,20 +496,24 @@ namespace Sidralune.Views
                 double ll, lb, lpa;
                 PlanetPhysics.MoonLibration(ctx.JdTT, out ll, out lb, out lpa);
                 sb.AppendLine(T("Moon: libration l = {0:+0.00;-0.00}°, b = {1:+0.00;-0.00}°, axis PA {2:0.0}°, colongitude {3:0.0}°", ll, lb, lpa, PlanetPhysics.MoonColongitude(ctx.JdTT)));
-                var jp = ctx.BodyPlace(Body.Jupiter);
-                var toJ = EphemerisManager.Position(Body.Jupiter, ctx.JdTT - jp.LightTimeDays) - EphemerisManager.Position(Body.Earth, ctx.JdTT);
-                double s1, s2, s3;
-                PlanetPhysics.JupiterCentralMeridians(ctx.JdTT, toJ, jp.LightTimeDays, out s1, out s2, out s3);
-                sb.AppendLine(T("Jupiter: CM System I {0:0.0}°, II {1:0.0}°, III {2:0.0}°  (GRS transits when System II ≈ GRS longitude, see JUPOS)", s1, s2, s3));
-                var sp = ctx.BodyPlace(Body.Saturn);
-                double rb, rp, ru; PlanetPhysics.SaturnRings(ctx.JdTT, sp, out rb, out rp, out ru);
-                sb.AppendLine(T("Saturn: ring tilt B = {0:+0.00;-0.00}°, P = {1:0.00}°", rb, rp));
-                foreach (Body b in new[] { Body.Mars, Body.Jupiter, Body.Saturn, Body.Venus })
+                // the planets outward from the Sun, each with its own extra line under it
+                foreach (Body b in new[] { Body.Venus, Body.Mars, Body.Jupiter, Body.Saturn })
                 {
                     var p = ctx.BodyPlace(b);
                     var to = EphemerisManager.Position(b, ctx.JdTT - p.LightTimeDays) - EphemerisManager.Position(Body.Earth, ctx.JdTT);
                     double cm, slat, pa; PlanetPhysics.Orientation(b, ctx.JdTT, to, p.LightTimeDays, out cm, out slat, out pa);
-                    sb.AppendLine(T("{0}: central meridian {1:0.0}°, sub-Earth latitude {2:+0.0;-0.0}°, pole PA {3:0.0}°", b, cm, slat, pa));
+                    sb.AppendLine(T("{0}: central meridian {1:0.0}°, sub-Earth latitude {2:+0.0;-0.0}°, pole PA {3:0.0}°", Core.Ephemeris.BodyNames.Name(b), cm, slat, pa));
+                    if (b == Body.Jupiter)
+                    {
+                        double s1, s2, s3;
+                        PlanetPhysics.JupiterCentralMeridians(ctx.JdTT, to, p.LightTimeDays, out s1, out s2, out s3);
+                        sb.AppendLine(T("Jupiter: CM System I {0:0.0}°, II {1:0.0}°, III {2:0.0}°", s1, s2, s3));
+                    }
+                    else if (b == Body.Saturn)
+                    {
+                        double rb, rp, ru; PlanetPhysics.SaturnRings(ctx.JdTT, p, out rb, out rp, out ru);
+                        sb.AppendLine(T("Saturn: ring tilt B = {0:+0.00;-0.00}°, P = {1:0.00}°", rb, rp));
+                    }
                 }
                 info.Text = sb.ToString();
                 moons.Moons = GalileanMoons.Positions(ctx.JdTT);
@@ -531,13 +535,68 @@ namespace Sidralune.Views
                 });
             });
             phenBtn.AutoSizeToText();
-            _galileanJob.Guard(phenBtn);
+            // when a longitude (a feature such as the Great Red Spot) is on the central meridian
+            var cmBodies = new[] { Body.Jupiter, Body.Saturn, Body.Mars };
+            _cmPlanet = Ui.Combo(cmBodies.Select(b => (object)BodyNames.Name(b)).ToArray());
+            _cmPlanet.Width = 100;
+            _cmSystem = Ui.Combo(T("System I"), T("System II"), T("System III"));
+            _cmSystem.SelectedIndex = 1;
+            _cmSystem.Width = 100;
+            _cmPlanet.SelectedIndexChanged += (s, e) => _cmSystem.Enabled = _cmPlanet.SelectedIndex == 0; // Jupiter's
+            _cmLon = Ui.Num((decimal)Math.Max(0, Math.Min(360, AppState.Settings.CmLongitude)), 0, 360, 1);
+            _cmLon.Width = 80;
+            _cmRun = () =>
+            {
+                var b = cmBodies[Math.Max(0, _cmPlanet.SelectedIndex)];
+                int system = b == Body.Jupiter ? _cmSystem.SelectedIndex + 1 : 3;
+                double lon = (double)_cmLon.Value;
+                AppState.Settings.CmLongitude = lon;
+                AppState.Save();
+                string what = BodyNames.Name(b) + (b == Body.Jupiter ? " (" + _cmSystem.Text + ")" : "");
+                List<double> found = null;
+                double jd = AppState.Now.JdTT;
+                _galileanJob.Run(T("Central meridian transits"), t => found = CentralMeridians.Transits(b, system, lon, jd, 7), () =>
+                {
+                    var site = AppState.Site;
+                    phen.Text = T("{0}: longitude {1:0.0}° on the central meridian (local time); ✓ = above 10° in a dark sky", what, lon) + "\r\n\r\n" + string.Join("\r\n", found.Select(j =>
+                    {
+                        var at = AstroTime.FromTT(j);
+                        double alt = AstroEvents.BodyAltitude(b, site, at);
+                        bool vis = alt > 10 && AstroEvents.SunAltitudeFast(site, at) < -6;
+                        return (vis ? "✓ " : "  ") + Local(at) + "  " + T("altitude {0:0}°", alt);
+                    }));
+                });
+            };
+            var cmBtn = new FlatButton(T("Central meridian transits (7 days)"), Icons.Target, (s, e) => _cmRun());
+            cmBtn.AutoSizeToText();
+            _galileanJob.Guard(phenBtn, cmBtn);
+            var cmBar = Ui.Toolbar(_cmPlanet, _cmSystem, new Label { Text = T("Longitude (°)"), AutoSize = true, Margin = new Padding(6, 6, 0, 0), Tag = "dim" }, _cmLon, cmBtn);
             panel.Controls.Add(info);
             panel.Controls.Add(phen);
             panel.Controls.Add(moons);
+            panel.Controls.Add(cmBar);
             panel.Controls.Add(Ui.Toolbar(refresh, phenBtn));
             panel.VisibleChanged += (s, e) => { if (panel.Visible && info.Text.Length == 0) upd(); };
             return panel;
+        }
+
+        private ComboBox _cmPlanet, _cmSystem;
+        private NumericUpDown _cmLon;
+        private Action _cmRun;
+
+        /// <summary>
+        /// Shows when a longitude is on a planet's central meridian over the coming week (Planets &amp; moons), as asked
+        /// from a feature clicked on a planetary image: system 1, 2 or 3 for Jupiter.
+        /// </summary>
+        public void ShowCentralMeridianTransits(Body b, int system, double lonDeg)
+        {
+            int i = Array.IndexOf(new[] { Body.Jupiter, Body.Saturn, Body.Mars }, b);
+            if (i < 0) return; // only these have transits listed
+            _tabs.Select(2);
+            _cmPlanet.SelectedIndex = i;
+            if (b == Body.Jupiter) _cmSystem.SelectedIndex = Math.Max(0, Math.Min(2, system - 1));
+            _cmLon.Value = (decimal)Math.Round(((lonDeg % 360) + 360) % 360, 1);
+            _cmRun();
         }
 
         private class MoonDiagram : Control, IThemed

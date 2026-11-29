@@ -962,6 +962,18 @@ msgid "Analysing {0} frames"
 msgstr "Analiza {0} snimki"
 
 #: Sidralune.Imaging/Planetary/LuckyStacker.cs
+msgid "Not derotated: the frames have no time stamps"
+msgstr "Bez derotacije: kadrovi nemaju vremenske oznake"
+
+#: Sidralune.Imaging/Planetary/LuckyStacker.cs Sidralune/Views/PlanetaryView.cs
+msgid "Measuring the orientation"
+msgstr "Mjeri se orijentacija"
+
+#: Sidralune.Imaging/Planetary/LuckyStacker.cs
+msgid "derotated to {0:HH:mm:ss} UT, over {1:0.0}° of rotation"
+msgstr "derotirano na {0:HH:mm:ss} UT, preko {1:0.0}° vrtnje"
+
+#: Sidralune.Imaging/Planetary/LuckyStacker.cs
 msgid "Building reference from {0} best frames"
 msgstr "Izrada reference od {0} najboljih snimki"
 
@@ -987,6 +999,14 @@ msgstr "Sve snimke odbačene"
 #: Sidralune.Imaging/Planetary/Preprocessor.cs
 msgid "{0} of {1} frames written ({2} rejected), crop {3}×{4}"
 msgstr "Zapisano {0} od {1} snimki ({2} odbačeno), obrezivanje {3}×{4}"
+
+#: Sidralune.Imaging/Planetary/SharpenProfile.cs
+msgid "The PSF image {0} is not there"
+msgstr "Snimka PSF-a {0} ne postoji"
+
+#: Sidralune.Imaging/Processing/Deconvolution.cs
+msgid "The PSF image has no star or other point of light in it"
+msgstr "Snimka PSF-a nema zvijezdu ni drugu svijetlu točku"
 
 #: Sidralune.Imaging/Stacking/StackingEngine.cs
 msgid "Unreadable: {0}"
@@ -3200,6 +3220,42 @@ msgstr "Kalibracija AO nije uspjela: zvijezda se nije pomaknula s AO koracima po
 #: Sidralune.Devices/Serial/SxAo.cs
 msgid "The SX AO reports firmware 000: it needs its firmware flashed again."
 msgstr "SX AO javlja firmver 000: firmver treba ponovno učitati."
+
+#: Sidralune.Imaging/IO/FrameSources.cs
+msgid "The dark is {0}×{1}, the video {2}×{3}: they must be the same size, from the same camera and settings"
+msgstr "Tamna snimka je {0}×{1}, video {2}×{3}: moraju biti iste veličine, s iste kamere i postavki"
+
+#: Sidralune.Imaging/IO/FrameSources.cs
+msgid "{0} is not the same size or kind of video as {1}"
+msgstr "{0} nije video iste veličine ili vrste kao {1}"
+
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "Windows Media Foundation is not available on this computer (on the N editions of Windows, install the Media Feature Pack)"
+msgstr "Windows Media Foundation nije dostupan na ovom računalu (na N izdanjima sustava Windows instalirajte Media Feature Pack)"
+
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "{0} was not found"
+msgstr "{0} nije pronađen"
+
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "{0} could not be opened as a video: {1}"
+msgstr "{0} nije moguće otvoriti kao video: {1}"
+
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "Windows has no decoder for the video in {0} (0x{1:X8}); for HEVC, install the HEVC Video Extensions from the Microsoft Store"
+msgstr "Windows nema dekoder za video u {0} (0x{1:X8}); za HEVC instalirajte HEVC Video Extensions iz trgovine Microsoft Store"
+
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "The frame size changes during {0}"
+msgstr "Veličina sličica mijenja se u {0}"
+
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "No video frames found in {0}"
+msgstr "U {0} nisu pronađene sličice videa"
+
+#: Sidralune.Imaging/IO/MediaFoundation.cs
+msgid "Opening {0} needs about {1:0.0} GB in the temporary folder for its decoded frames, and {2:0.0} GB is free. Crop the video, or make it shorter, in the program that recorded it."
+msgstr "Otvaranje {0} treba oko {1:0.0} GB u privremenoj mapi za dekodirane sličice, a slobodno je {2:0.0} GB. Obrežite video ili ga skratite u programu kojim je snimljen."
 
 #: Sidralune/Views/ObservatoryView.Guiding.cs
 msgid "The AO is not calibrated yet: it is calibrated after the mount when guiding starts."
@@ -5823,12 +5879,31 @@ msgid "Opening sequence"
 msgstr "Otvaranje slijeda"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "The dark is {0}×{1} and the video {2}×{3}: the dark is not taken from it"
+msgstr "Tamna snimka je {0}×{1}, a video {2}×{3}: tamna snimka se od njega ne oduzima"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Dark frames: a video or images taken with the telescope covered, at the planet's exposure, gain and temperature"
+msgstr "Tamne snimke: video ili slike snimljene s pokrivenim teleskopom, s ekspozicijom, pojačanjem i temperaturom planeta"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Making the master dark"
+msgstr "Izrada glavne tamne snimke"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "{0}, {1} frame"
+msgid_plural "{0}, {1} frames"
+msgstr[0] "{0}, {1} sličica"
+msgstr[1] "{0}, {1} sličice"
+msgstr[2] "{0}, {1} sličica"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "{0}: {1} frames, {2}×{3}, {4}-bit"
 msgstr "{0}: {1} snimki, {2}×{3}, {4}-bitno"
 
 #: Sidralune/Views/PlanetaryView.cs
-msgid "Open a SER/AVI video or an image sequence"
-msgstr "Otvorite video SER/AVI ili niz slika"
+msgid "Open a SER/AVI/MP4/MOV video or an image sequence"
+msgstr "Otvorite video SER/AVI/MP4/MOV ili niz slika"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Frame quality"
@@ -5895,8 +5970,8 @@ msgid "Reading frame"
 msgstr "Čitanje snimke"
 
 #: Sidralune/Views/PlanetaryView.cs
-msgid "Open a SER/AVI (ideally centred in Pre-process) and press Stack"
-msgstr "Otvorite SER/AVI (idealno centriran u Predobradi) i kliknite Analiziraj i složi"
+msgid "Open a SER/AVI/MP4/MOV (ideally centred in Pre-process) and press Stack"
+msgstr "Otvorite SER/AVI/MP4/MOV (idealno centriran u Predobradi) i kliknite Analiziraj i složi"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Frame quality (sorted)"
@@ -5911,8 +5986,16 @@ msgid "Stack %:"
 msgstr "Složi %:"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "Derotate:"
+msgstr "Derotiraj:"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "Analyse & stack"
 msgstr "Analiziraj i složi"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "knee {0}%"
+msgstr "koljeno {0}%"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Nothing stacked yet: open a sequence and click Analyse & stack"
@@ -5921,6 +6004,10 @@ msgstr "Još ništa nije složeno: otvorite slijed i kliknite Analiziraj i slož
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Next stack"
 msgstr "Sljedeći složaj"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Use the knee"
+msgstr "Koristi koljeno"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Save stacks…"
@@ -5935,12 +6022,96 @@ msgid "Stacking options"
 msgstr "Mogućnosti slaganja"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "Label Jupiter's moons"
+msgstr "Označi Jupiterove mjesece"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Best {0}%: {1} frame"
+msgid_plural "Best {0}%: {1} frames"
+msgstr[0] "Najboljih {0}%: {1} sličica"
+msgstr[1] "Najboljih {0}%: {1} sličice"
+msgstr[2] "Najboljih {0}%: {1} sličica"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "too few frames to measure the detail"
+msgstr "premalo sličica za mjerenje detalja"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "signal down to the pixels (2 px): finer sampling would show more"
+msgstr "signal sve do piksela (2 px): gušće uzorkovanje pokazalo bi više"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "signal down to {0:0.0} px"
+msgstr "signal do {0:0.0} px"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "the telescope's limit {0:0.00}″ (λ/D at 550 nm)"
+msgstr "granica teleskopa {0:0.00}″ (λ/D pri 550 nm)"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "the quality curve's knee suggests {0}%"
+msgstr "koljeno krivulje kvalitete predlaže {0}%"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "{0}'s shadow"
+msgstr "sjena {0}"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Applying the profile"
+msgstr "Primjena profila"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Deconvolution {0:0.0} px, {1} iterations"
+msgstr "Dekonvolucija {0:0.0} px, iteracije: {1}"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Deconvolution with {0}, {1} iterations"
+msgstr "Dekonvolucija s {0}, iteracije: {1}"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "Open a stacked planetary image (TIFF/FITS/PNG) or send one from Stacking"
 msgstr "Otvorite složenu sliku planeta (TIFF/FITS/PNG) ili je pošaljite iz Slaganja"
 
 #: Sidralune/Views/PlanetaryView.cs Sidralune/Views/ProcessingView.cs
 msgid "Wavelets"
 msgstr "Valići"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Radius"
+msgstr "Polumjer"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Amount"
+msgstr "Količina"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Unsharp mask"
+msgstr "Maska izoštravanja"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Bilateral"
+msgstr "Bilateralni"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Sigma"
+msgstr "Sigma"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Bilateral, then sigma"
+msgstr "Bilateralni, zatim sigma"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgctxt "sharpening"
+msgid "Profile"
+msgstr "Profil"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "When opening"
+msgstr "Pri otvaranju"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Apply the profile"
+msgstr "Primijeni profil"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Layer {0}"
@@ -5957,10 +6128,6 @@ msgstr "FWHM dekonv."
 #: Sidralune/Views/PlanetaryView.cs Sidralune/Views/ProcessingView.cs
 msgid "Iterations"
 msgstr "Iteracije"
-
-#: Sidralune/Views/PlanetaryView.cs
-msgid "Richardson-Lucy deconvolution (TV)"
-msgstr "Dekonvolucija Richardson-Lucy (TV)"
 
 #: Sidralune/Views/PlanetaryView.cs Sidralune/Views/ProcessingView.cs
 msgid "Deconvolution"
@@ -5979,12 +6146,87 @@ msgid "Aligning colour channels"
 msgstr "Poravnavanje kanala boja"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "Revert to the opened image"
+msgstr "Vrati na otvorenu snimku"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "Save result…"
 msgstr "Spremi rezultat…"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "Saved. These settings are now the {0} profile."
+msgstr "Spremljeno. Ove postavke sada su profil za {0}."
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Sharpen files…"
+msgstr "Izoštri datoteke…"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Watch folder…"
+msgstr "Prati mapu…"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Save preset…"
+msgstr "Spremi predložak…"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Load preset…"
+msgstr "Učitaj predložak…"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Richardson-Lucy (TV)"
+msgstr "Richardson-Lucy (TV)"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Wiener"
+msgstr "Wiener"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Sharpening images"
+msgstr "Izoštravanje snimaka"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "Layer sliders amplify the à trous (B3 spline) detail scales 1, 2, 4, 8, 16, 32 px. Denoise soft-thresholds the finest layers against the measured noise. Apply deconvolution before wavelets."
 msgstr "Klizači slojeva pojačavaju ljestvice detalja à trous (B3 spline) 1, 2, 4, 8, 16, 32 px. Uklanjanje šuma meko prag-filtrira najfinije slojeve u odnosu na izmjereni šum. Dekonvoluciju primijenite prije valića."
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Could not sharpen {0}: {1}"
+msgstr "Nije moguće izoštriti {0}: {1}"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "{0} image sharpened and saved beside it, ending in _sharpened.tif"
+msgid_plural "{0} images sharpened and saved beside them, ending in _sharpened.tif"
+msgstr[0] "{0} snimka izoštrena i spremljena pokraj izvornika, sa završetkom _sharpened.tif"
+msgstr[1] "{0} snimke izoštrene i spremljene pokraj izvornika, sa završetkom _sharpened.tif"
+msgstr[2] "{0} snimaka izoštreno i spremljeno pokraj izvornika, sa završetkom _sharpened.tif"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Stop watching"
+msgstr "Zaustavi praćenje"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Watching {0}"
+msgstr "Prati se {0}"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Sharpened {0}"
+msgstr "Izoštreno: {0}"
+
+#: Sidralune/Views/PlanetaryView.cs Sidralune/Views/SolarSystemView.cs
+msgid "System I"
+msgstr "Sustav I"
+
+#: Sidralune/Views/PlanetaryView.cs Sidralune/Views/SolarSystemView.cs
+msgid "System III"
+msgstr "Sustav III"
+
+#: Sidralune/Views/PlanetaryView.cs Sidralune/Views/SolarSystemView.cs
+msgid "System II"
+msgstr "Sustav II"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Observation report"
+msgstr "Izvještaj o promatranju"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Add stacked images of the same planet (times from FITS DATE-OBS or WinJUPOS file names)"
@@ -6011,6 +6253,18 @@ msgid "Target time (UTC)"
 msgstr "Ciljno vrijeme (UTC)"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "Central meridian (I / II / III)"
+msgstr "Središnji meridijan (I / II / III)"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Central meridian"
+msgstr "Središnji meridijan"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Images"
+msgstr "Slike"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "Limb darkening comp."
 msgstr "Komp. zatamnj. ruba"
 
@@ -6019,11 +6273,55 @@ msgid "Compensate"
 msgstr "Kompenziraj"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "Leave out beyond (°)"
+msgstr "Izostavi iznad (°)"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Weight of the farthest (%)"
+msgstr "Težina najudaljenije (%)"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Moons"
+msgstr "Mjeseci"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Follow moons and shadows"
+msgstr "Prati mjesece i sjene"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Animation frames"
+msgstr "Sličice animacije"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Frames per second"
+msgstr "Sličica u sekundi"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "{0} image"
 msgid_plural "{0} images, in time order"
 msgstr[0] "{0} slika"
 msgstr[1] "{0} slike, vremenskim redom"
 msgstr[2] "{0} slika, vremenskim redom"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "span {0:0.0} min"
+msgstr "raspon {0:0.0} min"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Derotated to the target time"
+msgstr "Derotirano na ciljno vrijeme"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Map"
+msgstr "Karta"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Map in System II longitudes, from 360° at the left to 0° at the right, latitudes +90° to -90°"
+msgstr "Karta u duljinama sustava II, od 360° lijevo do 0° desno, širine od +90° do -90°"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Map in longitudes from 360° at the left to 0° at the right, latitudes +90° to -90°"
+msgstr "Karta u duljinama od 360° lijevo do 0° desno, širine od +90° do -90°"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Loading {0} image"
@@ -6055,6 +6353,104 @@ msgstr "Derotiranje"
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Disc radius {0:0.0} px · pole PA {1:0.0}° · sub-Earth lat {2:+0.0;-0.0}° · span {3:0.0} min"
 msgstr "Polumjer diska {0:0.0} px · PA pola {1:0.0}° · šir. točke prema Zemlji {2:+0.0;-0.0}° · raspon {3:0.0} min"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "{0} of {1} image used: the others are more than {2}° of rotation from the target time"
+msgid_plural "{0} of {1} images used: the others are more than {2}° of rotation from the target time"
+msgstr[0] "Upotrijebljena {0} od {1} slike: ostale su više od {2}° vrtnje od ciljnog vremena"
+msgstr[1] "Upotrijebljene {0} od {1} slika: ostale su više od {2}° vrtnje od ciljnog vremena"
+msgstr[2] "Upotrijebljeno {0} od {1} slika: ostale su više od {2}° vrtnje od ciljnog vremena"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "R, G and B combined into colour"
+msgstr "R, G i B spojeni u boju"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "R, G and B combined into colour, with {0} as the luminance"
+msgstr "R, G i B spojeni u boju, s {0} kao luminancijom"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Colour images with {0} as the luminance"
+msgstr "Slike u boji s {0} kao luminancijom"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Colour needs R, G and B: these filters were stacked together"
+msgstr "Boja traži R, G i B: ovi filtri složeni su zajedno"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Click a feature on the planet for its longitude"
+msgstr "Kliknite detalj na planetu za njegovu duljinu"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Longitude {0:0.0}° ({1}), latitude {2:+0.0;-0.0}°"
+msgstr "Duljina {0:0.0}° ({1}), širina {2:+0.0;-0.0}°"
+
+#: Sidralune/Views/PlanetaryView.cs Sidralune/Views/SolarSystemView.cs
+msgid "Central meridian transits"
+msgstr "Prolasci kroz središnji meridijan"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Making the map"
+msgstr "Izrada karte"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Animation…"
+msgstr "Animacija…"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "An animation needs images taken at different times"
+msgstr "Animacija traži slike snimljene u različito vrijeme"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Animated GIF"
+msgstr "Animirani GIF"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "MP4 video"
+msgstr "MP4 video"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Making the animation"
+msgstr "Izrada animacije"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Animation saved: {0} frame"
+msgid_plural "Animation saved: {0} frames"
+msgstr[0] "Animacija spremljena: {0} sličica"
+msgstr[1] "Animacija spremljena: {0} sličice"
+msgstr[2] "Animacija spremljena: {0} sličica"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Report…"
+msgstr "Izvještaj…"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Web page"
+msgstr "Web-stranica"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Writing the report"
+msgstr "Pisanje izvještaja"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Report saved. Open it in a browser to read, print or save it as a PDF."
+msgstr "Izvještaj spremljen. Otvorite ga u pregledniku da ga pročitate, ispišete ili spremite kao PDF."
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Measure orientation"
+msgstr "Izmjeri orijentaciju"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "The planet must turn at least {0}° between the first and the last image to measure its orientation"
+msgstr "Planet se mora okrenuti barem {0}° između prve i posljednje slike da bi se izmjerila njegova orijentacija"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Image north angle {0:0.0}°, mirror-reversed"
+msgstr "Kut sjevera slike {0:0.0}°, zrcalno okrenuta"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Image north angle {0:0.0}°, not mirror-reversed"
+msgstr "Kut sjevera slike {0:0.0}°, nije zrcalno okrenuta"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Select the images to remove in the list"
@@ -6089,12 +6485,32 @@ msgid "Limb flattening"
 msgstr "Izravnavanje ruba"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "Sweet-spot flattening"
+msgstr "Izravnavanje sweet spota"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "Limb: centre ({0:0.0}, {1:0.0}), radius {2:0.0} px"
 msgstr "Rub: središte ({0:0.0}, {1:0.0}), polumjer {2:0.0} px"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "No disc found"
 msgstr "Disk nije pronađen"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Show the heliographic grid"
+msgstr "Prikaži heliografsku mrežu"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Detect the limb first"
+msgstr "Najprije pronađite rub"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Enter the time the image was taken (UTC)"
+msgstr "Unesite vrijeme snimanja slike (UTC)"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Set the limb by clicking"
+msgstr "Postavi rub klikanjem"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Detect limb"
@@ -6105,12 +6521,32 @@ msgid "Detecting the limb"
 msgstr "Traženje ruba"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "Click at least three points on the edge of the disc"
+msgstr "Kliknite barem tri točke na rubu diska"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Finish the limb"
+msgstr "Završi rub"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Click three or more points on the edge of the disc, spread round it"
+msgstr "Kliknite tri ili više točaka na rubu diska, raspoređenih uokolo"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "Flatten limb darkening"
 msgstr "Izravnaj zatamnjenje ruba"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Flattening limb darkening"
 msgstr "Izravnavanje zatamnjenja ruba"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Flatten the sweet spot"
+msgstr "Izravnaj sweet spot"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Flattening the sweet spot"
+msgstr "Izravnavanje sweet spota u tijeku"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Enhance prominences"
@@ -6121,8 +6557,52 @@ msgid "Enhancing prominences"
 msgstr "Isticanje protuberanci"
 
 #: Sidralune/Views/PlanetaryView.cs
-msgid "Colourise H-alpha"
-msgstr "Oboji H-alfa"
+msgid "Add a prominence exposure…"
+msgstr "Dodaj ekspoziciju protuberanci…"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "A longer exposure of the same disc, for the prominences"
+msgstr "Dulja ekspozicija istog diska, za protuberance"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Adding the prominences"
+msgstr "Dodavanje protuberanci"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "No disc found in {0}"
+msgstr "U {0} nije pronađen disk"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Invert the disc only"
+msgstr "Invertiraj samo disk"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Inverting the disc"
+msgstr "Invertiranje diska"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Add a prominence exposure lays the prominences of a longer exposure, taken the same way up, round the disc of this one, matched by their limbs. Invert the disc only shows the disc as a negative and keeps the prominences bright."
+msgstr "Dodaj ekspoziciju protuberanci postavlja protuberance iz dulje ekspozicije, snimljene u istom položaju, oko diska ove slike, usklađene po rubovima. Invertiraj samo disk prikazuje disk kao negativ i ostavlja protuberance svijetlima."
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Prominences"
+msgstr "Protuberance"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "H-alpha"
+msgstr "H-alfa"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Calcium K"
+msgstr "Kalcij K"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "White light"
+msgstr "Bijelo svjetlo"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Colourise"
+msgstr "Oboji"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Colourising"
@@ -6137,12 +6617,59 @@ msgid "Inverting"
 msgstr "Invertiranje"
 
 #: Sidralune/Views/PlanetaryView.cs
+msgid "Grid every"
+msgstr "Mreža svakih"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Find sunspots"
+msgstr "Pronađi Sunčeve pjege"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Finding sunspots"
+msgstr "Traženje Sunčevih pjega"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "No sunspots found"
+msgstr "Nisu pronađene Sunčeve pjege"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "{0} sunspot found"
+msgid_plural "{0} sunspots found"
+msgstr[0] "Pronađena je {0} Sunčeva pjega"
+msgstr[1] "Pronađene su {0} Sunčeve pjege"
+msgstr[2] "Pronađeno je {0} Sunčevih pjega"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Each spot: latitude, Carrington longitude, distance from the central meridian (west +) and area in millionths of the hemisphere. Click the disc for any place's position. Set the image north angle and mirroring so the grid's north is the Sun's."
+msgstr "Svaka pjega: širina, Carringtonova dužina, udaljenost od središnjeg meridijana (zapad +) i površina u milijuntinama polutke. Kliknite disk za položaj mjesta. Postavite kut sjevera i zrcaljenje tako da sjever mreže bude Sunčev."
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Heliographic grid"
+msgstr "Heliografska mreža"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Click on the disc"
+msgstr "Kliknite disk"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Latitude {0:+0.0;-0.0}°, Carrington longitude {1:0.0}°, {2:+0.0;-0.0}° from the central meridian (west +)"
+msgstr "Širina {0:+0.0;-0.0}°, Carringtonova dužina {1:0.0}°, {2:+0.0;-0.0}° od središnjeg meridijana (zapad +)"
+
+#: Sidralune/Views/PlanetaryView.cs
 msgid "Wavelet sharpen"
 msgstr "Izoštravanje valićima"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Wavelet sharpening"
 msgstr "Izoštravanje valićima"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "The sweet spot is the uneven brightness an H-alpha etalon leaves across the disc; a gradient from a tilted filter goes too. Limb darkening stays: flatten it separately."
+msgstr "Sweet spot je nejednolika svjetlina koju H-alfa etalon ostavlja na disku; nestaje i gradijent od nagnutog filtra. Zatamnjenje ruba ostaje: izravnajte ga zasebno."
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Disc"
+msgstr "Disk"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Stitch mosaic tiles…"
@@ -6169,8 +6696,8 @@ msgid "Solar & lunar tools"
 msgstr "Alati za Sunce i Mjesec"
 
 #: Sidralune/Views/PlanetaryView.cs
-msgid "Planetary: open video (SER/AVI)"
-msgstr "Planeti: otvori video (SER/AVI)"
+msgid "Planetary: open video (SER/AVI/MP4/MOV)"
+msgstr "Planeti: otvori video (SER/AVI/MP4/MOV)"
 
 #: Sidralune/Views/PlanetaryView.cs
 msgid "Planetary: lucky stacking"
@@ -6684,6 +7211,26 @@ msgstr "Nijansa"
 msgid "Align RGB channels"
 msgstr "Poravnaj kanale RGB"
 
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Wiener {0:0.0} px, K {1:0.####}"
+msgstr "Wiener {0:0.0} px, K {1:0.####}"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Wiener with {0}, K {1:0.####}"
+msgstr "Wiener s {0}, K {1:0.####}"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Steps: none"
+msgstr "Koraci: nema"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Steps: {0}"
+msgstr "Koraci: {0}"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "PSF: {0}"
+msgstr "PSF: {0}"
+
 #: Sidralune/Views/ProcessingView.cs
 msgid "Align channels"
 msgstr "Poravnaj kanale"
@@ -6700,6 +7247,10 @@ msgstr "Pretvori u profil…"
 msgid "Colour"
 msgstr "Boja"
 
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Sharpen the luminance only"
+msgstr "Izoštri samo luminanciju"
+
 #: Sidralune/Views/ProcessingView.cs
 msgid "PSF"
 msgstr "PSF"
@@ -6711,6 +7262,10 @@ msgstr "Iz zvijezda (empirijska)"
 #: Sidralune/Views/ProcessingView.cs
 msgid "Gaussian"
 msgstr "Gaussova"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "From an image…"
+msgstr "Iz snimke…"
 
 #: Sidralune/Views/ProcessingView.cs
 msgid "Moffat"
@@ -6736,6 +7291,10 @@ msgstr "Smanjenje prstenova"
 msgid "Wiener K"
 msgstr "Wiener K"
 
+#: Sidralune/Views/PlanetaryView.cs
+msgid "An image of a star, or of a moon of the planet"
+msgstr "Snimka zvijezde ili mjeseca planeta"
+
 #: Sidralune/Views/ProcessingView.cs
 msgid "Measure FWHM"
 msgstr "Izmjeri FWHM"
@@ -6759,6 +7318,54 @@ msgstr "Primijeni izoštravanje valićima"
 #: Sidralune/Views/ProcessingView.cs
 msgid "Strength"
 msgstr "Jačina"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Protect limb"
+msgstr "Zaštiti rub"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Suppress halos"
+msgstr "Priguši halo"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Limb & halos"
+msgstr "Rub i halo"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Balance"
+msgstr "Ravnoteža"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Normalise the colour"
+msgstr "Normaliziraj boju"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Gamma"
+msgstr "Gama"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Contrast"
+msgstr "Kontrast"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Straight curve"
+msgstr "Ravna krivulja"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Colour & tone"
+msgstr "Boja i ton"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Add a caption under the image"
+msgstr "Dodaj natpis ispod slike"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Sharpening presets"
+msgstr "Predlošci izoštravanja"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "{0} is not a sharpening preset"
+msgstr "{0} nije predložak izoštravanja"
 
 #: Sidralune/Views/ProcessingView.cs
 msgid "Multiscale wavelet denoise"
@@ -7512,6 +8119,10 @@ msgstr "O programu"
 msgid "Site"
 msgstr "Mjesto"
 
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Scale"
+msgstr "Mjerilo"
+
 #: Sidralune/Views/SettingsView.cs
 msgid "Latitude (°, N positive)"
 msgstr "Širina (°, N pozitivna)"
@@ -7731,6 +8342,22 @@ msgstr "Ništa se ne preuzima automatski. Preporučeni skupovi podataka unaprije
 msgid "Observer"
 msgstr "Promatrač"
 
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Instrument"
+msgstr "Instrument"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Scale (″/px)"
+msgstr "Mjerilo (″/px)"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "The object, the time and the central meridian come from the image; the instrument and the scale start from the equipment in use."
+msgstr "Objekt, vrijeme i središnji meridijan dolaze iz slike; instrument i mjerilo polaze od opreme u uporabi."
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Caption"
+msgstr "Natpis"
+
 #: Sidralune/Views/SettingsView.cs
 msgid "Age (affects dark-adapted pupil)"
 msgstr "Dob (utječe na zjenicu prilagođenu tami)"
@@ -7850,6 +8477,18 @@ msgstr "Namjena prikaza probe"
 #: Sidralune/Views/SettingsView.cs
 msgid "Choose…"
 msgstr "Odaberi…"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "None: the frames are used as recorded"
+msgstr "Nema: sličice se koriste kako su snimljene"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Taken from each video: {0}"
+msgstr "Oduzima se od svakog videa: {0}"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Show clipped areas"
+msgstr "Prikaži odrezana područja"
 
 #: Sidralune/Views/SettingsView.cs
 msgid "Gamut warning colour"
@@ -8812,8 +9451,8 @@ msgid "Moon: libration l = {0:+0.00;-0.00}°, b = {1:+0.00;-0.00}°, axis PA {2:
 msgstr "Mjesec: libracija l = {0:+0.00;-0.00}°, b = {1:+0.00;-0.00}°, PA osi {2:0.0}°, kolongituda {3:0.0}°"
 
 #: Sidralune/Views/SolarSystemView.cs
-msgid "Jupiter: CM System I {0:0.0}°, II {1:0.0}°, III {2:0.0}°  (GRS transits when System II ≈ GRS longitude, see JUPOS)"
-msgstr "Jupiter: CM System I {0:0.0}°, II {1:0.0}°, III {2:0.0}°  (GRS prolazi kad je System II ≈ duljina GRS-a, vidi JUPOS)"
+msgid "Jupiter: CM System I {0:0.0}°, II {1:0.0}°, III {2:0.0}°"
+msgstr "Jupiter: SM sustav I {0:0.0}°, II {1:0.0}°, III {2:0.0}°"
 
 #: Sidralune/Views/SolarSystemView.cs
 msgid "Saturn: ring tilt B = {0:+0.00;-0.00}°, P = {1:0.00}°"
@@ -8836,6 +9475,22 @@ msgid "Transits and occultations (local time); ✓ = Jupiter above 10° in a dar
 msgstr "Prolasci i okultacije (lokalno vrijeme); ✓ = Jupiter iznad 10° na tamnom nebu"
 
 #: Sidralune/Views/SolarSystemView.cs
+msgid "{0}: longitude {1:0.0}° on the central meridian (local time); ✓ = above 10° in a dark sky"
+msgstr "{0}: duljina {1:0.0}° na središnjem meridijanu (lokalno vrijeme); ✓ = iznad 10° na tamnom nebu"
+
+#: Sidralune/Views/SolarSystemView.cs
+msgid "altitude {0:0}°"
+msgstr "visina {0:0}°"
+
+#: Sidralune/Views/SolarSystemView.cs
+msgid "Central meridian transits (7 days)"
+msgstr "Prolasci kroz središnji meridijan (7 dana)"
+
+#: Sidralune/Views/SolarSystemView.cs
+msgid "Longitude (°)"
+msgstr "Duljina (°)"
+
+#: Sidralune/Views/SolarSystemView.cs
 msgid "Jupiter's Galilean moons (as seen in binoculars: north up, west right)"
 msgstr "Jupiterovi Galilejevi mjeseci (kao u dalekozoru: sjever gore, zapad desno)"
 
@@ -8846,6 +9501,14 @@ msgstr "Događaj"
 #: Sidralune/Views/SolarSystemView.cs
 msgid "Time (UTC)"
 msgstr "Vrijeme (UTC)"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Weight (%)"
+msgstr "Težina (%)"
+
+#: Sidralune/Views/PlanetaryView.cs
+msgid "Made with Sidralune {0}"
+msgstr "Izrađeno u Sidraluneu {0}"
 
 #: Sidralune/Views/SolarSystemView.cs
 msgid "Star mag"

@@ -134,6 +134,16 @@ namespace Sidralune.UI
         public bool GamutWarning { get { return _gamut; } set { if (_gamut != value) { _gamut = value; ProofingChanged?.Invoke(); Rebuild(); } } }
         private bool _gamut;
 
+        /// <summary>
+        /// Hatch the pixels at full scale in any channel (clipped: their detail is lost), magenta stripes, or red ones in
+        /// night vision mode. Zoomed out, a shown pixel is hatched when any pixel under it is clipped.
+        /// </summary>
+        public bool ShowClipping { get { return _clipping; } set { if (_clipping != value) { _clipping = value; if (_image != null) Rebuild(); } } }
+        private bool _clipping;
+
+        /// <summary>The level counted as clipped.</summary>
+        public const float ClippingLevel = Clipping.Level;
+
         /// <summary>Proof or GamutWarning was switched (also from the keyboard).</summary>
         public event Action ProofingChanged;
 
@@ -246,7 +256,7 @@ namespace Sidralune.UI
             int scale = _requestedScale = DisplayScale;
             var stretch = _stretch;
             var custom = CustomStretch;
-            bool inv = Invert, fc = FalseColor, night = Theme.Current.IsNight;
+            bool inv = Invert, fc = FalseColor, night = Theme.Current.IsNight, clip = _clipping;
             // colour management: from the image's profile to the monitor's (not for false colour, nor in night vision mode)
             bool managed = ColorSettings.Enabled && !night && !(fc && img.Channels == 1);
             var monitor = managed ? MonitorColor.For(this) : null;
@@ -290,6 +300,7 @@ namespace Sidralune.UI
                 if (Ending) return; // the program is ending: nothing more is drawn
                 if (bmp == null) bmp = fc && shown.Channels == 1 ? FalseColorBitmap(shown, tf) : BitmapIO.ToBitmap(shown, tf);
                 if (night) NightTint(bmp);
+                if (clip) MarkClipped(bmp, img, scale, night);
                 if (IsDisposed) { bmp.Dispose(); return; }
                 try
                 {
@@ -428,6 +439,39 @@ namespace Sidralune.UI
                         byte* px = row + x * 4; // B, G, R, A
                         int lum = (px[0] * 29 + px[1] * 150 + px[2] * 77) >> 8;
                         px[2] = (byte)lum; px[1] = (byte)(lum * 6 / 100); px[0] = (byte)(lum * 4 / 100);
+                    }
+                });
+            }
+            finally { bmp.UnlockBits(data); }
+        }
+
+        /// <summary>The clipped pixels of the whole image hatched on its bitmap, drawn at 1/scale.</summary>
+        private static unsafe void MarkClipped(Bitmap bmp, AstroImage img, int scale, bool night)
+        {
+            int W = img.Width, H = img.Height, ch = img.Channels;
+            var data = bmp.LockBits(new Rectangle(0, 0, bmp.Width, bmp.Height), ImageLockMode.ReadWrite, PixelFormat.Format32bppArgb);
+            try
+            {
+                int w = bmp.Width, h = bmp.Height, stride = data.Stride;
+                byte* scan0 = (byte*)data.Scan0;
+                byte r = 255, g = 0, b = night ? (byte)0 : (byte)255;
+                Parallel.For(0, h, y =>
+                {
+                    byte* row = scan0 + (long)y * stride;
+                    int y0 = y * scale, y1 = Math.Min(H, y0 + scale);
+                    for (int x = 0; x < w; x++)
+                    {
+                        int x0 = x * scale, x1 = Math.Min(W, x0 + scale);
+                        bool hit = false;
+                        for (int yy = y0; yy < y1 && !hit; yy++)
+                            for (int xx = x0; xx < x1 && !hit; xx++)
+                                for (int c = 0; c < ch; c++)
+                                    if (img.Data[c][yy * W + xx] >= ClippingLevel) { hit = true; break; }
+                        if (!hit) continue;
+                        byte* px = row + x * 4;
+                        // diagonal stripes, two pixels wide: coloured and black, so they stand out on any image
+                        if (((x + y) >> 1 & 1) == 0) { px[0] = b; px[1] = g; px[2] = r; }
+                        else { px[0] = 0; px[1] = 0; px[2] = 0; }
                     }
                 });
             }
