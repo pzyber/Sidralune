@@ -21,6 +21,12 @@ namespace Sidralune.Devices.Native.ToupTek
     /// <summary>Orion's StarShoot G cameras through starshootg.dll.</summary>
     public class StarShootProvider : ToupcamProvider { public StarShootProvider() : base("StarShoot", "starshoot", "starshootg.dll", "Starshootg_", "StarShoot") { } }
 
+    /// <summary>
+    /// SVBony's cameras that are ToupTek's, through svbonycam.dll. Its other cameras have an SDK of SVBony's own
+    /// (Svbony.SvbProvider): the two are told apart in the log, and each lists its own cameras.
+    /// </summary>
+    public class SvbonyCamProvider : ToupcamProvider { public SvbonyCamProvider() : base("SVBony (svbonycam)", "svbonycam", "svbonycam.dll", "Svbonycam_", "SVBony", "SVBony") { } }
+
     /// <summary>Bresser's cameras through bressercam.dll.</summary>
     public class BresserProvider : ToupcamProvider { public BresserProvider() : base("Bresser", "bresser", "bressercam.dll", "Bressercam_", "Bresser") { } }
 }

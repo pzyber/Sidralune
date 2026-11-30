@@ -17,6 +17,7 @@ namespace Sidralune.Devices.Native.ToupTek
         public string Name { get; }
         public string Prefix { get; }
         public bool Available => _sdk != null;
+        private readonly string _brand;
         public string Problem { get; private set; }
         public string Version => _sdk?.Version ?? "";
 
@@ -27,13 +28,18 @@ namespace Sidralune.Devices.Native.ToupTek
         /// <param name="dll">Its SDK's DLL.</param>
         /// <param name="functionPrefix">Starts the DLL's function names ("Altaircam_").</param>
         /// <param name="brandWord">A camera name with this in it is shown as it is; others get the maker's name before them.</param>
-        protected ToupcamProvider(string name, string prefix, string dll, string functionPrefix, string brandWord)
+        /// <param name="brand">The maker as its cameras show it, when that is not the provider's name (a maker with two SDKs).</param>
+        protected ToupcamProvider(string name, string prefix, string dll, string functionPrefix, string brandWord, string brand = null)
         {
+            _brand = brand ?? name;
             Name = name; Prefix = prefix; _dll = dll; _functionPrefix = functionPrefix; _brandWord = brandWord;
         }
 
         /// <summary>A provider on an SDK given (a test's stand-in camera).</summary>
         public ToupcamProvider(IToupcamSdk sdk) : this() { _sdk = sdk; }
+
+        /// <summary>Puts this maker's provider on an SDK given (a test's stand-in camera).</summary>
+        public ToupcamProvider On(IToupcamSdk sdk) { _sdk = sdk; return this; }
 
         public bool Initialize(string vendorFolder)
         {
@@ -54,14 +60,14 @@ namespace Sidralune.Devices.Native.ToupTek
             foreach (var d in _sdk.Enumerate())
             {
                 int k; seen.TryGetValue(d.DisplayName, out k); seen[d.DisplayName] = ++k;
-                string name = d.DisplayName.IndexOf(_brandWord, StringComparison.OrdinalIgnoreCase) >= 0 ? d.DisplayName : Name + " " + d.DisplayName;
-                string description = Prefix == "toupcam" ? Lang.T("ToupTek camera, through the ToupTek SDK") : Lang.T("{0} camera, through {1}", Name, _dll);
+                string name = d.DisplayName.IndexOf(_brandWord, StringComparison.OrdinalIgnoreCase) >= 0 ? d.DisplayName : _brand + " " + d.DisplayName;
+                string description = Prefix == "toupcam" ? Lang.T("ToupTek camera, through the ToupTek SDK") : Lang.T("{0} camera, through {1}", _brand, _dll);
                 list.Add(new DeviceInfo { Kind = kind, Protocol = DeviceProtocol.Native, Name = name + (k > 1 ? " #" + k : ""), Address = Prefix + ":" + d.DisplayName + "#" + k, Description = description });
             }
             return list;
         }
 
-        public ICamera Create(DeviceInfo info) => new ToupcamCamera(_sdk, info, Name);
+        public ICamera Create(DeviceInfo info) => new ToupcamCamera(_sdk, info, _brand);
     }
 
     /// <summary>

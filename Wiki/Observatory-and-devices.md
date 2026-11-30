@@ -162,6 +162,7 @@ Native\x64\ASICamera2.dll    (ZWO)
 | RisingCam | `nncam.dll` | From the seller. ToupTek's SDK renamed: works as ToupTek's does. |
 | StarShoot | `starshootg.dll` | From the seller. ToupTek's SDK renamed: works as ToupTek's does. |
 | SVBony | `SVBCameraSDK.dll` | SVBony's Camera SDK for Windows (Support, Software & driver, on svbony.com: the download link comes by email) |
+| SVBony's ToupTek-based cameras | `svbonycam.dll` | From SVBony. ToupTek's SDK renamed: works as ToupTek's does. |
 | ToupTek | `toupcam.dll` | ToupTek's ToupCamSDK (Download Center, SDK, on touptekphotonics.com) |
 | ZWO (ASI) | `ASICamera2.dll` | ZWO's ASI Camera SDK (Software, Product SDK on zwoastro.com) |
 
@@ -186,7 +187,7 @@ The cameras appear in the Camera and Guide camera rows by name, for example "QHY
 
 Only one program can use a camera at a time: close the maker's own program, or SharpCap or FireCapture, first. A QHY camera switches between single frames and video by starting again, which takes a moment the first time either is used. An SVBony camera takes each exposure as one frame of its stream, started by the camera's soft trigger where it has one.
 
-The makers' copyright notices and licences are in `Native\licences`, with a `README.txt` naming each DLL's maker and where it comes from. Each DLL stays its maker's, under the maker's own terms, not Sidralune's licence.
+The licences of the makers that give one (Atik, Player One and ZWO) are in `Native\licences`, with a `README.txt`. Each DLL belongs to its maker and is not covered by Sidralune's licence.
 
 ### The simulated observatory
 

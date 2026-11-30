@@ -258,7 +258,7 @@ namespace Sidralune.Tests
             string here = Path.GetDirectoryName(typeof(AsiProvider).Assembly.Location);
             var found = NativeDrivers.LoadFrom(here, out status);
             Info(status);
-            var makers = new[] { "Altair", "Atik", "Bresser", "MallinCam", "Moravian", "OGMA", "Omegon", "Player One", "QHY", "RisingCam", "StarShoot", "SVBony", "ToupTek", "ZWO" };
+            var makers = new[] { "Altair", "Atik", "Bresser", "MallinCam", "Moravian", "OGMA", "Omegon", "Player One", "QHY", "RisingCam", "StarShoot", "SVBony", "SVBony (svbonycam)", "ToupTek", "ZWO" };
             CheckTrue("The plugin holds the makers' drivers", found.Select(p => p.Name).OrderBy(n => n, StringComparer.Ordinal).SequenceEqual(makers.OrderBy(n => n, StringComparer.Ordinal)), string.Join(", ", found.Select(p => p.Name)));
             CheckTrue("…each with its own address prefix", found.Select(p => p.Prefix).Distinct().Count() == found.Count);
             // the makers' real DLLs may have been put in Vendor\x86 (the tests run as a 32-bit program): checked per driver
@@ -461,6 +461,33 @@ namespace Sidralune.Tests
             public override long Length => _s.Length;
             public override long Position { get { return _s.Position; } set { _s.Position = value; } }
             protected override void Dispose(bool disposing) { if (disposing) _s.Dispose(); base.Dispose(disposing); }
+        }
+
+        [TestMethod]
+        public void TestSvbonyTwoSdks()
+        {
+            // SVBony has an SDK of its own and ToupTek's under its name: each camera goes to the one that found it
+            var toup = ToupcamWithOne();
+            var kin = new SvbonyCamProvider().On(toup);
+            var own = new Sidralune.Devices.Native.Svbony.SvbProvider();
+            try
+            {
+                NativeDrivers.UseProviders(new INativeCameraProvider[] { own, kin });
+                var found = NativeDrivers.Discover(DeviceKind.Camera);
+                CheckTrue("Shown as SVBony's, addressed to svbonycam.dll", found.Count == 1 && found[0].Name.StartsWith("SVBony ") && !found[0].Name.Contains("(svbonycam)")
+                    && found[0].Address.StartsWith("svbonycam:") && found[0].Description.Contains("svbonycam.dll"), string.Join(", ", found.Select(f => f.Name + " = " + f.Address)));
+                var cam = NativeDrivers.Create(found[0]);
+                cam.Connect();
+                CheckTrue("Driven as a ToupTek camera", cam is ToupcamCamera && cam.Connected && cam.Description.EndsWith("(SVBony SDK)"), cam.Description);
+                cam.Disconnect();
+                string msg = null;
+                try { NativeDrivers.Create(new DeviceInfo { Kind = DeviceKind.Camera, Protocol = DeviceProtocol.Native, Name = "SVBony SV305", Address = "svb:SVBony SV305#1" }); }
+                catch (InvalidOperationException ex) { msg = ex.Message; }
+                CheckTrue("SVBony's own SDK is not mistaken for it", msg != null && msg.StartsWith("SVBony:"), msg);
+                CheckTrue("A busy svbonycam camera does not keep the own SDK from being searched", NativeDrivers.Discover(DeviceKind.Camera, new[] { "svb" }).Count == 1
+                    && NativeDrivers.Discover(DeviceKind.Camera, new[] { "svbonycam" }).Count == 0);
+            }
+            finally { NativeDrivers.UseProviders(null); }
         }
 
         [TestMethod]
