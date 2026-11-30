@@ -556,6 +556,38 @@ namespace Sidralune.Tests
             var ra = multi.Track(after.Luminance(), after.Width, after.Height, lx, ly, true, 20);
             CheckTrue("…and the shift is the same from its lock position", ra.Usable && ra.PrimaryFound && Math.Abs(ra.Dx - 0.2) < 0.25 && Math.Abs(ra.Dy - 0.1) < 0.25, ra.Dx.ToString("0.00") + ", " + ra.Dy.ToString("0.00"));
 
+            // whichever of the others takes over, the rest are measured from it: with one other star left there is no
+            // majority to leave a wrong one out
+            for (int brightest = 1; brightest <= 6; brightest++)
+            {
+                Func<int, Synthetic.SynthStar, Synthetic.SynthStar> one = (i, s) => new Synthetic.SynthStar { X = s.X, Y = s.Y, Flux = i == 0 ? 0.55 : i == brightest ? 0.4 : 0.3 };
+                foreach (int others in new[] { 6, 2 })
+                {
+                    Func<int, Synthetic.SynthStar, Synthetic.SynthStar> there = (i, s) => i == 0 || i == brightest || others == 6 || i == brightest % 6 + 1 ? one(i, s) : null;
+                    var p0 = frame(0, 0, 1000 + brightest, there);
+                    var l0 = p0.Luminance();
+                    var set = new GuideStarSet { SearchRadius = 10, MultiStar = true, MaxStars = 9, MassCheck = false };
+                    var star = GuideStars.Select(l0, p0.Width, p0.Height, 10, double.NaN, double.NaN, 20);
+                    set.SetPrimary(star, l0, p0.Width, p0.Height, 20);
+                    double px = star.X, py = star.Y;
+                    int had = set.Secondaries.Count;
+                    CheckTrue("Star " + brightest + " of " + others + ": the guide star and the others are there", Math.Abs(px - 200) < 1 && Math.Abs(py - 150) < 1 && had >= 2, had + " others");
+                    bool took = false;
+                    for (int k = 0; k < 12 && !took; k++)
+                    {
+                        var f = frame(0.2, 0.1, 1100 + k, (i, s) => i == 0 ? null : there(i, s));
+                        var r = set.Track(f.Luminance(), f.Width, f.Height, px, py, true, 20);
+                        if (r.Promoted) { took = true; px = r.NewLockX; py = r.NewLockY; }
+                    }
+                    double worst = set.Secondaries.Count == 0 ? 0 : set.Secondaries.Max(s => Math.Abs(s.Info.X - px - s.OffX) + Math.Abs(s.Info.Y - py - s.OffY));
+                    CheckTrue("When star " + brightest + " of " + others + " takes over, the others are measured from it", took && set.Secondaries.Count >= 1 && worst < 2,
+                        set.Secondaries.Count + " others, " + worst.ToString("0.0") + " px");
+                    var g = frame(0.2, 0.1, 1200, (i, s) => i == 0 ? null : there(i, s));
+                    var rg = set.Track(g.Luminance(), g.Width, g.Height, px, py, true, 20);
+                    CheckTrue("…and the shift stays", rg.Usable && Math.Abs(rg.Dx - 0.2) < 0.4 && Math.Abs(rg.Dy - 0.1) < 0.4, rg.Dx.ToString("0.0") + ", " + rg.Dy.ToString("0.0"));
+                }
+            }
+
             // star mass: one star alone, its brightness jumping
             var mass = new GuideStarSet { SearchRadius = 10, MultiStar = false, MassCheck = true, MassTolerance = 0.5 };
             mass.SetPrimary(primary, lum0, f0.Width, f0.Height, 20);
@@ -756,6 +788,16 @@ namespace Sidralune.Tests
             Centering.Slew(tel, tel.SiderealTime - 0.5, 30, ct).Wait();
             CheckTrue("Manual pulses need the guider looping", error(() => g.ManualPulse(GuideDirection.West, 300, ct).Wait()) == "Click Loop first, so the pulse's effect can be seen.");
             g.StartGuiding(false, ct).Wait();
+            // the lock position is moved some 20 pixels below, and which star is there depends on the time of day: one near
+            // the frame's edge would be moved out of it, so another field is tried
+            Func<bool> roomy = () => g.LockX > 150 && g.LockY > 150 && g.LockX < g.LastFrame.Width - 150 && g.LockY < g.LastFrame.Height - 150;
+            for (int tries = 0; tries < 12 && !roomy(); tries++)
+            {
+                g.StopGuiding();
+                Centering.Slew(tel, AstroMath.NormalizeHours(tel.RightAscension + 0.1), 30, ct).Wait();
+                g.StartGuiding(false, ct).Wait();
+            }
+            CheckTrue("A guide star with room around it", roomy(), g.LockX.ToString("0") + ", " + g.LockY.ToString("0"));
             CheckTrue("…and not guiding", error(() => g.ManualPulse(GuideDirection.West, 300, ct).Wait()) == "Manual pulses are for looping, not while calibrating or guiding.");
             CheckTrue("The calibration knows which way North and West move the mount", g.Calibration.NorthSign == 1 && g.Calibration.WestSign == 1, g.Calibration.NorthSign + " " + g.Calibration.WestSign);
 
