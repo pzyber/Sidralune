@@ -2,8 +2,8 @@ The camera makers' DLLs in Native\x64, Native\x86 and Native\arm64
 ====================================================================
 
 Sidralune drives cameras through their makers' own SDKs. Each DLL in these
-folders belongs to its maker, comes unmodified from that maker's SDK, and is
-covered by the maker's terms below, not by Sidralune's licence.
+folders belongs to its maker and is not covered by Sidralune's licence. Not
+every DLL named here need be present.
 
 Altair, Bresser, MallinCam, OGMA, Omegon, RisingCam and StarShoot sell
 ToupTek's cameras under their own names, each with ToupTek's SDK renamed:
@@ -75,7 +75,7 @@ ToupTek (toupcam.dll)
 
 ZWO (ASICamera2.dll)
     Copyright (c) 2015, ZWO Company. All rights reserved.
-    Licence: ZWO-license.txt (MIT-style).
+    Licence: ZWO-license.txt.
     From: ZWO's ASI Camera SDK, zwoastro.com.
 
 All these DLLs are provided "as is", without warranty of any kind. Their
