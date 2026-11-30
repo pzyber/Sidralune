@@ -788,6 +788,16 @@ namespace Sidralune.Tests
             Centering.Slew(tel, tel.SiderealTime - 0.5, 30, ct).Wait();
             CheckTrue("Manual pulses need the guider looping", error(() => g.ManualPulse(GuideDirection.West, 300, ct).Wait()) == "Click Loop first, so the pulse's effect can be seen.");
             g.StartGuiding(false, ct).Wait();
+            // the lock position is moved some 20 pixels below, and which star is there depends on the time of day: one near
+            // the frame's edge would be moved out of it, so another field is tried
+            Func<bool> roomy = () => g.LockX > 150 && g.LockY > 150 && g.LockX < g.LastFrame.Width - 150 && g.LockY < g.LastFrame.Height - 150;
+            for (int tries = 0; tries < 12 && !roomy(); tries++)
+            {
+                g.StopGuiding();
+                Centering.Slew(tel, AstroMath.NormalizeHours(tel.RightAscension + 0.1), 30, ct).Wait();
+                g.StartGuiding(false, ct).Wait();
+            }
+            CheckTrue("A guide star with room around it", roomy(), g.LockX.ToString("0") + ", " + g.LockY.ToString("0"));
             CheckTrue("…and not guiding", error(() => g.ManualPulse(GuideDirection.West, 300, ct).Wait()) == "Manual pulses are for looping, not while calibrating or guiding.");
             CheckTrue("The calibration knows which way North and West move the mount", g.Calibration.NorthSign == 1 && g.Calibration.WestSign == 1, g.Calibration.NorthSign + " " + g.Calibration.WestSign);
 
