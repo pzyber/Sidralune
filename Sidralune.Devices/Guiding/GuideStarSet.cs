@@ -157,8 +157,10 @@ namespace Sidralune.Devices.Guiding
                     r.Promoted = true;
                     r.NewLockX = lockX + best.OffX; r.NewLockY = lockY + best.OffY;
                     r.PromotedOffX = best.OffX; r.PromotedOffY = best.OffY;
-                    foreach (var s in Secondaries) { s.OffX -= best.OffX; s.OffY -= best.OffY; }
+                    // out of the list before the others' places are taken from it: in the loop its own would become 0, and
+                    // the stars after it keep their places from the old guide star
                     Secondaries.Remove(best);
+                    foreach (var s in Secondaries) { s.OffX -= best.OffX; s.OffY -= best.OffY; }
                     Primary = best.Info;
                     PrimaryMissed = 0;
                     _flux.Clear(); _rejectedRun = 0;
