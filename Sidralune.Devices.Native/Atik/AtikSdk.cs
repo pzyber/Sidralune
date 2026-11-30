@@ -29,8 +29,8 @@ namespace Sidralune.Devices.Native.Atik
         public const int CoolingHas = 1, CoolingControllable = 2, CoolingSetpoint = 16, CoolingWarmingUp = 32, CoolingOn = 64;
         // camera specific options: the CMOS cameras' gain and offset, with their preset mode (0 is custom)
         public const ushort OptionGainPresetMode = 1, OptionCustomGain = 5, OptionCustomOffset = 6;
-        // ArtemisPulseGuide's axes
-        public const int GuideNorth = 0, GuideSouth = 1, GuideEast = 2, GuideWest = 3;
+        // ArtemisPulseGuide's axes, from 1
+        public const int GuideNorth = 1, GuideSouth = 2, GuideEast = 3, GuideWest = 4;
 
         private static readonly string[] Errors = { "success", "invalid parameter", "not connected", "not implemented", "no response", "invalid function", "not initialised", "operation failed", "invalid password" };
         public static string ErrorName(int code) => code >= 0 && code < Errors.Length ? Errors[code] : "error " + code;
@@ -41,6 +41,8 @@ namespace Sidralune.Devices.Native.Atik
     {
         string Version { get; }
         int DeviceCount();
+        /// <summary>Looks again for what is plugged in, before DeviceCount.</summary>
+        void Refresh();
         bool IsCamera(int index);
         string DeviceName(int index);
         string DeviceSerial(int index);
@@ -56,6 +58,8 @@ namespace Sidralune.Devices.Native.Atik
         int StartExposure(IntPtr h, float seconds);
         int AbortExposure(IntPtr h);
         bool ImageReady(IntPtr h);
+        /// <summary>Whether the image that is ready failed to download.</summary>
+        bool ImageFailed(IntPtr h);
         int CameraState(IntPtr h);
         /// <summary>The image read: its place and size (binned pixels) and its 16-bit pixels.</summary>
         int ImageData(IntPtr h, out int x, out int y, out int w, out int height, out int binX, out int binY, out ushort[] pixels);
@@ -79,6 +83,8 @@ namespace Sidralune.Devices.Native.Atik
         {
             [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)] public static extern int ArtemisDLLVersion();
             [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)] public static extern int ArtemisDeviceCount();
+            [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)] public static extern int ArtemisRefreshDevicesCount();
+            [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)] public static extern int ArtemisImageFailed(IntPtr h);
             [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)] public static extern int ArtemisDeviceIsCamera(int index);
             [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)] public static extern int ArtemisDeviceName(int index, StringBuilder name);
             [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)] public static extern int ArtemisDeviceSerial(int index, StringBuilder serial);
@@ -112,6 +118,7 @@ namespace Sidralune.Devices.Native.Atik
         }
 
         public int DeviceCount() => N.ArtemisDeviceCount();
+        public void Refresh() { try { N.ArtemisRefreshDevicesCount(); } catch (EntryPointNotFoundException) { } }
         public bool IsCamera(int index) => N.ArtemisDeviceIsCamera(index) != 0;
         public string DeviceName(int index) { var sb = new StringBuilder(128); return N.ArtemisDeviceName(index, sb) != 0 ? sb.ToString() : null; }
         public string DeviceSerial(int index) { var sb = new StringBuilder(128); return N.ArtemisDeviceSerial(index, sb) != 0 ? sb.ToString() : null; }
@@ -126,6 +133,7 @@ namespace Sidralune.Devices.Native.Atik
         public int StartExposure(IntPtr h, float seconds) => N.ArtemisStartExposure(h, seconds);
         public int AbortExposure(IntPtr h) => N.ArtemisAbortExposure(h);
         public bool ImageReady(IntPtr h) => N.ArtemisImageReady(h) != 0;
+        public bool ImageFailed(IntPtr h) { try { return N.ArtemisImageFailed(h) != 0; } catch (EntryPointNotFoundException) { return false; } }
         public int CameraState(IntPtr h) => N.ArtemisCameraState(h);
 
         public int ImageData(IntPtr h, out int x, out int y, out int w, out int height, out int binX, out int binY, out ushort[] pixels)

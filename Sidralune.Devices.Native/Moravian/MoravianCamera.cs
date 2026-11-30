@@ -91,12 +91,12 @@ namespace Sidralune.Devices.Native.Moravian
         private int _width, _height, _maxBin = 1, _maxGain, _bits = 16;
         private double _pixelW, _pixelH;
         private BayerPattern _bayer = BayerPattern.None;
-        private bool _hasCooler, _hasShutter, _hasGuide, _hasGain, _hasPower;
+        private bool _hasCooler, _hasShutter, _hasGuide, _hasGain, _hasPower, _hasSubFrame;
         private int _gain;
         private bool _coolerOn;
         private double _target = -10;
         private int _bin = 1, _startX, _startY, _numX, _numY;
-        private int _roiBin = 1, _roiX, _roiY, _roiW, _roiH;
+        private int _roiBin = 1, _roiX, _roiY, _roiW, _roiH, _cropX, _cropY, _cropW, _cropH;
         private double _expSeconds;
         private DateTime _expStart;
         private bool _exposing, _light;
@@ -141,6 +141,7 @@ namespace Sidralune.Devices.Native.Moravian
                 _hasGuide = _sdk.GetBoolean(_h, Mi.BoolGuide);
                 _hasGain = _sdk.GetBoolean(_h, Mi.BoolGain);
                 _hasPower = _sdk.GetBoolean(_h, Mi.BoolPowerUtilization);
+                _hasSubFrame = _sdk.GetBoolean(_h, Mi.BoolSubFrame);
                 _maxGain = _hasGain ? Int(Mi.IntMaxGain, 0) : 0;
                 _bayer = BayerPattern.None;
                 if (_sdk.GetBoolean(_h, Mi.BoolRgb))
@@ -163,7 +164,7 @@ namespace Sidralune.Devices.Native.Moravian
                 if (_h == IntPtr.Zero) { Connected = false; return; }
                 try
                 {
-                    if (_exposing) { if (_sdk.CameraTiming) _sdk.AbortExposure(_h, false); else _sdk.EndExposure(_h, _light, true); }
+                    if (_exposing) { if (_sdk.CameraTiming) _sdk.AbortExposure(_h, false); else _sdk.EndExposure(_h, _light || !_hasShutter, true); }
                     _sdk.Release(_h);
                 }
                 catch (Exception ex) { Log.Warn("Devices", ex.Message); }
@@ -242,6 +243,8 @@ namespace Sidralune.Devices.Native.Moravian
                 if (!_exposing) return false;
                 // the computer timed driver: ready when the time is up (the image is read in GetImage)
                 if (!_sdk.CameraTiming) return (DateTime.UtcNow - _expStart).TotalSeconds >= _expSeconds;
+                // asked only once the time is up, as Moravian's manual says
+                if ((DateTime.UtcNow - _expStart).TotalSeconds < _expSeconds) return false;
                 bool ready;
                 lock (_lock) return _sdk.ImageReady(_h, out ready) && ready;
             }
@@ -257,7 +260,11 @@ namespace Sidralune.Devices.Native.Moravian
                 int bin = _bin;
                 int fullW = _width / bin, fullH = _height / bin;
                 _roiW = Math.Max(1, Math.Min(_numX, fullW)); _roiH = Math.Max(1, Math.Min(_numY, fullH));
-                _roiX = Math.Max(0, Math.Min(_startX, fullW - _roiW)); _roiY = Math.Max(0, Math.Min(_startY, fullH - _roiH));
+                // an even start, so a colour camera's pattern begins where the sensor's does
+                _roiX = Math.Max(0, Math.Min(_startX, fullW - _roiW)) & ~1; _roiY = Math.Max(0, Math.Min(_startY, fullH - _roiH)) & ~1;
+                // a camera that reads only whole frames: read whole, the region cut out of it
+                _cropX = _roiX; _cropY = _roiY; _cropW = _roiW; _cropH = _roiH;
+                if (!_hasSubFrame) { _roiX = _roiY = 0; _roiW = fullW; _roiH = fullH; }
                 Check(_sdk.SetBinning(_h, bin, bin), "binning");
                 _roiBin = bin;
                 // the depth may change with the binning: the most a pixel can hold, in bits
@@ -300,7 +307,13 @@ namespace Sidralune.Devices.Native.Moravian
                 }
                 finally { _exposing = false; }
             }
-            var img = RawImages.ToImage(buf, _roiW, _roiH, 2, _bits);
+            if (_cropW != _roiW || _cropH != _roiH)
+            {
+                var part = new byte[_cropW * _cropH * 2];
+                for (int y = 0; y < _cropH; y++) Buffer.BlockCopy(buf, ((_cropY + y) * _roiW + _cropX) * 2, part, y * _cropW * 2, _cropW * 2);
+                buf = part;
+            }
+            var img = RawImages.ToImage(buf, _cropW, _cropH, 2, _bits);
             img.Bayer = _bayer;
             img.ExposureSeconds = _expSeconds;
             img.DateObs = _expStart;

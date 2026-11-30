@@ -72,6 +72,9 @@ namespace Sidralune.Devices.Native.PlayerOne
         private byte[] _buffer;
         private readonly RawFrame _frame = new RawFrame();
         private int _pulsing;
+        // the guide directions on, and a number for each direction's latest pulse: an earlier one's end does not cut it short
+        private readonly bool[] _pulseOn = new bool[4];
+        private readonly int[] _pulseNo = new int[4];
 
         public PoaCamera(IPoaSdk sdk, DeviceInfo info) { _sdk = sdk; Info = info; }
 
@@ -108,7 +111,9 @@ namespace Sidralune.Devices.Native.PlayerOne
                 _id = _props.CameraId;
                 int code = _sdk.Open(_id);
                 if (code != Poa.Ok) throw new InvalidOperationException(Lang.T("{0} could not be opened (is another program using it?)", Info.Name));
-                Check(_sdk.Init(_id), "init");
+                // a camera that does not start is closed again, or no program could open it
+                int init = _sdk.Init(_id);
+                if (init != Poa.Ok) { _sdk.Close(_id); _id = -1; Check(init, "init"); }
                 _caps.Clear();
                 int count;
                 if (_sdk.ConfigCount(_id, out count) == Poa.Ok)
@@ -127,7 +132,13 @@ namespace Sidralune.Devices.Native.PlayerOne
             lock (_lock)
             {
                 if (_id < 0) { Connected = false; return; }
-                try { if (_streaming || _exposing) _sdk.StopExposure(_id); } catch (Exception ex) { Log.Warn("Devices", ex.Message); }
+                try
+                {
+                    if (_streaming || _exposing) _sdk.StopExposure(_id);
+                    // a guide pulse under way is ended, as its own end finds the camera closed
+                    for (int d = 0; d < 4; d++) if (_pulseOn[d]) { _pulseOn[d] = false; _sdk.SetConfig(_id, Poa.GuideNorth + d, Poa.FromInt(0)); }
+                }
+                catch (Exception ex) { Log.Warn("Devices", ex.Message); }
                 _streaming = _exposing = false;
                 try { _sdk.Close(_id); } catch (Exception ex) { Log.Warn("Devices", ex.Message); }
                 _id = -1;
@@ -220,7 +231,16 @@ namespace Sidralune.Devices.Native.PlayerOne
             _roiW = w; _roiH = h; _roiBin = bin; _roiFormat = format;
         }
 
-        private static int Microseconds(double seconds) => (int)Math.Max(10, Math.Min(2000000000, Math.Round(seconds * 1e6)));
+        /// <summary>Sets the exposure: in microseconds, or past those (2000 s) in seconds where the SDK has that setting. The time set, in seconds.</summary>
+        private double SetExposure(double seconds)
+        {
+            const double most = 2000000000;
+            bool inSeconds = Has(Poa.ExposureSeconds);
+            double longest = inSeconds ? Math.Max(most, Poa.Double(_caps[Poa.ExposureSeconds].MaxValue) * 1e6) : most;
+            double us = NativeExposure.Microseconds(Info.Name, seconds, 10, longest);
+            Check(us > most ? _sdk.SetConfig(_id, Poa.ExposureSeconds, Poa.FromDouble(us / 1e6)) : _sdk.SetConfig(_id, Poa.Exposure, Poa.FromInt((int)us)), "exposure");
+            return us / 1e6;
+        }
 
         public CameraState State
         {
@@ -253,8 +273,7 @@ namespace Sidralune.Devices.Native.PlayerOne
                 if (_streaming) throw new InvalidOperationException(Lang.T("{0} is streaming video", Info.Name));
                 if (_exposing) { _sdk.StopExposure(_id); _exposing = false; }
                 ApplyRoi(Poa.Raw16);
-                Check(_sdk.SetConfig(_id, Poa.Exposure, Poa.FromInt(Microseconds(seconds))), "exposure");
-                _expSeconds = seconds;
+                _expSeconds = SetExposure(seconds);
                 _expStart = DateTime.UtcNow;
                 // the cameras have no shutter: a dark frame is taken as a light one, with the telescope covered
                 Check(_sdk.StartExposure(_id, true), "exposure");
@@ -296,11 +315,12 @@ namespace Sidralune.Devices.Native.PlayerOne
         {
             if (!CanPulseGuide) throw new InvalidOperationException(Lang.T("{0} has no guide port", Info.Name));
             int config = Poa.GuideNorth + (int)dir;
-            lock (_lock) Check(_sdk.SetConfig(_id, config, Poa.FromInt(1)), "guide pulse");
+            int no, axis = (int)dir;
+            lock (_lock) { Check(_sdk.SetConfig(_id, config, Poa.FromInt(1)), "guide pulse"); _pulseOn[axis] = true; no = ++_pulseNo[axis]; }
             Interlocked.Increment(ref _pulsing);
             Task.Delay(Math.Max(1, ms)).ContinueWith(_ =>
             {
-                try { lock (_lock) if (_id >= 0) _sdk.SetConfig(_id, config, Poa.FromInt(0)); }
+                try { lock (_lock) if (_id >= 0 && _pulseNo[axis] == no) { _pulseOn[axis] = false; _sdk.SetConfig(_id, config, Poa.FromInt(0)); } }
                 catch (Exception ex) { Log.Warn("Devices", ex.Message); }
                 finally { Interlocked.Decrement(ref _pulsing); }
             });
@@ -320,7 +340,7 @@ namespace Sidralune.Devices.Native.PlayerOne
             {
                 if (_exposing || _streaming) { _sdk.StopExposure(_id); _exposing = _streaming = false; }
                 ApplyRoi(eightBit ? Poa.Raw8 : Poa.Raw16);
-                Check(_sdk.SetConfig(_id, Poa.Exposure, Poa.FromInt(Microseconds(seconds))), "exposure");
+                SetExposure(seconds);
                 _frame.Width = _roiW; _frame.Height = _roiH;
                 _frame.BytesPerPixel = eightBit ? 1 : 2;
                 _frame.BitDepth = eightBit ? 8 : 16;

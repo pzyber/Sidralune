@@ -296,7 +296,7 @@ namespace Sidralune.Devices.Native.ToupTek
             _sixteen = sixteen;
         }
 
-        private uint Microseconds(double seconds) => (uint)Math.Max(_expMin, Math.Min(_expMax, Math.Round(Math.Max(0, seconds) * 1e6)));
+        private uint Microseconds(double seconds) => (uint)NativeExposure.Microseconds(Info.Name, seconds, _expMin, _expMax);
 
         /// <summary>Frames waiting to be read are dropped, so the next one read is the one asked for.</summary>
         private void Flush()
@@ -317,12 +317,13 @@ namespace Sidralune.Devices.Native.ToupTek
             {
                 if (_streaming) throw new InvalidOperationException(Lang.T("{0} is streaming video", Info.Name));
                 // exposures at the camera's full depth
+                uint us = Microseconds(seconds);
                 SetDepth(_maxBits > 8);
                 ApplyRoi(_bin);
-                Check(_sdk.PutExpoTime(_h, Microseconds(seconds)), "exposure");
+                Check(_sdk.PutExpoTime(_h, us), "exposure");
                 Flush();
                 _failed = false;
-                _expSeconds = seconds;
+                _expSeconds = us / 1e6;
                 _expStart = DateTime.UtcNow;
                 Check(_sdk.Trigger(_h, 1), "exposure");
                 _exposing = true;

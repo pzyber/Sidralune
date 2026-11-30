@@ -77,6 +77,8 @@ namespace Sidralune.Devices.Native.Svbony
         private double _expSeconds;
         private DateTime _expStart;
         private Task<AstroImage> _exposure;
+        // the last exposure's read, which goes on for a moment after an abort: the next start waits for it to end
+        private Task _reading;
         private CancellationTokenSource _abort;
         private bool _streaming;
         private byte[] _buffer;
@@ -141,21 +143,26 @@ namespace Sidralune.Devices.Native.Svbony
 
         public override void Disconnect()
         {
-            Task<AstroImage> running;
+            Task running;
             lock (_lock)
             {
                 if (_id < 0) { Connected = false; return; }
-                running = _exposure;
+                running = _reading;
                 _abort?.Cancel();
                 try { if (_streaming || running != null) _sdk.StopVideo(_id); } catch (Exception ex) { Log.Warn("Devices", ex.Message); }
                 _streaming = false;
             }
-            try { running?.Wait(5000); } catch (AggregateException) { }
+            bool ended = true;
+            try { if (running != null) ended = running.Wait(5000); } catch (AggregateException) { }
             lock (_lock)
             {
-                try { _sdk.Close(_id); } catch (Exception ex) { Log.Warn("Devices", ex.Message); }
+                int id = _id;
+                Action close = () => { try { _sdk.Close(id); } catch (Exception ex) { Log.Warn("Devices", ex.Message); } };
+                // never while a read is still in the SDK: closed once it returns
+                if (ended) close(); else running.ContinueWith(_ => close());
                 _id = -1;
                 _exposure = null;
+                _reading = null;
                 Connected = false;
             }
         }
@@ -242,7 +249,25 @@ namespace Sidralune.Devices.Native.Svbony
             _roiW = w; _roiH = h; _roiBin = bin;
         }
 
-        private static int Microseconds(double seconds) => (int)Math.Max(1, Math.Min(int.MaxValue, Math.Round(seconds * 1e6)));
+        private int Microseconds(double seconds)
+        {
+            SvbControlCaps c;
+            bool known = _caps.TryGetValue(Svb.Exposure, out c) && c.MaxValue > 0;
+            return (int)NativeExposure.Microseconds(Info.Name, seconds, known ? Math.Max(1, c.MinValue) : 1, known ? c.MaxValue : int.MaxValue);
+        }
+
+        /// <summary>
+        /// Waits for an aborted exposure's read to end: it would take the next exposure's frame, and stop its stream. Not
+        /// under the lock, which the read takes as it ends.
+        /// </summary>
+        private void WaitForRead()
+        {
+            var t = _reading;
+            if (t == null) return;
+            bool ended;
+            try { ended = t.Wait(10000); } catch (AggregateException) { ended = true; }
+            if (!ended) throw new InvalidOperationException(Lang.T("{0}: {1} failed ({2})", Info.Name, "exposure", "busy"));
+        }
 
         public CameraState State
         {
@@ -262,14 +287,17 @@ namespace Sidralune.Devices.Native.Svbony
 
         public void StartExposure(double seconds, bool light)
         {
+            if (_exposure == null) WaitForRead();
             lock (_lock)
             {
                 if (_streaming) throw new InvalidOperationException(Lang.T("{0} is streaming video", Info.Name));
                 if (_exposure != null && !_exposure.IsCompleted) throw new InvalidOperationException(Lang.T("{0}: {1} failed ({2})", Info.Name, "exposure", "busy"));
+                int us = Microseconds(seconds);
+                seconds = us / 1e6;
                 _sdk.StopVideo(_id);
                 Mode(Svb.ModeTrigSoft);
                 ApplyRoi(Format(false));
-                Check(_sdk.SetControl(_id, Svb.Exposure, Microseconds(seconds)), "exposure");
+                Check(_sdk.SetControl(_id, Svb.Exposure, us), "exposure");
                 _expSeconds = seconds;
                 _expStart = DateTime.UtcNow;
                 Check(_sdk.StartVideo(_id), "exposure");
@@ -301,6 +329,7 @@ namespace Sidralune.Devices.Native.Svbony
                     img.DateObs = start;
                     return img;
                 }, abort.Token);
+                _reading = _exposure;
             }
         }
 
@@ -366,6 +395,10 @@ namespace Sidralune.Devices.Native.Svbony
             {
                 if (_exposure != null && !_exposure.IsCompleted) _abort?.Cancel();
                 _exposure = null;
+            }
+            WaitForRead();
+            lock (_lock)
+            {
                 _sdk.StopVideo(_id);
                 _streaming = false;
                 Mode(Svb.ModeNormal);

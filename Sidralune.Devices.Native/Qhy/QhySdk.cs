@@ -7,7 +7,7 @@ namespace Sidralune.Devices.Native.Qhy
     /// <summary>The QHYCCD SDK's values (qhyccdstruct.h, qhyccderr.h).</summary>
     public static class Qhy
     {
-        public const uint Success = 0, Error = 0xFFFFFFFF, ReadDirectly = 0x2001;
+        public const uint Success = 0, Error = 0xFFFFFFFF, DeviceLost = 0xFFFFFFFD, ReadDirectly = 0x2001;
         // CONTROL_ID
         public const int Gain = 6, Offset = 7, Exposure = 8, Speed = 9, TransferBit = 10, UsbTraffic = 12, CurTemp = 14, CurPwm = 15, ManualPwm = 16,
             Cooler = 18, St4Port = 19, CamColor = 20, Bin1x1 = 21, Bin2x2 = 22, Bin3x3 = 23, Bin4x4 = 24, Cam8Bits = 34, Cam16Bits = 35,
@@ -17,6 +17,9 @@ namespace Sidralune.Devices.Native.Qhy
         // ControlQHYCCDGuide's directions
         public const int GuideEast = 0, GuideNorth = 1, GuideSouth = 2, GuideWest = 3;
         public const byte StreamSingle = 0, StreamLive = 1;
+
+        /// <summary>The SDK's errors are small negative numbers, returned unsigned (-1 an error, -2 image shift, -3 the camera lost).</summary>
+        public static bool Failed(uint code) => code >= 0xFFFFFF00;
 
         public static string ErrorName(uint code) => code == Error ? "error" : "error " + unchecked((int)code);
     }

@@ -71,6 +71,9 @@ namespace Sidralune.Devices.Native.Zwo
         private byte[] _buffer;
         private readonly RawFrame _frame = new RawFrame();
         private int _pulsing;
+        // the guide directions on, and a number for each direction's latest pulse: an earlier one's end does not cut it short
+        private readonly bool[] _pulseOn = new bool[4];
+        private readonly int[] _pulseNo = new int[4];
 
         public AsiCamera(IAsiSdk sdk, DeviceInfo info) { _sdk = sdk; Info = info; }
 
@@ -99,7 +102,9 @@ namespace Sidralune.Devices.Native.Zwo
                 if (!found) throw new InvalidOperationException(Lang.T("{0} is not connected to this computer", Info.Name));
                 _id = _info.CameraID;
                 Check(_sdk.Open(_id), "open");
-                Check(_sdk.Init(_id), "init");
+                // a camera that does not start is closed again, or no program could open it
+                int init = _sdk.Init(_id);
+                if (init != Asi.Success) { _sdk.Close(_id); _id = -1; Check(init, "init"); }
                 _caps.Clear();
                 int count;
                 if (_sdk.NumberOfControls(_id, out count) == Asi.Success)
@@ -114,7 +119,14 @@ namespace Sidralune.Devices.Native.Zwo
             lock (_lock)
             {
                 if (_id < 0) { Connected = false; return; }
-                try { if (_streaming) _sdk.StopVideo(_id); if (_exposing) _sdk.StopExposure(_id); } catch (Exception ex) { Log.Warn("Devices", ex.Message); }
+                try
+                {
+                    if (_streaming) _sdk.StopVideo(_id);
+                    if (_exposing) _sdk.StopExposure(_id);
+                    // a guide pulse under way is ended, as its own end finds the camera closed
+                    for (int d = 0; d < 4; d++) if (_pulseOn[d]) { _pulseOn[d] = false; _sdk.PulseGuideOff(_id, d); }
+                }
+                catch (Exception ex) { Log.Warn("Devices", ex.Message); }
                 _streaming = _exposing = false;
                 try { _sdk.Close(_id); } catch (Exception ex) { Log.Warn("Devices", ex.Message); }
                 _id = -1;
@@ -188,7 +200,12 @@ namespace Sidralune.Devices.Native.Zwo
             _roiW = w; _roiH = h; _roiBin = bin;
         }
 
-        private static int Microseconds(double seconds) => (int)Math.Max(1, Math.Min(int.MaxValue, Math.Round(seconds * 1e6)));
+        private int Microseconds(double seconds)
+        {
+            AsiControlCaps c;
+            bool known = _caps.TryGetValue(Asi.Exposure, out c) && c.MaxValue > 0;
+            return (int)NativeExposure.Microseconds(Info.Name, seconds, known ? Math.Max(1, c.MinValue) : 1, known ? c.MaxValue : 2000000000);
+        }
 
         public CameraState State
         {
@@ -220,9 +237,12 @@ namespace Sidralune.Devices.Native.Zwo
             {
                 if (_streaming) throw new InvalidOperationException(Lang.T("{0} is streaming video", Info.Name));
                 if (_exposing) { _sdk.StopExposure(_id); _exposing = false; }
+                int us = Microseconds(seconds);
                 ApplyRoi(Asi.Raw16);
-                Check(_sdk.SetControl(_id, Asi.Exposure, Microseconds(seconds), false), "exposure");
-                _expSeconds = seconds;
+                // the faster read-out of 8-bit video uses fewer of the converter's bits: not for exposures
+                if (Has(Asi.HighSpeedMode)) _sdk.SetControl(_id, Asi.HighSpeedMode, 0, false);
+                Check(_sdk.SetControl(_id, Asi.Exposure, us, false), "exposure");
+                _expSeconds = us / 1e6;
                 _expStart = DateTime.UtcNow;
                 // dark frames: a shutter, if the camera has one, stays shut
                 Check(_sdk.StartExposure(_id, !light), "exposure");
@@ -263,11 +283,12 @@ namespace Sidralune.Devices.Native.Zwo
         public void PulseGuide(GuideDirection dir, int ms)
         {
             if (!CanPulseGuide) throw new InvalidOperationException(Lang.T("{0} has no guide port", Info.Name));
-            lock (_lock) Check(_sdk.PulseGuideOn(_id, (int)dir), "guide pulse");
+            int no, axis = (int)dir;
+            lock (_lock) { Check(_sdk.PulseGuideOn(_id, axis), "guide pulse"); _pulseOn[axis] = true; no = ++_pulseNo[axis]; }
             Interlocked.Increment(ref _pulsing);
             Task.Delay(Math.Max(1, ms)).ContinueWith(_ =>
             {
-                try { lock (_lock) if (_id >= 0) _sdk.PulseGuideOff(_id, (int)dir); }
+                try { lock (_lock) if (_id >= 0 && _pulseNo[axis] == no) { _pulseOn[axis] = false; _sdk.PulseGuideOff(_id, axis); } }
                 catch (Exception ex) { Log.Warn("Devices", ex.Message); }
                 finally { Interlocked.Decrement(ref _pulsing); }
             });

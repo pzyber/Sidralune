@@ -348,6 +348,18 @@ namespace Sidralune.Devices.Automation
             finally { try { vc.StopVideo(); } catch (Exception ex) { Log.Warn("Capture", ex.Message); } }
         }
 
+        /// <summary>Opens a recording's file; a test stands in a disk that fills.</summary>
+        public Func<string, Stream> CreateVideoFile = SerWriter.CreateFile;
+
+        /// <summary>Closes a recording's file; the frames it holds are then counted, as a full disk can have cost the last ones.</summary>
+        private static void Finish(SerWriter writer, VideoResult res)
+        {
+            if (writer == null) return;
+            try { writer.Dispose(); }
+            catch (IOException ex) { Log.Warn("Capture", ex.Message); if (res.Problem == null) res.Problem = ex.Message; }
+            res.Frames = writer.Count;
+        }
+
         /// <summary>
         /// A recording that failed: with frames written, they are kept (the video finished as it is, the problem told in the
         /// result) whatever stopped it (the camera, a USB cable, a full disk); with none, its unfinished file is removed and
@@ -357,7 +369,7 @@ namespace Sidralune.Devices.Automation
         {
             if (res.Frames == 0)
             {
-                if (writer != null) { try { writer.Dispose(); } catch { } writer = null; }
+                if (writer != null) { try { writer.Dispose(); } catch (IOException) { } writer = null; }
                 try { File.Delete(temp); } catch { }
                 System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(ex).Throw();
             }
@@ -394,7 +406,7 @@ namespace Sidralune.Devices.Automation
                         if (writer == null)
                         {
                             res.Width = f.Width; res.Height = f.Height;
-                            writer = new SerWriter(temp, f.Width, f.Height, f.BytesPerPixel == 1 ? 8 : f.BitDepth, 1, f.Bayer, "", cam.Info != null ? cam.Info.Name : "", "");
+                            writer = new SerWriter(CreateVideoFile(temp), f.Width, f.Height, f.BytesPerPixel == 1 ? 8 : f.BitDepth, 1, f.Bayer, "", cam.Info != null ? cam.Info.Name : "", "");
                             first = f.Utc;
                         }
                         writer.WriteRaw(f.Data, f.Length, f.Utc);
@@ -411,7 +423,7 @@ namespace Sidralune.Devices.Automation
                     }));
                 }
                 catch (Exception ex) when (!(ex is OperationCanceledException)) { KeepOrDiscard(ex, res, ref writer, temp); }
-                finally { if (writer != null) writer.Dispose(); }
+                finally { Finish(writer, res); }
                 res.Stopped = ct.IsCancellationRequested || res.Problem != null;
                 res.Dropped = vc.DroppedFrames;
             }
@@ -426,7 +438,7 @@ namespace Sidralune.Devices.Automation
                     if (writer == null)
                     {
                         res.Width = img.Width; res.Height = img.Height;
-                        writer = new SerWriter(temp, img.Width, img.Height, cam.BitDepth > 8 ? 16 : 8, img.Channels, img.Bayer, "", cam.Info != null ? cam.Info.Name : "", "");
+                        writer = new SerWriter(CreateVideoFile(temp), img.Width, img.Height, cam.BitDepth > 8 ? 16 : 8, img.Channels, img.Bayer, "", cam.Info != null ? cam.Info.Name : "", "");
                         first = mid;
                     }
                     writer.Write(img, mid);
@@ -443,7 +455,7 @@ namespace Sidralune.Devices.Automation
             }
             catch (OperationCanceledException) { res.Stopped = true; }
             catch (Exception ex) { KeepOrDiscard(ex, res, ref writer, temp); res.Stopped = true; }
-            finally { if (writer != null) writer.Dispose(); }
+            finally { Finish(writer, res); }
             res.Elapsed = sw.Elapsed;
             if (res.Frames == 0) { try { File.Delete(temp); } catch { } VideoRecorded?.Invoke(res); return res; }
             // name the file after the mid-time of the recording, the convention WinJUPOS and the Derotation tab read

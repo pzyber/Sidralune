@@ -58,7 +58,7 @@ namespace Sidralune.Devices.Native.PlayerOne
         public const int StateClosed = 0, StateOpened = 1, StateExposing = 2;
         public const int ValInt = 0, ValFloat = 1, ValBool = 2;
         public const int Exposure = 0, Gain = 1, HardwareBin = 2, Temperature = 3, Offset = 7, GuideNorth = 11, GuideSouth = 12, GuideEast = 13, GuideWest = 14,
-            EGain = 15, CoolerPower = 16, TargetTemp = 17, Cooler = 18, FanPower = 21, FlipNone = 22, FrameLimit = 26, UsbBandwidth = 28, PixelBinSum = 29, MonoBin = 30;
+            EGain = 15, CoolerPower = 16, TargetTemp = 17, Cooler = 18, FanPower = 21, FlipNone = 22, FrameLimit = 26, UsbBandwidth = 28, PixelBinSum = 29, MonoBin = 30, ExposureSeconds = 31;
 
         private static readonly string[] Errors =
         {

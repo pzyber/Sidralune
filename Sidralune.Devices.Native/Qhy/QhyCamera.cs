@@ -29,7 +29,7 @@ namespace Sidralune.Devices.Native.Qhy
             var sdk = new QhySdk();
             try
             {
-                if (sdk.InitResource() == Qhy.Error) { Problem = Lang.T("{0}: {1} failed ({2})", QhySdk.Dll, "InitQHYCCDResource", Qhy.ErrorName(Qhy.Error)); return false; }
+                if (Qhy.Failed(sdk.InitResource())) { Problem = Lang.T("{0}: {1} failed ({2})", QhySdk.Dll, "InitQHYCCDResource", Qhy.ErrorName(Qhy.Error)); return false; }
             }
             catch (Exception ex) when (ex is EntryPointNotFoundException || ex is DllNotFoundException || ex is BadImageFormatException)
             {
@@ -46,7 +46,8 @@ namespace Sidralune.Devices.Native.Qhy
             var list = new List<DeviceInfo>();
             if (_sdk == null) return list;
             var seen = new Dictionary<string, int>();
-            int n = (int)Math.Min(64, _sdk.Scan());
+            uint scan = _sdk.Scan();
+            int n = Qhy.Failed(scan) ? 0 : (int)Math.Min(64, scan);
             for (int i = 0; i < n; i++)
             {
                 string id;
@@ -88,6 +89,8 @@ namespace Sidralune.Devices.Native.Qhy
         private double _expSeconds;
         private DateTime _expStart;
         private Task<AstroImage> _exposure;
+        // the last exposure's read, which goes on until the SDK returns from it after an abort: the next start waits for it
+        private Task _reading;
         private CancellationTokenSource _abort;
         private bool _streaming;
         private byte[] _buffer;
@@ -113,10 +116,10 @@ namespace Sidralune.Devices.Native.Qhy
 
         private void Check(uint code, string what)
         {
-            if (code == Qhy.Error) throw new InvalidOperationException(Lang.T("{0}: {1} failed ({2})", Info.Name, what, Qhy.ErrorName(code)));
+            if (Qhy.Failed(code)) throw new InvalidOperationException(Lang.T("{0}: {1} failed ({2})", Info.Name, what, Qhy.ErrorName(code)));
         }
 
-        private bool Avail(int control) => _sdk.IsAvailable(_h, control) != Qhy.Error;
+        private bool Avail(int control) => !Qhy.Failed(_sdk.IsAvailable(_h, control));
 
         public override void Connect()
         {
@@ -124,7 +127,8 @@ namespace Sidralune.Devices.Native.Qhy
             {
                 _id = (Info.Address ?? "").Substring(Math.Min(4, (Info.Address ?? "").Length));
                 // the SDK only opens cameras it has found
-                int n = (int)Math.Min(64, _sdk.Scan());
+                uint scan = _sdk.Scan();
+                int n = Qhy.Failed(scan) ? 0 : (int)Math.Min(64, scan);
                 bool found = false;
                 for (int i = 0; i < n && !found; i++) { string id; found = _sdk.Id(i, out id) == Qhy.Success && id == _id; }
                 if (!found) throw new InvalidOperationException(Lang.T("{0} is not connected to this computer", Info.Name));
@@ -137,14 +141,14 @@ namespace Sidralune.Devices.Native.Qhy
                     double cw, ch;
                     Check(_sdk.ChipInfo(_h, out cw, out ch, out _width, out _height, out _pixelW, out _pixelH, out _bpp), "chip info");
                     _bayer = _sdk.IsAvailable(_h, Qhy.CamColor);
-                    if (_bayer == Qhy.Error || _bayer > 4) _bayer = 0;
+                    if (_bayer > 4) _bayer = 0;
                     _maxBin = Avail(Qhy.Bin8x8) ? 8 : Avail(Qhy.Bin6x6) ? 6 : Avail(Qhy.Bin4x4) ? 4 : Avail(Qhy.Bin3x3) ? 3 : Avail(Qhy.Bin2x2) ? 2 : 1;
                     _hasGain = Avail(Qhy.Gain);
                     _hasOffset = Avail(Qhy.Offset);
                     _hasCooler = Avail(Qhy.Cooler);
                     _hasSt4 = Avail(Qhy.St4Port);
                     double step;
-                    if (_hasGain && _sdk.MinMaxStep(_h, Qhy.Gain, out _gainMin, out _gainMax, out step) == Qhy.Error) { _gainMin = 0; _gainMax = 100; }
+                    if (_hasGain && _sdk.MinMaxStep(_h, Qhy.Gain, out _gainMin, out _gainMax, out step) != Qhy.Success) { _gainMin = 0; _gainMax = 100; }
                 }
                 catch { _sdk.Close(_h); _h = IntPtr.Zero; throw; }
                 _gain = _offset = -1;
@@ -168,11 +172,11 @@ namespace Sidralune.Devices.Native.Qhy
 
         public override void Disconnect()
         {
-            Task<AstroImage> running;
+            Task running;
             lock (_lock)
             {
                 if (_h == IntPtr.Zero) { Connected = false; return; }
-                running = _exposure;
+                running = _reading;
                 try
                 {
                     if (_streaming) _sdk.StopLive(_h);
@@ -182,12 +186,17 @@ namespace Sidralune.Devices.Native.Qhy
                 _streaming = false;
             }
             // the exposure's read returns once cancelled; the camera is closed after it
-            try { running?.Wait(5000); } catch (AggregateException) { }
+            bool ended = true;
+            try { if (running != null) ended = running.Wait(5000); } catch (AggregateException) { }
             lock (_lock)
             {
-                try { _sdk.Close(_h); } catch (Exception ex) { Log.Warn("Devices", ex.Message); }
+                IntPtr h = _h;
+                Action close = () => { try { _sdk.Close(h); } catch (Exception ex) { Log.Warn("Devices", ex.Message); } };
+                // never while a read is still in the SDK: closed once it returns
+                if (ended) close(); else running.ContinueWith(_ => close());
                 _h = IntPtr.Zero;
                 _exposure = null;
+                _reading = null;
                 Connected = false;
             }
         }
@@ -297,8 +306,19 @@ namespace Sidralune.Devices.Native.Qhy
 
         public double PercentCompleted => _exposure != null && _expSeconds > 0 ? Math.Min(100, (DateTime.UtcNow - _expStart).TotalSeconds / _expSeconds * 100) : 0;
 
+        /// <summary>Waits for an aborted exposure's read to return: two reads at once in the SDK could take each other's data.</summary>
+        private void WaitForRead()
+        {
+            var t = _reading;
+            if (t == null) return;
+            bool ended;
+            try { ended = t.Wait(10000); } catch (AggregateException) { ended = true; }
+            if (!ended) throw new InvalidOperationException(Lang.T("{0}: {1} failed ({2})", Info.Name, "exposure", "busy"));
+        }
+
         public void StartExposure(double seconds, bool light)
         {
+            if (_exposure == null) WaitForRead();
             lock (_lock)
             {
                 if (_streaming) throw new InvalidOperationException(Lang.T("{0} is streaming video", Info.Name));
@@ -316,12 +336,12 @@ namespace Sidralune.Devices.Native.Qhy
                 // the read waits for the exposure; not under the lock, so the temperature and the rest can be read meanwhile
                 _exposure = Task.Run(() =>
                 {
-                    if (_sdk.ExpSingleFrame(handle) == Qhy.Error) throw new InvalidOperationException(Lang.T("{0}: {1} failed ({2})", Info.Name, "exposure", Qhy.ErrorName(Qhy.Error)));
+                    if (Qhy.Failed(_sdk.ExpSingleFrame(handle))) throw new InvalidOperationException(Lang.T("{0}: {1} failed ({2})", Info.Name, "exposure", Qhy.ErrorName(Qhy.Error)));
                     var buf = new byte[length];
                     int fw, fh, bpp, channels;
                     uint r = _sdk.GetSingleFrame(handle, out fw, out fh, out bpp, out channels, buf);
                     abort.Token.ThrowIfCancellationRequested();
-                    if (r == Qhy.Error || fw <= 0 || fh <= 0) throw new InvalidOperationException(Lang.T("{0}: {1} failed ({2})", Info.Name, "reading the image", Qhy.ErrorName(r)));
+                    if (Qhy.Failed(r) || fw <= 0 || fh <= 0) throw new InvalidOperationException(Lang.T("{0}: {1} failed ({2})", Info.Name, "reading the image", Qhy.ErrorName(r)));
                     // 16-bit frames fill the 16 bits whatever the camera's own depth
                     var img = RawImages.ToImage(buf, fw, fh, bpp > 8 ? 2 : 1, bpp > 8 ? 16 : 8);
                     img.OriginalBitDepth = BitDepth;
@@ -330,6 +350,7 @@ namespace Sidralune.Devices.Native.Qhy
                     img.DateObs = _expStart;
                     return img;
                 }, abort.Token);
+                _reading = _exposure;
             }
         }
 
@@ -367,7 +388,7 @@ namespace Sidralune.Devices.Native.Qhy
             Interlocked.Increment(ref _pulsing);
             Task.Run(() =>
             {
-                try { if (_sdk.Guide(handle, d, ms) == Qhy.Error) Log.Warn("Devices", Lang.T("{0}: {1} failed ({2})", Info.Name, "guide pulse", Qhy.ErrorName(Qhy.Error))); }
+                try { if (Qhy.Failed(_sdk.Guide(handle, d, ms))) Log.Warn("Devices", Lang.T("{0}: {1} failed ({2})", Info.Name, "guide pulse", Qhy.ErrorName(Qhy.Error))); }
                 catch (Exception ex) { Log.Warn("Devices", ex.Message); }
                 finally { Interlocked.Decrement(ref _pulsing); }
             });
@@ -388,6 +409,10 @@ namespace Sidralune.Devices.Native.Qhy
                 if (_exposure != null && !_exposure.IsCompleted) { _abort?.Cancel(); _sdk.CancelExposingAndReadout(_h); }
                 _exposure = null;
                 if (_streaming) { _sdk.StopLive(_h); _streaming = false; }
+            }
+            WaitForRead();
+            lock (_lock)
+            {
                 SetMode(Qhy.StreamLive);
                 int w, h;
                 ApplyRoi(eightBit ? 8 : 16, out w, out h);
@@ -419,7 +444,9 @@ namespace Sidralune.Devices.Native.Qhy
                     if (!_streaming || _h == IntPtr.Zero) return null;
                     r = _sdk.GetLiveFrame(_h, out w, out h, out bpp, out channels, _buffer);
                 }
-                if (r == Qhy.Success && w == _frame.Width && h == _frame.Height)
+                if (r == Qhy.DeviceLost) { _streaming = false; return null; }
+                // a frame of another depth (from before a change) would be read wrongly
+                if (r == Qhy.Success && w == _frame.Width && h == _frame.Height && (bpp > 8 ? 2 : 1) == _frame.BytesPerPixel)
                 {
                     _lastFrame = DateTime.UtcNow;
                     _frame.Utc = _lastFrame - TimeSpan.FromSeconds(_videoSeconds / 2);

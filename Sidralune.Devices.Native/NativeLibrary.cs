@@ -111,6 +111,21 @@ namespace Sidralune.Devices.Native
         }
     }
 
+    /// <summary>An exposure's length as a camera takes it.</summary>
+    internal static class NativeExposure
+    {
+        /// <summary>
+        /// Microseconds, at least the camera's shortest (a bias frame's 0 s becomes it). One longer than the camera's longest is
+        /// refused: cut short, the image would say a time it was not exposed for.
+        /// </summary>
+        public static double Microseconds(string camera, double seconds, double min, double max)
+        {
+            double us = Math.Round(Math.Max(0, seconds) * 1e6);
+            if (us > max) throw new InvalidOperationException(Lang.T("{0}: {1} failed ({2})", camera, "exposure", string.Format(System.Globalization.CultureInfo.InvariantCulture, "max. {0:0.###} s", max / 1e6)));
+            return Math.Max(min, us);
+        }
+    }
+
     /// <summary>The FITS header lines every camera image gets.</summary>
     internal static class NativeHeaders
     {

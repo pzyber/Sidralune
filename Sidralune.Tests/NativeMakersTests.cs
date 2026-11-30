@@ -46,7 +46,7 @@ namespace Sidralune.Tests
                 foreach (var a in new[] { Attr(Poa.Exposure, Poa.ValInt, 10, 2000000000), Attr(Poa.Gain, Poa.ValInt, 0, 450), Attr(Poa.Offset, Poa.ValInt, 0, 255),
                     Attr(Poa.Temperature, Poa.ValFloat, -50, 50), Attr(Poa.TargetTemp, Poa.ValInt, -50, 30), Attr(Poa.Cooler, Poa.ValBool, 0, 1), Attr(Poa.CoolerPower, Poa.ValInt, 0, 100),
                     Attr(Poa.EGain, Poa.ValFloat, 0, 10), Attr(Poa.PixelBinSum, Poa.ValBool, 0, 1), Attr(Poa.FlipNone, Poa.ValBool, 0, 1), Attr(Poa.FrameLimit, Poa.ValInt, 0, 2000),
-                    Attr(Poa.GuideNorth, Poa.ValBool, 0, 1), Attr(Poa.GuideSouth, Poa.ValBool, 0, 1), Attr(Poa.GuideEast, Poa.ValBool, 0, 1), Attr(Poa.GuideWest, Poa.ValBool, 0, 1) })
+                    Attr(Poa.ExposureSeconds, Poa.ValFloat, 0.00001, 7200), Attr(Poa.GuideNorth, Poa.ValBool, 0, 1), Attr(Poa.GuideSouth, Poa.ValBool, 0, 1), Attr(Poa.GuideEast, Poa.ValBool, 0, 1), Attr(Poa.GuideWest, Poa.ValBool, 0, 1) })
                     Configs[a.ConfigId] = a;
                 Values[Poa.Temperature] = Poa.FromDouble(-9.5);
                 Values[Poa.CoolerPower] = Poa.FromInt(35);
@@ -131,6 +131,12 @@ namespace Sidralune.Tests
             Check("16-bit values scaled to 0–1", img[0, 1, 0], (2048 << 4) / 65535.0, 1e-6);
             CheckTrue("FITS header: binned pixel size", Math.Abs(img.Header.GetDouble("XPIXSZ") - 5.8) < 1e-9 && img.Header.GetInt("XBINNING") == 2);
 
+            cam.StartExposure(3600, true);
+            CheckTrue("Past 2000 s the exposure is set in seconds", Poa.Double(sdk.Values[Poa.ExposureSeconds]) == 3600);
+            cam.AbortExposure();
+            bool refusedLong = false;
+            try { cam.StartExposure(8000, true); } catch (InvalidOperationException) { refusedLong = true; }
+            CheckTrue("…and past the camera's longest refused", refusedLong);
             cam.Gain = 900;
             CheckTrue("Gain held to the camera's range", cam.Gain == 450 && cam.GainMax == 450);
             cam.SetTemperature = -15; cam.CoolerOn = true;
@@ -170,7 +176,8 @@ namespace Sidralune.Tests
 
             public string Version => "26.07.28";
             public uint InitResource() => Qhy.Success;
-            public uint Scan() => (uint)Ids.Count;
+            public uint? ScanResult;
+            public uint Scan() => ScanResult ?? (uint)Ids.Count;
             public uint Id(int index, out string id) { id = Ids[index]; return Qhy.Success; }
             public uint Model(string id, out string model) { model = id.Substring(0, id.IndexOf('-')); return Qhy.Success; }
             public IntPtr Open(string id) { Opened++; return Handle; }
@@ -189,10 +196,14 @@ namespace Sidralune.Tests
             public uint SetBinMode(IntPtr h, int binX, int binY) { BinX = binX; return Qhy.Success; }
             public uint SetResolution(IntPtr h, int x, int y, int width, int height) { X = x; Y = y; W = width; H = height; return Qhy.Success; }
             public int MemLength(IntPtr h) => 6280 * 4210 * 2;
+            public int Reading, MostReading, HoldMs;
             public uint ExpSingleFrame(IntPtr h) { Exposed = true; return Qhy.Success; }
             public uint GetSingleFrame(IntPtr h, out int width, out int height, out int bpp, out int channels, byte[] buffer)
             {
                 width = W; height = H; bpp = Bits; channels = 1;
+                MostReading = Math.Max(MostReading, System.Threading.Interlocked.Increment(ref Reading));
+                System.Threading.Thread.Sleep(HoldMs);
+                System.Threading.Interlocked.Decrement(ref Reading);
                 for (int i = 0; i < W * H; i++) { int v = i == 0 ? 65535 : 1000 << 4; buffer[2 * i] = (byte)v; buffer[2 * i + 1] = (byte)(v >> 8); }
                 return Qhy.Success;
             }
@@ -260,6 +271,18 @@ namespace Sidralune.Tests
             cam.StartExposure(0.1, true);
             CheckTrue("Back to single frames for an exposure", sdk.Mode == Qhy.StreamSingle && !sdk.Live && WaitFor(() => cam.ImageReady));
             cam.GetImage();
+            // a guider's way: aborted and started again at once
+            sdk.HoldMs = 150; sdk.MostReading = 0;
+            cam.StartExposure(0.1, true);
+            WaitFor(() => sdk.Reading > 0);
+            cam.AbortExposure();
+            cam.StartExposure(0.1, true);
+            CheckTrue("After an abort, the next exposure waits for the read to return", WaitFor(() => cam.ImageReady) && sdk.MostReading == 1, sdk.MostReading + " at once");
+            cam.GetImage();
+            sdk.HoldMs = 0;
+            sdk.ScanResult = Qhy.Error;
+            CheckTrue("A search that fails finds nothing", p.Find(DeviceKind.Camera).Count == 0);
+            sdk.ScanResult = null;
             cam.Disconnect();
             CheckTrue("Disconnect closes the camera", sdk.Opened == 0 && !cam.Connected);
         }
@@ -269,7 +292,9 @@ namespace Sidralune.Tests
         private class FakeAtik : IAtikSdk
         {
             public int Connected, BinX, X, Y, W, H, Setpoint = int.MinValue;
-            public bool Dark, Exposing, WarmUp;
+            public bool Dark, Exposing, WarmUp, Failed;
+            public void Refresh() { }
+            public bool ImageFailed(IntPtr h) => Failed;
             public readonly Dictionary<ushort, ushort> Options = new Dictionary<ushort, ushort> { { Artemis.OptionGainPresetMode, 2 }, { Artemis.OptionCustomGain, 0 }, { Artemis.OptionCustomOffset, 0 } };
             public readonly List<string> Guide = new List<string>();
             private static readonly IntPtr Handle = new IntPtr(7);
@@ -348,7 +373,15 @@ namespace Sidralune.Tests
             cam.CoolerOn = false;
             CheckTrue("Cooler off warms up gently", sdk.WarmUp && !cam.CoolerOn);
             cam.PulseGuide(GuideDirection.South, 30);
-            CheckTrue("Guide pulse: Atik's south is 1", sdk.Guide.SequenceEqual(new[] { "1 30" }) && WaitFor(() => !cam.IsPulseGuiding));
+            cam.PulseGuide(GuideDirection.North, 30); cam.PulseGuide(GuideDirection.East, 30); cam.PulseGuide(GuideDirection.West, 30);
+            CheckTrue("Guide pulses: Atik numbers north, south, east and west from 1 (AtikCameras.h)", sdk.Guide.SequenceEqual(new[] { "2 30", "1 30", "3 30", "4 30" }) && WaitFor(() => !cam.IsPulseGuiding), string.Join(", ", sdk.Guide));
+            cam.StartX = 11; cam.StartY = 21;
+            cam.StartExposure(1, true);
+            CheckTrue("A region starts on an even pixel, so the Bayer pattern holds", sdk.X == 20 && sdk.Y == 40, sdk.X + "," + sdk.Y);
+            sdk.Failed = true;
+            bool told = false;
+            try { cam.GetImage(); } catch (InvalidOperationException) { told = true; }
+            CheckTrue("An image that failed to download is an error", told && !cam.ImageReady);
             cam.Disconnect();
             CheckTrue("Disconnect", sdk.Connected == 0 && !cam.Connected);
         }
@@ -360,7 +393,7 @@ namespace Sidralune.Tests
             private readonly bool _cameraTiming;
             public int Initialized, Bin, X, Y, W, H, Gain = -1;
             public float Setpoint = float.NaN;
-            public bool Exposing, Shutter, Ended;
+            public bool Exposing, Shutter, Ended, SubFrame = true;
             public readonly List<string> Moves = new List<string>();
             private static readonly IntPtr Handle = new IntPtr(9);
 
@@ -370,7 +403,7 @@ namespace Sidralune.Tests
             public List<uint> Enumerate() => new List<uint> { 60058 };
             public IntPtr Initialize(uint id) { Initialized++; return Handle; }
             public void Release(IntPtr h) { Initialized--; }
-            public bool GetBoolean(IntPtr h, uint index) => index == Mi.BoolCooler || index == Mi.BoolGuide || index == Mi.BoolGain || index == Mi.BoolShutter || index == Mi.BoolPowerUtilization
+            public bool GetBoolean(IntPtr h, uint index) => index == Mi.BoolSubFrame && SubFrame || index == Mi.BoolCooler || index == Mi.BoolGuide || index == Mi.BoolGain || index == Mi.BoolShutter || index == Mi.BoolPowerUtilization
                 || (!_cameraTiming && (index == Mi.BoolRgb || index == Mi.BoolDebayerYOdd));
             public bool GetInteger(IntPtr h, uint index, out int value)
             {
@@ -418,12 +451,19 @@ namespace Sidralune.Tests
             CheckTrue("The camera timed driver: sensor, pixels (from nanometres), mono", cam.Connected && cx.Initialized == 1 && cam.SensorWidth == 3008 && Math.Abs(cam.PixelSizeX - 3.76) < 1e-9
                 && cam.Bayer == BayerPattern.None && cam.MaxBin == 4);
             cam.BinX = 2; cam.StartX = 100; cam.StartY = 50; cam.NumX = 600; cam.NumY = 400;
-            cam.StartExposure(10, true);
+            cam.StartExposure(0.05, true);
             CheckTrue("Exposure timed in the camera, the region in binned pixels, shutter open", cx.Exposing && cx.Bin == 2 && cx.X == 100 && cx.Y == 50 && cx.W == 600 && cx.H == 400 && cx.Shutter);
-            CheckTrue("Image ready", cam.ImageReady);
+            CheckTrue("Asked whether it is ready only once the time is up", !cam.ImageReady && WaitFor(() => cam.ImageReady));
             var img = cam.GetImage();
             CheckTrue("Image size and depth from the most a pixel holds", img.Width == 600 && img.Height == 400 && img.OriginalBitDepth == 12 && cam.BitDepth == 12);
             Check("12-bit values scaled to 0–1", img[0, 0, 0], 1, 1e-6);
+            cx.SubFrame = false;
+            cam.Disconnect(); cam.Connect();
+            cam.StartX = 101; cam.NumX = 40; cam.NumY = 30;
+            cam.StartExposure(0.01, true);
+            CheckTrue("A camera without sub-frames is read whole", cx.X == 0 && cx.Y == 0 && cx.W == 3008 && cx.H == 3008 && WaitFor(() => cam.ImageReady));
+            var part = cam.GetImage();
+            CheckTrue("…and the region cut out of it", part.Width == 40 && part.Height == 30);
             cam.StartExposure(1, false);
             CheckTrue("Dark frames keep the shutter shut", !cx.Shutter);
             cam.AbortExposure();
@@ -458,6 +498,7 @@ namespace Sidralune.Tests
             public bool Trigger = true, Removed;
             public int Opened = -1, Mode = -1, Type = -1, X, Y, W, H, Bin, Frames, Triggers;
             public volatile bool Capturing;
+            public volatile int HoldTimeouts;
             public readonly List<string> Guide = new List<string>();
             private static readonly int[] Controls = { Svb.Gain, Svb.Exposure, Svb.BlackLevel, Svb.CoolerEnable, Svb.TargetTemperature, Svb.CurrentTemperature, Svb.CoolerPower };
 
@@ -499,6 +540,7 @@ namespace Sidralune.Tests
             public int GetVideoData(int id, byte[] buffer, int size, int waitMs)
             {
                 if (Removed) return Svb.ErrorCameraRemoved;
+                if (HoldTimeouts > 0) { System.Threading.Thread.Sleep(HoldTimeouts); return Svb.ErrorTimeout; }
                 // a triggered camera sends one frame for each trigger
                 if (!Capturing || Mode == Svb.ModeTrigSoft && Triggers <= Frames) { System.Threading.Thread.Sleep(Math.Min(waitMs, 20)); return Svb.ErrorTimeout; }
                 Frames++;
@@ -541,6 +583,21 @@ namespace Sidralune.Tests
             CheckTrue("Image size and pattern", img.Width == 304 && img.Height == 200 && img.Bayer == BayerPattern.GRBG && img.OriginalBitDepth == 12);
             Check("16-bit values scaled to 0–1", img[0, 1, 0], (3000 << 4) / 65535.0, 1e-6);
             CheckTrue("Read once", !cam.ImageReady);
+
+            // a guider's way: aborted and started again at once; the aborted read must not stop the new exposure's stream
+            sdk.HoldTimeouts = 150;
+            cam.StartExposure(0.5, true);
+            System.Threading.Thread.Sleep(30);
+            cam.AbortExposure();
+            cam.StartExposure(0.5, true);
+            // the frame comes only after an aborted read still running would have stopped the stream
+            System.Threading.Thread.Sleep(350);
+            sdk.HoldTimeouts = 0;
+            CheckTrue("After an abort, the next exposure is not stopped by the aborted one", WaitFor(() => cam.ImageReady));
+            cam.GetImage();
+            bool refusedLong = false;
+            try { cam.StartExposure(2100, true); } catch (InvalidOperationException) { refusedLong = true; }
+            CheckTrue("An exposure past the camera's longest is refused, not cut short", refusedLong);
 
             cam.Gain = 900; cam.Offset = 12;
             CheckTrue("Gain held to the camera's range; offset as the black level", cam.Gain == 720 && cam.GainMax == 720 && sdk.Values[Svb.BlackLevel] == 12);

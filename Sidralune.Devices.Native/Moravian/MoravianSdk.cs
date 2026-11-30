@@ -67,7 +67,7 @@ namespace Sidralune.Devices.Native.Moravian
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)] private delegate byte GetIntegerFn(IntPtr h, uint index, out int value);
         [UnmanagedFunctionPointer(CallingConvention.Cdecl, CharSet = CharSet.Ansi)] private delegate byte GetStringFn(IntPtr h, uint index, uint high, StringBuilder s);
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)] private delegate byte GetValueFn(IntPtr h, uint index, out float value);
-        [UnmanagedFunctionPointer(CallingConvention.Cdecl, CharSet = CharSet.Ansi)] private delegate byte LastErrorFn(IntPtr h, uint high, StringBuilder s);
+        [UnmanagedFunctionPointer(CallingConvention.Cdecl, CharSet = CharSet.Ansi)] private delegate void LastErrorFn(IntPtr h, uint high, StringBuilder s);
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)] private delegate byte UIntFn(IntPtr h, uint value);
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)] private delegate byte BinningFn(IntPtr h, uint x, uint y);
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)] private delegate byte FloatFn(IntPtr h, float value);
@@ -169,7 +169,8 @@ namespace Sidralune.Devices.Native.Moravian
         {
             if (_lastError == null) return "error";
             var sb = new StringBuilder(256);
-            return _lastError(h, (uint)(sb.Capacity - 1), sb) != 0 && sb.Length > 0 ? sb.ToString() : "error";
+            _lastError(h, (uint)(sb.Capacity - 1), sb);
+            return sb.Length > 0 ? sb.ToString() : "error";
         }
 
         public bool SetReadMode(IntPtr h, int mode) => _setReadMode != null && _setReadMode(h, (uint)mode) != 0;

@@ -36,6 +36,7 @@ namespace Sidralune.Devices.Native.Atik
             var list = new List<DeviceInfo>();
             if (_sdk == null) return list;
             var seen = new Dictionary<string, int>();
+            _sdk.Refresh();
             int n = Math.Min(32, _sdk.DeviceCount());
             for (int i = 0; i < n; i++)
             {
@@ -94,6 +95,14 @@ namespace Sidralune.Devices.Native.Atik
             if (code != Artemis.Ok) throw new InvalidOperationException(Lang.T("{0}: {1} failed ({2})", Info.Name, what, Artemis.ErrorName(code)));
         }
 
+        private int IndexOf(string name, string key)
+        {
+            int n = Math.Min(32, _sdk.DeviceCount()), k = 0;
+            for (int i = 0; i < n; i++)
+                if (_sdk.IsCamera(i) && DisplayName(_sdk.DeviceName(i)) == name && Key(_sdk, i, ++k) == key) return i;
+            return -1;
+        }
+
         public override void Connect()
         {
             lock (_lock)
@@ -101,13 +110,9 @@ namespace Sidralune.Devices.Native.Atik
                 string addr = (Info.Address ?? "").Substring(Math.Min(5, (Info.Address ?? "").Length));
                 int hash = addr.LastIndexOf('#');
                 string name = hash >= 0 ? addr.Substring(0, hash) : addr, key = hash >= 0 ? addr.Substring(hash + 1) : "1";
-                int n = Math.Min(32, _sdk.DeviceCount()), k = 0, index = -1;
-                for (int i = 0; i < n && index < 0; i++)
-                {
-                    if (!_sdk.IsCamera(i) || DisplayName(_sdk.DeviceName(i)) != name) continue;
-                    k++;
-                    if (Key(_sdk, i, k) == key) index = i;
-                }
+                int index = IndexOf(name, key);
+                // plugged in since the SDK last looked
+                if (index < 0) { _sdk.Refresh(); index = IndexOf(name, key); }
                 if (index < 0) throw new InvalidOperationException(Lang.T("{0} is not connected to this computer", Info.Name));
                 _h = _sdk.Connect(index);
                 if (_h == IntPtr.Zero) throw new InvalidOperationException(Lang.T("{0} could not be opened (is another program using it?)", Info.Name));
@@ -266,7 +271,8 @@ namespace Sidralune.Devices.Native.Atik
                 int bin = _bin;
                 int fullW = SensorWidth / bin, fullH = SensorHeight / bin;
                 int w = Math.Max(1, Math.Min(_numX, fullW)), h = Math.Max(1, Math.Min(_numY, fullH));
-                int x = Math.Max(0, Math.Min(_startX, fullW - w)), y = Math.Max(0, Math.Min(_startY, fullH - h));
+                // an even start, so a colour camera's pattern begins where the sensor's does
+                int x = Math.Max(0, Math.Min(_startX, fullW - w)) & ~1, y = Math.Max(0, Math.Min(_startY, fullH - h)) & ~1;
                 Check(_sdk.Bin(_h, bin, bin), "binning");
                 // the SDK's region is in unbinned pixels
                 Check(_sdk.Subframe(_h, x * bin, y * bin, w * bin, h * bin), "region");
@@ -292,6 +298,7 @@ namespace Sidralune.Devices.Native.Atik
             lock (_lock)
             {
                 if (!_exposing) throw new InvalidOperationException(Lang.T("{0} has no image to read", Info.Name));
+                if (_sdk.ImageFailed(_h)) { _exposing = false; Check(Artemis.OperationFailed, "reading the image"); }
                 Check(_sdk.ImageData(_h, out x, out y, out w, out h, out bx, out by, out px), "reading the image");
                 _exposing = false;
             }

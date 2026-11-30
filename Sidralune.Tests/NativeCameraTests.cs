@@ -439,6 +439,30 @@ namespace Sidralune.Tests
             finally { NativeDrivers.UseProviders(null); }
         }
 
+        /// <summary>A file on a disk with room for so many bytes: what does not fit fails, as Windows fails it, after the part that did.</summary>
+        private class FillingStream : Stream
+        {
+            private readonly Stream _s;
+            private readonly long _room;
+            public FillingStream(Stream s, long room) { _s = s; _room = room; }
+            public override void Write(byte[] buffer, int offset, int count)
+            {
+                long fits = Math.Max(0, Math.Min(count, _room - _s.Position));
+                _s.Write(buffer, offset, (int)fits);
+                if (fits < count) throw new IOException("disk full");
+            }
+            public override void SetLength(long value) { if (value > _room) throw new IOException("disk full"); _s.SetLength(value); }
+            public override int Read(byte[] buffer, int offset, int count) => _s.Read(buffer, offset, count);
+            public override long Seek(long offset, SeekOrigin origin) => _s.Seek(offset, origin);
+            public override void Flush() => _s.Flush();
+            public override bool CanRead => true;
+            public override bool CanSeek => true;
+            public override bool CanWrite => true;
+            public override long Length => _s.Length;
+            public override long Position { get { return _s.Position; } set { _s.Position = value; } }
+            protected override void Dispose(bool disposing) { if (disposing) _s.Dispose(); base.Dispose(disposing); }
+        }
+
         [TestMethod]
         public void TestNativeVideoRecording()
         {
@@ -496,7 +520,52 @@ namespace Sidralune.Tests
                 cts.Cancel();
                 dm.Disconnect(DeviceKind.Camera);
 
-                // anything else that stops a recording part way (a full disk here): its frames are kept too, as a finished video,
+                // a ZWO exposure after 8-bit video: the camera's full depth again, and no longer than the camera can
+                dm.Connect(cams.First(c => c.Address.StartsWith("asi:")));
+                var zwo = (IVideoCamera)dm.Camera;
+                zwo.StartVideo(0.002, true);
+                zwo.StopVideo();
+                CheckTrue("8-bit video uses the fast read-out", asi.Values[Asi.HighSpeedMode] == 1);
+                zwo.StartExposure(1, true);
+                CheckTrue("…and an exposure after it does not", asi.Values[Asi.HighSpeedMode] == 0);
+                zwo.AbortExposure();
+                bool refused = false;
+                try { zwo.StartExposure(2500, true); } catch (InvalidOperationException) { refused = true; }
+                CheckTrue("An exposure past the camera's longest is refused, not cut short", refused && !asi.Exposing);
+                // two pulses the same way: the first's end does not cut the second short
+                lock (asi.Pulses) asi.Pulses.Clear();
+                zwo.PulseGuide(GuideDirection.North, 40);
+                zwo.PulseGuide(GuideDirection.North, 250);
+                Thread.Sleep(120);
+                lock (asi.Pulses) CheckTrue("A pulse is not ended by an earlier one", asi.Pulses.All(x => x.StartsWith("on")), string.Join(", ", asi.Pulses));
+                dm.Disconnect(DeviceKind.Camera);
+                lock (asi.Pulses) CheckTrue("Disconnecting ends a pulse under way", asi.Pulses.Last() == "off 0", string.Join(", ", asi.Pulses));
+
+                // a disk that fills while recording: the last frames make room for the time stamps of the rest
+                foreach (var info in new[] { cams.First(c => c.Address.StartsWith("asi:")), new DeviceInfo { Kind = DeviceKind.Camera, Protocol = DeviceProtocol.Simulator, Name = "Camera Simulator", Address = "sim" } })
+                {
+                    dm.Connect(info);
+                    int bytes = 320 * 240 * (info.Protocol == DeviceProtocol.Native ? 1 : 2);
+                    cap.CreateVideoFile = f => new FillingStream(SerWriter.CreateFile(f), 178 + 5 * bytes + bytes / 2);
+                    var full = cap.RecordVideo(new VideoRequest { ExposureMs = 2, RoiWidth = 320, RoiHeight = 240, MaxFrames = 50, MaxSeconds = 30, Target = "Full" }, null, CancellationToken.None).Result;
+                    CheckTrue(info.Protocol + ": a disk that fills keeps the frames written", full.Path != null && full.Frames == 5 && full.Problem == "disk full", full.Frames + " frames, " + full.Problem);
+                    using (var ser = new SerReader(full.Path)) CheckTrue("…as a whole video with its time stamps", ser.FrameCount == 5 && ser.Timestamp(4).HasValue && new FileInfo(full.Path).Length == 178 + 5 * (bytes + 8));
+                    // not even room for the time stamps: a frame is given up for them
+                    cap.CreateVideoFile = f => new FillingStream(SerWriter.CreateFile(f), 178 + 5 * bytes + 4);
+                    full = cap.RecordVideo(new VideoRequest { ExposureMs = 2, RoiWidth = 320, RoiHeight = 240, MaxFrames = 50, MaxSeconds = 30, Target = "Full" }, null, CancellationToken.None).Result;
+                    CheckTrue("…giving up the last one when there is no room for the time stamps", full.Frames == 4 && full.Path != null, full.Frames + " frames");
+                    using (var ser = new SerReader(full.Path)) CheckTrue("…still a whole video", ser.FrameCount == 4 && ser.Timestamp(3).HasValue);
+                    // no room for one frame
+                    cap.CreateVideoFile = f => new FillingStream(SerWriter.CreateFile(f), 178 + 10);
+                    string said = null;
+                    try { cap.RecordVideo(new VideoRequest { ExposureMs = 2, RoiWidth = 320, RoiHeight = 240, MaxFrames = 50, MaxSeconds = 30, Target = "Full" }, null, CancellationToken.None).Wait(); }
+                    catch (AggregateException ex) { said = ex.InnerException.Message; }
+                    CheckTrue("No room for one frame: told, and nothing left behind", said == "disk full" && Directory.GetFiles(folder, "*.part", SearchOption.AllDirectories).Length == 0, said);
+                    dm.Disconnect(DeviceKind.Camera);
+                }
+                cap.CreateVideoFile = SerWriter.CreateFile;
+
+                // anything else that stops a recording part way (an error in the preview here): its frames are kept too, as a finished video,
                 // for a camera that streams and for one taken an exposure at a time (the simulator, as an ASCOM camera is)
                 Action<AstroImage, VideoResult> diskFull = (img, p) => { throw new IOException("disk full"); };
                 foreach (var info in new[] { cams.First(c => c.Address.StartsWith("asi:")), new DeviceInfo { Kind = DeviceKind.Camera, Protocol = DeviceProtocol.Simulator, Name = "Camera Simulator", Address = "sim" } })
