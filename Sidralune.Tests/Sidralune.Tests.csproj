@@ -78,6 +78,10 @@
       <Project>{3B6D1A40-7C11-4E2B-9A51-0C1D2E3F4A03}</Project>
       <Name>Sidralune.Devices</Name>
     </ProjectReference>
+    <ProjectReference Include="..\Sidralune.Devices.Native\Sidralune.Devices.Native.csproj">
+      <Project>{3B6D1A40-7C11-4E2B-9A51-0C1D2E3F4A07}</Project>
+      <Name>Sidralune.Devices.Native</Name>
+    </ProjectReference>
   </ItemGroup>
   <Import Project="$(VSToolsPath)\TeamTest\Microsoft.TestTools.targets" Condition="Exists('$(VSToolsPath)\TeamTest\Microsoft.TestTools.targets')" />
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />

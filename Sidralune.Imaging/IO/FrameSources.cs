@@ -138,15 +138,30 @@ namespace Sidralune.Imaging.IO
     /// <summary>SER writer (mono/Bayer/RGB, 8 or 16 bit) with timestamp trailer.</summary>
     public class SerWriter : IDisposable
     {
-        private readonly FileStream _fs;
+        private const int HeaderSize = 178;
+        private readonly Stream _fs;
         private readonly List<long> _ts = new List<long>();
         private readonly int _w, _h, _depth, _colorId, _ch;
         private int _count;
+        private bool _closed;
+
+        /// <summary>The frames the file holds; after closing, those kept (a full disk can cost the last ones, see Dispose).</summary>
+        public int Count => _count;
+
+        /// <summary>A video file to write: unbuffered, so a write that fails leaves nothing waiting to fail again on closing.</summary>
+        public static Stream CreateFile(string path) => new FileStream(path, FileMode.Create, FileAccess.ReadWrite, FileShare.Read, 1);
 
         public SerWriter(string path, int width, int height, int bitDepth, int channels, BayerPattern bayer = BayerPattern.None, string observer = "", string instrument = "", string telescope = "")
+            : this(CreateFile(path), width, height, bitDepth, channels, bayer, observer, instrument, telescope) { }
+
+        /// <summary>
+        /// bitDepth 8, or 9 to 16 for two bytes a value: the depth written in the header is the camera's (a 12-bit camera's
+        /// values run to 4095), so readers scale its frames right.
+        /// </summary>
+        public SerWriter(Stream file, int width, int height, int bitDepth, int channels, BayerPattern bayer = BayerPattern.None, string observer = "", string instrument = "", string telescope = "")
         {
-            _fs = File.Create(path);
-            _w = width; _h = height; _depth = bitDepth > 8 ? 16 : 8; _ch = channels;
+            _fs = file;
+            _w = width; _h = height; _depth = bitDepth > 8 ? Math.Min(16, bitDepth) : 8; _ch = channels;
             _colorId = channels == 3 ? 100 : bayer == BayerPattern.RGGB ? 8 : bayer == BayerPattern.GRBG ? 9 : bayer == BayerPattern.GBRG ? 10 : bayer == BayerPattern.BGGR ? 11 : 0;
             var h = new byte[178];
             Encoding.ASCII.GetBytes("LUCAM-RECORDER").CopyTo(h, 0);
@@ -161,7 +176,8 @@ namespace Sidralune.Imaging.IO
             Encoding.ASCII.GetBytes(Fix(telescope)).CopyTo(h, 122);
             BitConverter.GetBytes(DateTime.Now.Ticks).CopyTo(h, 162);
             BitConverter.GetBytes(DateTime.UtcNow.Ticks).CopyTo(h, 170);
-            _fs.Write(h, 0, 178);
+            try { _fs.Write(h, 0, HeaderSize); }
+            catch { _fs.Dispose(); throw; }
         }
 
         private static string Fix(string s) { s = s ?? ""; return s.Length > 40 ? s.Substring(0, 40) : s; }
@@ -170,7 +186,7 @@ namespace Sidralune.Imaging.IO
         {
             int n = _w * _h, bpp = _depth > 8 ? 2 : 1;
             var buf = new byte[n * _ch * bpp];
-            double max = _depth > 8 ? 65535 : 255;
+            double max = (1 << _depth) - 1;
             for (int i = 0; i < n; i++)
                 for (int c = 0; c < _ch; c++)
                 {
@@ -184,12 +200,48 @@ namespace Sidralune.Imaging.IO
             _count++;
         }
 
+        /// <summary>
+        /// Writes a frame as the camera sent it: its bytes in the SER's own layout (one or two bytes a value, little-endian,
+        /// channels interleaved), with no conversion, so a fast camera is not held up.
+        /// </summary>
+        public void WriteRaw(byte[] data, int length, DateTime utc)
+        {
+            int expect = _w * _h * _ch * (_depth > 8 ? 2 : 1);
+            if (length != expect) throw new ArgumentException(string.Format("A frame of {0} bytes in a video of {1}-byte frames", length, expect));
+            _fs.Write(data, 0, length);
+            _ts.Add(utc.Ticks);
+            _count++;
+        }
+
+        /// <summary>
+        /// Writes the time stamps and the number of frames, and closes the file. A frame whose writing failed part way is cut
+        /// off, and on a full disk the last frames make room for the others' time stamps, so what is left is a whole video.
+        /// </summary>
         public void Dispose()
         {
-            foreach (var t in _ts) _fs.Write(BitConverter.GetBytes(t), 0, 8);
-            _fs.Position = 38;
-            _fs.Write(BitConverter.GetBytes(_count), 0, 4);
-            _fs.Dispose();
+            if (_closed) return;
+            _closed = true;
+            long frame = (long)_w * _h * _ch * (_depth > 8 ? 2 : 1);
+            try
+            {
+                while (true)
+                {
+                    try
+                    {
+                        _fs.SetLength(HeaderSize + _count * frame);
+                        _fs.Position = HeaderSize + _count * frame;
+                        var stamps = new byte[_count * 8];
+                        for (int i = 0; i < _count; i++) BitConverter.GetBytes(_ts[i]).CopyTo(stamps, i * 8);
+                        _fs.Write(stamps, 0, stamps.Length);
+                        _fs.Position = 38;
+                        _fs.Write(BitConverter.GetBytes(_count), 0, 4);
+                        _fs.Flush();
+                        return;
+                    }
+                    catch (IOException) when (_count > 0) { _count--; }
+                }
+            }
+            finally { _fs.Dispose(); }
         }
     }
 

@@ -14,6 +14,7 @@ The sequencer has its own page: [Sequencer](Sequencer).
   - [ASCOM Alpaca](#ascom-alpaca)
   - [INDI](#indi)
   - [LX200 and OnStep](#lx200-and-onstep)
+  - [Cameras through the makers' SDKs](#cameras-through-the-makers-sdks)
   - [The simulated observatory](#the-simulated-observatory)
   - [Optics](#optics)
 - [Imaging tab](#imaging-tab)
@@ -61,8 +62,8 @@ The sequencer has its own page: [Sequencer](Sequencer).
 | Device | ASCOM | Alpaca | INDI | Other | Simulator |
 |---|---|---|---|---|---|
 | Mount (telescope) | Yes | Yes | Yes | LX200 / OnStep (serial or TCP) | Yes |
-| Camera | Yes | Yes | Yes | | Yes, renders real catalogue stars |
-| Guide camera | Yes | Yes | Yes | | Yes, a small camera on a guide scope |
+| Camera | Yes | Yes | Yes | Atik, Moravian, Player One, QHY, SVBony, ToupTek, ZWO and others, through the makers' SDKs (optional) | Yes, renders real catalogue stars |
+| Guide camera | Yes | Yes | Yes | Atik, Moravian, Player One, QHY, SVBony, ToupTek, ZWO and others, through the makers' SDKs (optional) | Yes, a small camera on a guide scope |
 | Focuser | Yes | Yes | Yes | | Yes |
 | Filter wheel | Yes | Yes | Yes | | Yes |
 | Rotator | Yes | | | | Yes |
@@ -107,7 +108,7 @@ The first time, Sidralune makes a profile called **My equipment** from what it k
 
 ### Connecting a device
 
-1. Choose the device in its row's list. The list contains the ASCOM drivers installed for that device type, discovered Alpaca and INDI devices, and the simulator.
+1. Choose the device in its row's list. The list contains the ASCOM drivers installed for that device type, discovered Alpaca and INDI devices, cameras plugged in whose makers' [SDKs](#cameras-through-the-makers-sdks) are installed, and the simulator.
 2. Click **Setup…** if the driver needs configuring (COM port, site, gear ratios…). For ASCOM devices this opens the driver's own setup dialog.
 3. Click **Connect**. The status changes to "● Connected" and the status-bar pill turns green.
 
@@ -133,6 +134,60 @@ Mounts that speak the Meade LX200 command set (including OnStep, OnStepX and man
 
 - a serial port with optional baud rate, for example `COM3:9600`,
 - or a TCP address for Wi-Fi and Ethernet controllers, for example `192.168.0.1:9999`.
+
+### Cameras through the makers' SDKs
+
+Sidralune can drive the cameras of many makers itself, through the makers' own SDKs, with no ASCOM driver in between. This is optional. It comes as a separate file, `Sidralune.Devices.Native.dll` beside `Sidralune.exe`, and each maker's DLL goes in a `Native` folder beside it:
+
+```
+Sidralune.exe
+Sidralune.Devices.Native.dll
+Native\x64\qhyccd.dll        (QHY)
+Native\x64\toupcam.dll       (ToupTek)
+Native\x64\ASICamera2.dll    (ZWO)
+…
+```
+
+| Maker | DLL | From |
+|---|---|---|
+| Altair | `altaircam.dll` | The Altair Camera SDK on altairastro.help (with an account). ToupTek's SDK renamed: works as ToupTek's does. |
+| Atik | `AtikCameras.dll` and `Atik.Core.dll` | Atik's SDK (Software downloads on atik-cameras.com) |
+| Bresser | `bressercam.dll` | Bresser's ToupSky install, from a camera's page on bresser.com. ToupTek's SDK renamed: works as ToupTek's does. Bresser's newer cameras are ToupTek's own and take `toupcam.dll` |
+| MallinCam | `mallincam.dll` | The SkyRaider SDK package (Software downloads on mallincam.net). ToupTek's SDK renamed: works as ToupTek's does. |
+| Moravian | `gXusb.dll` and `cXusb.dll` (either is enough: gXusb for the Gx CCD cameras and the C0, C1, C1+ and C2, cXusb for the C1×, C3, C4, C5 and the newer C1+ and C2) | Moravian's Camera SDK for Windows (Download, System drivers and SDK, on gxccd.com) |
+| OGMA | `ogmacam.dll` | The DLLs linked from "Using the latest OGMA SDK" on getogma.com. ToupTek's SDK renamed: works as ToupTek's does. |
+| Omegon | `omegonprocam.dll` | The Omegon Pro SDK, on a camera's page on omegon.eu (Downloads). ToupTek's SDK renamed: works as ToupTek's does. |
+| Player One | `PlayerOneCamera.dll` | Player One's Camera SDK (Service, Software, on player-one-astronomy.com) |
+| QHY | `qhyccd.dll` | QHYCCD's SDK (the SDK update log on qhyccd.com; the 64-bit SDK, or "Win_All" for the 32-bit one) |
+| RisingCam | `nncam.dll` | From the seller. ToupTek's SDK renamed: works as ToupTek's does. |
+| StarShoot | `starshootg.dll` | From the seller. ToupTek's SDK renamed: works as ToupTek's does. |
+| SVBony | `SVBCameraSDK.dll` | SVBony's Camera SDK for Windows (Support, Software & driver, on svbony.com: the download link comes by email) |
+| SVBony's ToupTek-based cameras | `svbonycam.dll` | From SVBony. ToupTek's SDK renamed: works as ToupTek's does. |
+| ToupTek | `toupcam.dll` | ToupTek's ToupCamSDK (Download Center, SDK, on touptekphotonics.com) |
+| ZWO (ASI) | `ASICamera2.dll` | ZWO's ASI Camera SDK (Software, Product SDK on zwoastro.com) |
+
+Take the 64-bit file (in the SDK's `x64` folder): Sidralune runs as a 64-bit program on 64-bit Windows. Each kind of Windows has a folder of its own, and Sidralune uses only the one that fits, so the others can be there too:
+
+| Folder | Used on | The SDK's folder |
+|---|---|---|
+| `Native\x64` | 64-bit Windows | `x64` |
+| `Native\x86` | 32-bit Windows | `x86` |
+| `Native\arm64` | Windows on ARM (Sidralune runs there as an ARM64 program) | `arm64`, where the maker has one (ToupTek does) |
+
+The cameras' USB drivers must be installed too, as for the makers' own programs. The Atik, Moravian and SVBony DLLs also need Microsoft's Visual C++ runtime, which their makers' own software installs.
+
+Any DLL can be left out, and so can the plugin: a maker's cameras are then simply not offered, and everything else works as before. Once the device lists are filled, the log (**Log** in the bottom-right corner) has a "Direct camera drivers:" line naming each maker's SDK found, with its version, then the makers whose DLLs are not there, and why any other could not be used, such as a 32-bit DLL in the 64-bit folder ("toupcam.dll is not a 64-bit DLL").
+
+The cameras appear in the Camera and Guide camera rows by name, for example "QHY268C (Native)" or "ZWO ASI585MC (Native)"; two cameras of the same model are told apart as "#2". The list is searched again each time it is opened, so a camera plugged in or pulled out shows without restarting Sidralune; a maker with a camera connected is searched again once that camera is disconnected. The camera your [equipment profile](#equipment-profiles) remembers stays in its row when it is not plugged in, marked "– not found", and **Connect** works once it is plugged in again. An exposure longer than the camera can take is refused rather than cut short. Connected this way, a camera offers:
+
+- exposures at its full bit depth, for deep sky and guiding, with the region and binning (ToupTek's cameras, and those sold under the other names, are binned in Sidralune, colour cameras per colour so the image stays a Bayer image; the others bin in the camera), gain, offset where the camera has one, and the camera's model, pixel size and Bayer pattern read from it;
+- the cooler: set point, on and off, power and temperature;
+- guiding through the camera's ST-4 port, for the [Sidralune guider](#the-sidralune-guider)'s **Guide through** setting;
+- video for the [Planetary tab](#planetary-video) (Altair, Bresser, MallinCam, OGMA, Omegon, Player One, QHY, RisingCam, StarShoot, SVBony, ToupTek and ZWO): frames as fast as the camera sends them, in 8 bits or at the camera's full depth. Atik and Moravian cameras take exposures only: their SDKs have no video stream.
+
+Only one program can use a camera at a time: close the maker's own program, or SharpCap or FireCapture, first. A QHY camera switches between single frames and video by starting again, which takes a moment the first time either is used. An SVBony camera takes each exposure as one frame of its stream, started by the camera's soft trigger where it has one.
+
+The licences of the makers that give one (Atik, Player One and ZWO) are in `Native\licences`, with a `README.txt`. Each DLL belongs to its maker and is not covered by Sidralune's licence.
 
 ### The simulated observatory
 
@@ -194,6 +249,7 @@ The **Planetary** tab records a SER video for [planetary, lunar and solar imagin
 | **Exposure (ms)** | Exposure of each frame, typically 2–15 ms for planets |
 | **Region** | Region of interest, centred on the sensor: **Full sensor** or a fixed size from 1920 × 1080 down to 320 × 240. A smaller region transfers faster, so it gives a higher frame rate |
 | **Binning**, **Gain** / **Offset**, **Filter**, **Target** | As on the Deep sky tab, but kept separately for planetary work |
+| **Bit depth** | For a [camera connected through its maker's SDK](#cameras-through-the-makers-sdks) that records video: **8 bits (fastest)**, which halves the data and so gives the highest frame rate, or the **Camera's full depth** (10 to 16 bits), for low-contrast detail and the Sun. Greyed out for other cameras, which record what their driver sends. ToupTek video is not binned |
 | **Max frames** / **Max seconds** | The recording stops at whichever comes first |
 
 | Button | Action |
@@ -207,9 +263,9 @@ With the Planetary tab selected, the viewer shows frames as recorded, without th
 
 Videos recorded by a [sequence](Sequencer#instructions) (the **Record video** instruction) are shown here too, with "Sequence ·" in front of the status line, and **Open in Planetary** opens them as well. A sequence with **Record video** in a loop is the way to record a rotation series unattended.
 
-Videos are saved as 16-bit SER files (8-bit for 8-bit cameras), with a UTC time stamp at mid-exposure for every frame, under the image folder in `Planetary\<target>\`. The file is named after the recording's mid-time in the [WinJUPOS style](Planetary,-lunar-and-solar-imaging#winjupos-file-names), for example `2026-10-23-2020_2-Jupiter.ser`, so the [Derotation](Planetary,-lunar-and-solar-imaging#derotation) tab and WinJUPOS read the time from the name.
+Videos are saved as 16-bit SER files (8-bit for 8-bit cameras; from a camera connected through its maker's SDK, at the bit depth chosen, as the camera sent the frames), with a UTC time stamp at mid-exposure for every frame, under the image folder in `Planetary\<target>\`. The file is named after the recording's mid-time in the [WinJUPOS style](Planetary,-lunar-and-solar-imaging#winjupos-file-names), for example `2026-10-23-2020_2-Jupiter.ser`, so the [Derotation](Planetary,-lunar-and-solar-imaging#derotation) tab and WinJUPOS read the time from the name.
 
-Recording works with any ASCOM, Alpaca or INDI camera. These interfaces transfer each frame whole, so the frame rate is lower than in dedicated planetary capture programs: expect a few to a few tens of frames per second, depending on the driver, the region and the exposure. For the highest frame rates, record with the camera maker's software or a program such as SharpCap or FireCapture and open the SER file in the Planetary workspace.
+Recording works with any ASCOM, Alpaca or INDI camera. These interfaces transfer each frame whole, so the frame rate is lower than in dedicated planetary capture programs: expect a few to a few tens of frames per second, depending on the driver, the region and the exposure. A [camera connected through its maker's SDK](#cameras-through-the-makers-sdks) streams its frames instead, as fast as the camera and the USB connection allow, the same as in the makers' own programs. The status line then also counts the frames the camera dropped because the computer did not read them in time; a smaller region, 8 bits or a faster disk help. If the camera stops sending frames (a cable pulled, a driver fault), the recording ends there, keeps the frames so far and says why. For other cameras, record with the camera maker's software or a program such as SharpCap or FireCapture for the highest frame rates, and open the SER file in the Planetary workspace.
 
 ### File names
 

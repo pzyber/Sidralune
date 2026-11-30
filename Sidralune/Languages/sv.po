@@ -367,6 +367,62 @@ msgstr "Månens topografi (LRO LOLA, 64 pixlar per grad)"
 msgid "The same about 0.47 km apart, for a more detailed lunar limb profile; used instead of the 16 pixels per degree one when installed."
 msgstr "Samma sak med ungefär 0,47 km mellanrum, för en mer detaljerad månrandsprofil; används i stället för den med 16 pixlar per grad när den är installerad."
 
+#: Sidralune.Devices.Native/Atik/AtikCamera.cs Sidralune.Devices.Native/Moravian/MoravianCamera.cs Sidralune.Devices.Native/PlayerOne/PoaCamera.cs Sidralune.Devices.Native/Qhy/QhyCamera.cs Sidralune.Devices.Native/ToupTek/ToupcamCamera.cs
+msgid "{0} camera, through {1}"
+msgstr "{0}-kamera, via {1}"
+
+#: Sidralune.Devices.Native/NativeLibrary.cs
+msgid "{0} is not in {1}"
+msgstr "{0} finns inte i {1}"
+
+#: Sidralune.Devices.Native/NativeLibrary.cs
+msgid "{0} is not an ARM64 DLL"
+msgstr "{0} är inte en ARM64-DLL"
+
+#: Sidralune.Devices.Native/NativeLibrary.cs
+msgid "{0} is not a {1}-bit DLL"
+msgstr "{0} är inte en {1}-bitars DLL"
+
+#: Sidralune.Devices.Native/ToupTek/ToupcamCamera.cs
+msgid "ToupTek camera, through the ToupTek SDK"
+msgstr "ToupTek-kamera, via ToupTeks SDK"
+
+#: Sidralune.Devices.Native/ToupTek/ToupcamCamera.cs
+msgid "{0}: {1} failed (0x{2:X8})"
+msgstr "{0}: {1} misslyckades (0x{2:X8})"
+
+#: Sidralune.Devices.Native/ToupTek/ToupcamCamera.cs Sidralune.Devices.Native/Zwo/AsiCamera.cs
+msgid "{0} is not connected to this computer"
+msgstr "{0} är inte ansluten till den här datorn"
+
+#: Sidralune.Devices.Native/ToupTek/ToupcamCamera.cs
+msgid "{0} could not be opened (is another program using it?)"
+msgstr "{0} kunde inte öppnas (använder ett annat program den?)"
+
+#: Sidralune.Devices.Native/ToupTek/ToupcamCamera.cs Sidralune.Devices.Native/Zwo/AsiCamera.cs
+msgid "{0} is streaming video"
+msgstr "{0} strömmar video"
+
+#: Sidralune.Devices.Native/ToupTek/ToupcamCamera.cs
+msgid "{0} is too old: Sidralune needs {1}"
+msgstr "{0} är för gammal: Sidralune behöver {1}"
+
+#: Sidralune.Devices.Native/ToupTek/ToupcamCamera.cs Sidralune.Devices.Native/Zwo/AsiCamera.cs
+msgid "{0} has no image to read"
+msgstr "{0} har ingen bild att läsa"
+
+#: Sidralune.Devices.Native/ToupTek/ToupcamCamera.cs Sidralune.Devices.Native/Zwo/AsiCamera.cs
+msgid "{0} has no guide port"
+msgstr "{0} har ingen guideport"
+
+#: Sidralune.Devices.Native/Zwo/AsiCamera.cs
+msgid "ZWO camera, through the ZWO SDK"
+msgstr "ZWO-kamera, via ZWO:s SDK"
+
+#: Sidralune.Devices.Native/Zwo/AsiCamera.cs
+msgid "{0}: {1} failed ({2})"
+msgstr "{0}: {1} misslyckades ({2})"
+
 #: Sidralune/UI/EclipseMap.cs
 msgid "Add as site"
 msgstr "Lägg till som plats"
@@ -730,6 +786,10 @@ msgstr "Byter filter till {0}"
 #: Sidralune.Devices/Automation/Capture.cs
 msgid "Live view {0}×{1} at {2:0.###} ms"
 msgstr "Live-vy {0}×{1} med {2:0.###} ms"
+
+#: Sidralune.Devices/Automation/Capture.cs
+msgid "The camera stopped sending frames"
+msgstr "Kameran slutade skicka bilder"
 
 #: Sidralune.Devices/Automation/Capture.cs
 msgid "Recording {0}×{1} at {2:0.###} ms"
@@ -4381,6 +4441,34 @@ msgstr "Guidestjärnan tappades under kalibreringen."
 msgid "Calibration failed: Dec did not start moving. Dec may not be connected, or the mount has a lot of backlash."
 msgstr "Kalibreringen misslyckades: Dek började inte röra sig. Dek är kanske inte ansluten, eller så har monteringen mycket glapp."
 
+#: Sidralune.Devices/Interfaces.cs
+msgid "{0} – not found"
+msgstr "{0} – hittades inte"
+
+#: Sidralune.Devices/Native/NativeDrivers.cs
+msgid "Direct camera drivers: not installed ({0} is not beside Sidralune)"
+msgstr "Direkta kameradrivrutiner: inte installerade ({0} finns inte bredvid Sidralune)"
+
+#: Sidralune.Devices/Native/NativeDrivers.cs
+msgid "Direct camera drivers: {0} could not be loaded: {1}"
+msgstr "Direkta kameradrivrutiner: {0} kunde inte läsas in: {1}"
+
+#: Sidralune.Devices/Native/NativeDrivers.cs
+msgid "not installed: {0} (no DLL in {1})"
+msgstr "inte installerade: {0} (ingen DLL i {1})"
+
+#: Sidralune.Devices/Native/NativeDrivers.cs
+msgid "Direct camera drivers: {0}"
+msgstr "Direkta kameradrivrutiner: {0}"
+
+#: Sidralune.Devices/Native/NativeDrivers.cs
+msgid "none in the plugin"
+msgstr "inga i insticksmodulen"
+
+#: Sidralune.Devices/Native/NativeDrivers.cs
+msgid "{0} needs the direct camera drivers, which are not installed ({1})"
+msgstr "{0} behöver de direkta kameradrivrutinerna, som inte är installerade ({1})"
+
 #: Sidralune/Views/ObservatoryView.cs
 msgid "Start PHD2 and enable its server (Tools → Enable Server)."
 msgstr "Starta PHD2 och slå på dess server (Tools → Enable Server)."
@@ -4876,6 +4964,18 @@ msgid "Region"
 msgstr "Område"
 
 #: Sidralune/Views/ObservatoryView.cs
+msgid "Bit depth"
+msgstr "Bitdjup"
+
+#: Sidralune/Views/ObservatoryView.cs
+msgid "8 bits (fastest)"
+msgstr "8 bitar (snabbast)"
+
+#: Sidralune/Views/ObservatoryView.cs
+msgid "Camera's full depth"
+msgstr "Kamerans fulla bitdjup"
+
+#: Sidralune/Views/ObservatoryView.cs
 msgid "Max frames"
 msgstr "Max antal bilder"
 
@@ -4942,6 +5042,12 @@ msgstr "{0} bilder {1}×{2} · {3:0.0} fps · {4:0.0} s"
 #: Sidralune/Views/ObservatoryView.cs
 msgid "(stopped)"
 msgstr "(stoppad)"
+
+#: Sidralune/Views/ObservatoryView.cs
+msgid "{0} dropped frame"
+msgid_plural "{0} dropped frames"
+msgstr[0] "{0} tappad bild"
+msgstr[1] "{0} tappade bilder"
 
 #: Sidralune/Views/ObservatoryView.cs Sidralune/Views/ProcessingView.cs Sidralune/Views/ScriptingView.cs Sidralune/Views/StackingView.cs
 msgid "Saved {0}"

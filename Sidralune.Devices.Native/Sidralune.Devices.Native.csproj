@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="14.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <ProjectGuid>{3B6D1A40-7C11-4E2B-9A51-0C1D2E3F4A07}</ProjectGuid>
+    <OutputType>Library</OutputType>
+    <AppDesignerFolder>Properties</AppDesignerFolder>
+    <RootNamespace>Sidralune.Devices.Native</RootNamespace>
+    <AssemblyName>Sidralune.Devices.Native</AssemblyName>
+    <TargetFrameworkVersion>v4.8.1</TargetFrameworkVersion>
+    <FileAlignment>512</FileAlignment>
+    <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
+    <NoWarn>1591;0649;0169;0414</NoWarn>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>full</DebugType>
+    <Optimize>false</Optimize>
+    <OutputPath>bin\Debug\</OutputPath>
+    <DefineConstants>DEBUG;TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+    <DebugType>pdbonly</DebugType>
+    <Optimize>true</Optimize>
+    <OutputPath>bin\Release\</OutputPath>
+    <DefineConstants>TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System" />
+    <Reference Include="System.Core" />
+    <Reference Include="System.Drawing" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="**\*.cs" Exclude="obj\**;bin\**" />
+  </ItemGroup>
+  <!-- the makers' own DLLs, put in Vendor\x64, Vendor\x86 and Vendor\arm64 by whoever builds Sidralune, go to Native\x64, Native\x86 and Native\arm64 -->
+  <ItemGroup>
+    <None Include="Vendor\**\*.dll">
+      <Link>Native\%(RecursiveDir)%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+  <!-- the makers' copyright notices and licences go to Native\licences: those in Licences, and any a maker's SDK gives as a file of its own (Atik's agreement), put in Vendor\licences -->
+  <ItemGroup>
+    <None Include="Licences\*.*;Vendor\licences\*.*">
+      <Link>Native\licences\%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+  <!-- Atik's licence lets its DLLs be passed on only with its agreement: a build with the DLLs and not the agreement says so -->
+  <Target Name="CheckVendorLicences" BeforeTargets="Build">
+    <Warning Condition="(Exists('Vendor\x64\AtikCameras.dll') Or Exists('Vendor\x86\AtikCameras.dll')) And !Exists('Vendor\licences\AtikCamerasSDKLicenseAgreement.pdf')" Text="Atik's DLLs are in Vendor but not its licence agreement, which must go with them: put AtikCamerasSDKLicenseAgreement.pdf, from Atik's SDK, in Sidralune.Devices.Native\Vendor\licences" />
+  </Target>
+  <!-- Sidralune loads these itself: they are not copied beside the plugin again -->
+  <ItemGroup>
+    <ProjectReference Include="..\Sidralune.Core\Sidralune.Core.csproj">
+      <Project>{3B6D1A40-7C11-4E2B-9A51-0C1D2E3F4A01}</Project>
+      <Name>Sidralune.Core</Name>
+      <Private>False</Private>
+    </ProjectReference>
+    <ProjectReference Include="..\Sidralune.Imaging\Sidralune.Imaging.csproj">
+      <Project>{3B6D1A40-7C11-4E2B-9A51-0C1D2E3F4A02}</Project>
+      <Name>Sidralune.Imaging</Name>
+      <Private>False</Private>
+    </ProjectReference>
+    <ProjectReference Include="..\Sidralune.Devices\Sidralune.Devices.csproj">
+      <Project>{3B6D1A40-7C11-4E2B-9A51-0C1D2E3F4A03}</Project>
+      <Name>Sidralune.Devices</Name>
+      <Private>False</Private>
+    </ProjectReference>
+  </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+</Project>

@@ -201,6 +201,8 @@ namespace Sidralune.Core.Util
             }
             foreach (var fi in o.GetType().GetFields(BindingFlags.Public | BindingFlags.Instance))
             {
+                // a field marked [NonSerialized] holds what is true only while Sidralune runs: not saved
+                if (fi.IsNotSerialized) continue;
                 if (!f2) sb.Append(',');
                 f2 = false;
                 NewLine(sb, indent, level + 1);
@@ -297,7 +299,7 @@ namespace Sidralune.Core.Util
             foreach (var f in t.GetFields(BindingFlags.Public | BindingFlags.Instance))
             {
                 object v;
-                if (!d.TryGetValue(f.Name, out v)) continue;
+                if (f.IsNotSerialized || !d.TryGetValue(f.Name, out v)) continue;
                 try { f.SetValue(obj, PopulateType(f.FieldType, v)); } catch { }
             }
             return obj;

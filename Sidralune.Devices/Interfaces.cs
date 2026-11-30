@@ -8,8 +8,11 @@ namespace Sidralune.Devices
 {
     public enum DeviceKind { Telescope, Camera, Focuser, FilterWheel, Dome, Rotator, Switch, SafetyMonitor, ObservingConditions, CoverCalibrator, Guider, GuideCamera, AdaptiveOptics }
 
-    /// <summary>How a device is reached. <see cref="Builtin"/> is part of Sidralune itself (the Sidralune guider).</summary>
-    public enum DeviceProtocol { Simulator, Ascom, Alpaca, Indi, Lx200, Phd2, Builtin, SxAo }
+    /// <summary>
+    /// How a device is reached. <see cref="Builtin"/> is part of Sidralune itself (the Sidralune guider); <see cref="Native"/>
+    /// is a camera driven directly through its maker's SDK by the optional Sidralune.Devices.Native plugin.
+    /// </summary>
+    public enum DeviceProtocol { Simulator, Ascom, Alpaca, Indi, Lx200, Phd2, Builtin, SxAo, Native }
 
     /// <summary>Identifies a device a user can connect to.</summary>
     public class DeviceInfo
@@ -20,7 +23,9 @@ namespace Sidralune.Devices
         /// <summary>Protocol-specific address: ASCOM ProgID, Alpaca "host:port/number", INDI "host:port/device", serial port or "host:port".</summary>
         public string Address;
         public string Description;
-        public override string ToString() => Name + " (" + Protocol + ")";
+        /// <summary>Remembered (by the profile) but not found when the devices were last searched for: a camera that is not plugged in. Not saved.</summary>
+        [NonSerialized] public bool Missing;
+        public override string ToString() => Missing ? Sidralune.Core.Util.Lang.T("{0} – not found", Name + " (" + Protocol + ")") : Name + " (" + Protocol + ")";
     }
 
     public interface IDevice : IDisposable
@@ -118,6 +123,56 @@ namespace Sidralune.Devices
         bool CanPulseGuide { get; }
         bool IsPulseGuiding { get; }
         void PulseGuide(GuideDirection dir, int ms);
+    }
+
+    /// <summary>
+    /// A frame of a video as the camera sent it: 8 or 16 bits a pixel (16-bit little-endian, BitDepth of them used), one
+    /// channel (mono or Bayer), top row first. A camera's frames reuse their buffer: keep a copy to hold one longer.
+    /// </summary>
+    public class RawFrame
+    {
+        public byte[] Data;
+        public int Width, Height;
+        /// <summary>1 or 2.</summary>
+        public int BytesPerPixel;
+        /// <summary>The bits of each value that are used, from the bottom (8 for 8-bit; 12 for a 12-bit camera's 16-bit values).</summary>
+        public int BitDepth;
+        public BayerPattern Bayer;
+        /// <summary>The middle of the frame's exposure (UTC).</summary>
+        public DateTime Utc;
+
+        public int Length => Width * Height * BytesPerPixel;
+
+        /// <summary>The frame as an image (values 0–1), for showing it.</summary>
+        public AstroImage ToImage()
+        {
+            var img = new AstroImage(Width, Height, 1) { Bayer = Bayer, OriginalBitDepth = BitDepth, DateObs = Utc };
+            var d = img.Data[0];
+            int n = Width * Height;
+            if (BytesPerPixel == 1) { const float k = 1 / 255f; for (int i = 0; i < n; i++) d[i] = Data[i] * k; }
+            else
+            {
+                float k = 1f / ((1 << Math.Max(9, Math.Min(16, BitDepth))) - 1);
+                for (int i = 0; i < n; i++) d[i] = Math.Min(1f, (Data[2 * i] | (Data[2 * i + 1] << 8)) * k);
+            }
+            return img;
+        }
+    }
+
+    /// <summary>
+    /// A camera that streams video itself, frame after frame at the camera's own pace, instead of an exposure at a time:
+    /// cameras driven directly through their maker's SDK. Planetary recording uses it when the camera has it.
+    /// </summary>
+    public interface IVideoCamera : ICamera
+    {
+        /// <summary>Starts streaming the current region and binning, each frame exposed this long, at 8 bits a pixel or the camera's full depth.</summary>
+        void StartVideo(double seconds, bool eightBit);
+        /// <summary>The next frame, waiting up to timeoutMs for it; null when none came. Valid until the next call.</summary>
+        RawFrame NextFrame(int timeoutMs);
+        void StopVideo();
+        bool Streaming { get; }
+        /// <summary>Frames the camera dropped since streaming started (it was read too slowly), when it tells.</summary>
+        int DroppedFrames { get; }
     }
 
     public interface IFocuser : IDevice

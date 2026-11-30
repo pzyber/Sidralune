@@ -94,6 +94,51 @@ namespace Sidralune.Views
 
         // ================================================================== equipment
 
+        /// <summary>
+        /// A camera row's cameras driven through their makers' SDKs, searched for again: those plugged in since are added
+        /// after the row's others, those pulled out are left out, except the one chosen, the profile's and the one connected,
+        /// which stay, marked "not found" while they are not there. A maker with a camera connected is not searched (its
+        /// SDK would search alongside the camera's exposures, a guider's between its frames too): its cameras stay as they
+        /// were. <paramref name="search"/> and <paramref name="busy"/> (those makers' address prefixes) stand in for a test.
+        /// </summary>
+        public static void RescanNative(ComboBox combo, DeviceKind kind, Func<DeviceKind, ICollection<string>, List<DeviceInfo>> search = null, ICollection<string> busy = null)
+        {
+            var dm = DeviceManager.Instance;
+            busy = busy ?? new HashSet<string>(dm.All.Where(d => d.Info != null && d.Info.Protocol == DeviceProtocol.Native && d.Connected)
+                .Select(d => Devices.Native.NativeDrivers.PrefixOf(d.Info.Address)), StringComparer.OrdinalIgnoreCase);
+            List<DeviceInfo> found;
+            try { found = (search ?? Devices.Native.NativeDrivers.Discover)(kind, busy); }
+            catch (Exception ex) { Core.Util.Log.Warn("Devices", ex.Message); return; }
+            var remembered = AppState.Profile?.DeviceFor(kind);
+            var connected = dm.Get(kind)?.Info;
+            var selected = combo.SelectedItem as DeviceInfo;
+            var items = combo.Items.OfType<DeviceInfo>().ToList();
+            combo.BeginUpdate();
+            try
+            {
+                foreach (var item in items.Where(d => d.Protocol == DeviceProtocol.Native && !busy.Contains(Devices.Native.NativeDrivers.PrefixOf(d.Address))))
+                {
+                    bool there = found.Any(f => f.Address == item.Address);
+                    bool keep = there || item == selected || (remembered != null && remembered.Protocol == item.Protocol && remembered.Address == item.Address)
+                        || (connected != null && connected.Protocol == item.Protocol && connected.Address == item.Address);
+                    if (!keep) { combo.Items.Remove(item); continue; }
+                    if (item.Missing != !there)
+                    {
+                        item.Missing = !there;
+                        // given again so the list shows its new text
+                        combo.Items[combo.Items.IndexOf(item)] = item;
+                    }
+                }
+                int at = combo.Items.Count;
+                for (int i = combo.Items.Count - 1; i >= 0; i--)
+                    if ((combo.Items[i] as DeviceInfo)?.Protocol == DeviceProtocol.Native) { at = i + 1; break; }
+                foreach (var f in found.Where(f => !items.Any(d => d.Protocol == DeviceProtocol.Native && d.Address == f.Address)))
+                    combo.Items.Insert(at++, f);
+                if (selected != null && combo.Items.Contains(selected)) combo.SelectedItem = selected;
+            }
+            finally { combo.EndUpdate(); }
+        }
+
         private Control BuildEquipment()
         {
             var panel = new Panel { Dock = DockStyle.Fill, AutoScroll = true };
@@ -114,6 +159,8 @@ namespace Sidralune.Views
                 foreach (var d in Dm.Discover(kind, false)) combo.Items.Add(d);
                 if (combo.Items.Count > 0) combo.SelectedIndex = 0;
                 combos[kind] = combo;
+                // cameras plugged in or out since: searched for again each time the list opens
+                if (kind == DeviceKind.Camera || kind == DeviceKind.GuideCamera) combo.DropDown += (s, e) => RescanNative(combo, kind);
                 // sized for the longer label so switching between Connect and Disconnect never re-lays out the table
                 var connect = new FlatButton(T("Disconnect"), Icons.Connect) { Margin = new Padding(4, 4, 4, 4) }; connect.AutoSizeToText();
                 int connectWidth = connect.Width;
@@ -250,7 +297,8 @@ namespace Sidralune.Views
                     var r = p.DeviceFor(kv.Key);
                     if (r == null) continue;
                     var item = kv.Value.Items.OfType<DeviceInfo>().FirstOrDefault(d => d.Protocol == r.Protocol && d.Address == r.Address);
-                    if (item == null) { item = new DeviceInfo { Kind = kv.Key, Protocol = r.Protocol, Name = r.Name, Address = r.Address, Description = r.Description }; kv.Value.Items.Add(item); }
+                    // a camera driven through its maker's SDK that the search did not find is not plugged in: still offered, as the rig's, marked
+                    if (item == null) { item = new DeviceInfo { Kind = kv.Key, Protocol = r.Protocol, Name = r.Name, Address = r.Address, Description = r.Description, Missing = r.Protocol == DeviceProtocol.Native }; kv.Value.Items.Add(item); }
                     kv.Value.SelectedItem = item;
                 }
             };
@@ -587,6 +635,9 @@ namespace Sidralune.Views
             var vBin = vid.Row(T("Binning"), Ui.Combo("1", "2", "3", "4"));
             var vGain = vid.Row(T("Gain"), Ui.Num(100, -1, 10000));
             var vOffset = vid.Row(T("Offset"), Ui.Num(30, -1, 10000));
+            // a camera Sidralune drives directly streams 8-bit frames fastest, or its full depth; others send what their driver gives
+            var vDepth = vid.Row(T("Bit depth"), Ui.Combo(T("8 bits (fastest)"), T("Camera's full depth")));
+            Availability.When(vDepth, () => Dm.Camera is IVideoCamera && Dm.Camera.Connected);
             var vFilter = vid.Row(T("Filter"), new ComboBox { DropDownStyle = ComboBoxStyle.DropDown });
             var vTarget = vid.Row(T("Target"), new TextBox { Text = T("Untitled") });
             var vFrames = vid.Row(T("Max frames"), Ui.Num(1000, 1, 100000));
@@ -628,7 +679,7 @@ namespace Sidralune.Views
                 {
                     ExposureMs = (double)vExp.Value, Bin = int.Parse((string)vBin.SelectedItem), Gain = (int)vGain.Value, Offset = (int)vOffset.Value,
                     RoiWidth = rw, RoiHeight = rh, MaxFrames = (int)vFrames.Value, MaxSeconds = (double)vSecs.Value,
-                    Filter = string.IsNullOrWhiteSpace(vFilter.Text) ? null : vFilter.Text, Target = vTarget.Text
+                    Filter = string.IsNullOrWhiteSpace(vFilter.Text) ? null : vFilter.Text, Target = vTarget.Text, EightBit = vDepth.SelectedIndex != 1
                 };
             };
             live.Click += (s, e) =>
@@ -702,8 +753,9 @@ namespace Sidralune.Views
                     if (r.Path == null) { vidStatus.Text = from + T("Stopped before the first frame; nothing saved."); return; }
                     lastVideo = r.Path;
                     openPl.Enabled = true;
-                    vidStatus.Text = from + T("{0} frames {1}×{2} · {3:0.0} fps · {4:0.0} s", r.Frames, r.Width, r.Height, r.Fps, r.Elapsed.TotalSeconds) + (r.Stopped ? " " + T("(stopped)") : "") + "\r\n" +
-                        T("Saved {0}", System.IO.Path.GetFileName(r.Path));
+                    vidStatus.Text = from + T("{0} frames {1}×{2} · {3:0.0} fps · {4:0.0} s", r.Frames, r.Width, r.Height, r.Fps, r.Elapsed.TotalSeconds) + (r.Stopped ? " " + T("(stopped)") : "") +
+                        (r.Dropped > 0 ? " · " + Tn("{0} dropped frame", "{0} dropped frames", r.Dropped) : "") + "\r\n" +
+                        T("Saved {0}", System.IO.Path.GetFileName(r.Path)) + (r.Problem != null ? "\r\n" + r.Problem : "");
                 });
             };
             CameraButton(rec, true);
