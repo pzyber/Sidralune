@@ -187,7 +187,7 @@ The cameras appear in the Camera and Guide camera rows by name, for example "QHY
 
 Only one program can use a camera at a time: close the maker's own program, or SharpCap or FireCapture, first. A QHY camera switches between single frames and video by starting again, which takes a moment the first time either is used. An SVBony camera takes each exposure as one frame of its stream, started by the camera's soft trigger where it has one.
 
-The licences of the makers that give one (Atik, Player One and ZWO) are in `Native\licences`, with a `README.txt`. Each DLL belongs to its maker and is not covered by Sidralune's licence.
+A Sidralune that comes with the makers' DLLs has the licences of the makers that give one (Atik, Player One and ZWO) in `Native\licences`. Each DLL belongs to its maker and is not covered by Sidralune's licence.
 
 ### The simulated observatory
 
