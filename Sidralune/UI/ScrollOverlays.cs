@@ -11,9 +11,11 @@ namespace Sidralune.UI
     /// <summary>
     /// Themed scroll bars. Windows draws scroll bars itself, including hover animations on timers and a private drawing
     /// loop while the thumb is dragged, so painting over them always loses some of the time. Instead, each native
-    /// scroll bar gets a themed bar of our own placed exactly on top of it (as a child of the form, so the native bar
-    /// underneath is clipped away). Our bar handles the mouse and drives the control's scrolling; the native bar keeps
-    /// providing the range, page and position, which are read back after every message.
+    /// scroll bar gets a themed bar of our own placed exactly on top of it (as a child window of the form, so the native
+    /// bar underneath is clipped away). Our bar handles the mouse and drives the control's scrolling; the native bar keeps
+    /// providing the range, page and position, which are read back after every message. The themed bars are child windows
+    /// of the form but not in its Controls: they are put there the moment a native bar shows, even while the form's
+    /// controls are being gone through (styling, layout), which adding to its Controls then would break.
     /// </summary>
     internal static class ScrollOverlays
     {
@@ -70,6 +72,12 @@ namespace Sidralune.UI
             }
         }
 
+        /// <summary>Draws the themed bars shown on a form onto a picture of it (DrawToBitmap leaves out windows not in Controls).</summary>
+        public static void DrawOnto(Graphics g, Form form, Point clientOrigin)
+        {
+            foreach (var b in Bindings) if (!b.Dead) b.DrawOnto(g, form, clientOrigin);
+        }
+
         /// <summary>
         /// Paints the overlays shown now, before what is under them is drawn: they lie above it and clip it, so the bars
         /// Windows draws under them never reach the screen in its own grey.
@@ -86,9 +94,9 @@ namespace Sidralune.UI
             public readonly Control Target;
             private readonly ScrollBar _sb;
             private readonly Bar _v, _h;
-            private readonly Panel _corner;
+            private readonly Floating _corner;
             private Form _host;
-            private bool _busy, _adding;
+            private bool _busy;
             public bool Dead;
 
             public Binding(Control target)
@@ -96,7 +104,7 @@ namespace Sidralune.UI
                 Target = target;
                 _sb = target as ScrollBar;
                 _v = new Bar(this, true); _h = new Bar(this, false);
-                _corner = new Panel { Visible = false };
+                _corner = new Floating { Visible = false };
                 if (target.IsHandleCreated) AssignHandle(target.Handle);
                 target.HandleCreated += (s, e) => { AssignHandle(target.Handle); Sync(); };
                 target.HandleDestroyed += (s, e) => { ReleaseHandle(); HideAll(); };
@@ -119,6 +127,20 @@ namespace Sidralune.UI
 
             public void PaintNow() { foreach (Control c in new Control[] { _v, _h, _corner }) if (c.Visible && c.IsHandleCreated) c.Update(); }
 
+            public void DrawOnto(Graphics g, Form form, Point clientOrigin)
+            {
+                if (_host != form) return;
+                foreach (Control c in new Control[] { _corner, _h, _v })
+                {
+                    if (!c.Visible || c.Width <= 0 || c.Height <= 0) continue;
+                    using (var part = new Bitmap(c.Width, c.Height))
+                    {
+                        c.DrawToBitmap(part, new Rectangle(0, 0, c.Width, c.Height));
+                        g.DrawImage(part, clientOrigin.X + c.Left, clientOrigin.Y + c.Top);
+                    }
+                }
+            }
+
             private void HideAll() { _v.Visible = false; _h.Visible = false; _corner.Visible = false; }
 
             public void Sync()
@@ -134,26 +156,12 @@ namespace Sidralune.UI
             {
                 var form = Target.FindForm();
                 if (form == null || !Target.IsHandleCreated || form.IsDisposed || !IsWindowVisible(Target.Handle)) { HideAll(); return; }
-                if (_host != form)
+                // put on the form now (a window made again with the form's is put on it again), above its other windows
+                if (_host != form || !_v.IsHandleCreated)
                 {
-                    // Add the overlays to the form later: Sync can run while something is enumerating the form's
-                    // controls (theme application, layout), and changing the collection then would throw.
-                    HideAll();
-                    if (!_adding && form.IsHandleCreated)
-                    {
-                        _adding = true;
-                        form.BeginInvoke(new Action(() =>
-                        {
-                            _adding = false;
-                            if (Dead || form.IsDisposed) return;
-                            if (_host != null && !_host.IsDisposed) { _host.Controls.Remove(_v); _host.Controls.Remove(_h); _host.Controls.Remove(_corner); }
-                            form.Controls.Add(_corner); form.Controls.Add(_h); form.Controls.Add(_v);
-                            _corner.BringToFront(); _h.BringToFront(); _v.BringToFront();
-                            _host = form;
-                            Sync();
-                        }));
-                    }
-                    return;
+                    if (!form.IsHandleCreated) { HideAll(); return; }
+                    _corner.Adopt(form); _h.Adopt(form); _v.Adopt(form);
+                    _host = form;
                 }
                 var clip = VisibleArea(_sb != null ? _sb.Parent : Target.Parent);
                 var p = Theme.Current;
@@ -176,7 +184,7 @@ namespace Sidralune.UI
                 {
                     var corner = Rectangle.FromLTRB(vr.Left, hr.Top, vr.Right, hr.Bottom);
                     var c = ToForm(Rectangle.Intersect(corner, clip));
-                    if (c.Width > 0 && c.Height > 0) { _corner.Bounds = c; _corner.Visible = true; } else _corner.Visible = false;
+                    if (c.Width > 0 && c.Height > 0) { bool moved = _corner.Bounds != c || !_corner.Visible; _corner.Bounds = c; _corner.Visible = true; if (moved) _corner.Update(); } else _corner.Visible = false;
                 }
                 else _corner.Visible = false;
             }
@@ -289,7 +297,34 @@ namespace Sidralune.UI
 
         private enum Part { None, Arrow1, Track1, Thumb, Track2, Arrow2 }
 
-        private sealed class Bar : Control
+        /// <summary>A child window of a form that is not in its Controls (see the class summary), above the form's other windows.</summary>
+        private class Floating : Control
+        {
+            [DllImport("user32.dll")] private static extern IntPtr SetParent(IntPtr child, IntPtr parent);
+            [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
+            private Form _form;
+
+            protected override CreateParams CreateParams
+            {
+                get
+                {
+                    var cp = base.CreateParams;
+                    if (_form != null && _form.IsHandleCreated) { cp.Parent = _form.Handle; cp.Style |= 0x40000000; } // WS_CHILD
+                    return cp;
+                }
+            }
+
+            public void Adopt(Form form)
+            {
+                _form = form;
+                if (!IsHandleCreated) CreateHandle();
+                else SetParent(Handle, form.Handle);
+                // on top of the form's windows: SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE
+                SetWindowPos(Handle, IntPtr.Zero, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010);
+            }
+        }
+
+        private sealed class Bar : Floating
         {
             private readonly Binding _owner;
             private readonly bool _vertical;
@@ -320,8 +355,11 @@ namespace Sidralune.UI
                 var offset = new Point(full.X - clipped.X, full.Y - clipped.Y);
                 if (offset != _offset) { _offset = offset; changed = true; }
                 if (Bounds != clipped) Bounds = clipped;
-                if (!Visible) Visible = true;
-                if (changed) Invalidate();
+                bool shown = !Visible;
+                if (shown) Visible = true;
+                // painted now, not when the window has time: while it is busy (a page being filled, catalogues loading) a bar
+                // left unpainted shows nothing, or what was there before
+                if (changed || shown) { Invalidate(); Update(); }
             }
 
             // geometry in full-bar coordinates

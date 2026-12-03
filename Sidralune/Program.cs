@@ -66,6 +66,8 @@ namespace Sidralune
                             g.DrawImage(part, origin.X + c.Left, origin.Y + c.Top);
                         }
                     }
+                    // the themed scroll bars, windows of the form outside its Controls
+                    using (var g = Graphics.FromImage(bmp)) Sidralune.UI.ScrollOverlays.DrawOnto(g, form, origin);
                     bmp.Save(shot, ImageFormat.Png);
                 }
                 form.Close();
