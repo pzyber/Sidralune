@@ -449,7 +449,7 @@ namespace Sidralune.UI
 
         private void Show(int i)
         {
-            for (int k = 0; k < _pages.Count; k++) _pages[k].Visible = k == i;
+            Theme.ShowAtOnce(_body, () => { for (int k = 0; k < _pages.Count; k++) _pages[k].Visible = k == i; });
         }
 
         public void Select(int i) { Header.SelectedIndex = i; Show(i); }

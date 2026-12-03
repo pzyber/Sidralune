@@ -167,6 +167,34 @@ namespace Sidralune.UI
             };
         }
 
+        [DllImport("user32.dll")] private static extern IntPtr SendMessage(IntPtr hwnd, int msg, IntPtr w, IntPtr l);
+
+        /// <summary>
+        /// Shows a page in a container (<paramref name="change"/> makes it visible) without it being drawn bit by bit. On a page
+        /// shown for the first time Windows draws each control as its window is made, before the page is laid out (a control
+        /// at its first size and place for a moment) and before the theme covers its scroll bars (grey bars). The container
+        /// keeps what it showed until the page is laid out and its scroll bars are covered, and is then drawn once.
+        /// </summary>
+        public static void ShowAtOnce(Control container, Action change)
+        {
+            if (!container.IsHandleCreated || !IsWindowVisible(container.Handle)) { change(); return; }
+            SendMessage(container.Handle, 0x000B, IntPtr.Zero, IntPtr.Zero); // WM_SETREDRAW off
+            try { change(); }
+            finally
+            {
+                SendMessage(container.Handle, 0x000B, (IntPtr)1, IntPtr.Zero);
+                // the covers over the page's scroll bars are put on the form by messages of their own: drawn after those
+                ScrollOverlays.SyncAll();
+                container.BeginInvoke(new Action(() =>
+                {
+                    if (container.IsDisposed || !container.IsHandleCreated) return;
+                    ScrollOverlays.SyncAll();
+                    ScrollOverlays.PaintNow();
+                    RedrawWindow(container.Handle, IntPtr.Zero, IntPtr.Zero, 0x0001 | 0x0004 | 0x0400 | 0x0080 | 0x0100); // RDW_INVALIDATE | RDW_ERASE | RDW_FRAME | RDW_ALLCHILDREN | RDW_UPDATENOW
+                }));
+            }
+        }
+
         /// <summary>Use the Explorer dark theme for native scrollbars and common controls.</summary>
         public static void DarkNative(Control c)
         {

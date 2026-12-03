@@ -70,6 +70,15 @@ namespace Sidralune.UI
             }
         }
 
+        /// <summary>
+        /// Paints the overlays shown now, before what is under them is drawn: they lie above it and clip it, so the bars
+        /// Windows draws under them never reach the screen in its own grey.
+        /// </summary>
+        public static void PaintNow()
+        {
+            foreach (var b in Bindings) if (!b.Dead) b.PaintNow();
+        }
+
         // ------------------------------------------------------------------ binding between a control and its overlays
 
         private sealed class Binding : NativeWindow
@@ -107,6 +116,8 @@ namespace Sidralune.UI
                 if (_busy || m.Msg == 0x00EB || m.Msg == 0x0082) return;
                 Sync();
             }
+
+            public void PaintNow() { foreach (Control c in new Control[] { _v, _h, _corner }) if (c.Visible && c.IsHandleCreated) c.Update(); }
 
             private void HideAll() { _v.Visible = false; _h.Visible = false; _corner.Visible = false; }
 

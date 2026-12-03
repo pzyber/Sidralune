@@ -261,10 +261,13 @@ namespace Sidralune
                     var cmds = item.Instance as ICommandSource;
                     if (cmds != null) foreach (var c in cmds.GetCommands()) { c.Category = c.Category ?? item.Title; Commands.Add(c); }
                 }
-                // shown before the others are hidden: the focus a hidden page had goes on to the page shown
-                item.Instance.Visible = true;
-                foreach (Control c in _content.Controls) if (c != item.Instance) c.Visible = false;
-                item.Instance.BringToFront();
+                Theme.ShowAtOnce(_content, () =>
+                {
+                    // shown before the others are hidden: the focus a hidden page had goes on to the page shown
+                    item.Instance.Visible = true;
+                    foreach (Control c in _content.Controls) if (c != item.Instance) c.Visible = false;
+                    item.Instance.BringToFront();
+                });
                 _viewTitle.Text = item.Title == "Tonight" ? "Tonight" : item.Title;
                 (item.Instance as IActivatable)?.Activated();
             }
