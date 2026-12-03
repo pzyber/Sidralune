@@ -118,14 +118,18 @@ namespace Sidralune.Devices
         }
 
         /// <summary>Discover available devices of a kind across protocols (Alpaca discovery may take ~1.5 s).</summary>
-        public List<DeviceInfo> Discover(DeviceKind kind, bool includeAlpaca = true)
+        /// <param name="includeNative">
+        /// Search the makers' camera SDKs too: the first search loads them, which can take seconds (the Equipment page searches
+        /// them in the background instead).
+        /// </param>
+        public List<DeviceInfo> Discover(DeviceKind kind, bool includeAlpaca = true, bool includeNative = true)
         {
             var list = new List<DeviceInfo>();
             // the Sidralune guider is not a device to choose; PHD2 is the guider there is to connect
             if (kind != DeviceKind.Guider) list.Add(new DeviceInfo { Kind = kind, Protocol = DeviceProtocol.Simulator, Name = SimulatorName(kind), Address = "sim" });
             try { list.AddRange(AscomDiscovery.Drivers(kind)); } catch { }
             // cameras driven directly through their makers' SDKs (the optional plugin); none without it
-            try { list.AddRange(Native.NativeDrivers.Discover(kind)); } catch { }
+            if (includeNative) try { list.AddRange(Native.NativeDrivers.Discover(kind)); } catch { }
             if (includeAlpaca)
             {
                 // a guide camera is one of the server's cameras

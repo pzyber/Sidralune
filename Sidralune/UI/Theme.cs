@@ -692,8 +692,22 @@ namespace Sidralune.UI
         private static void HookComboList(ComboBox cb)
         {
             ScrollPainter list = null;
+            // until it is first opened, the list's scroll bar is not set with every item put in it, but once, when it opens
+            IntPtr closed = IntPtr.Zero;
+            Action defer = () =>
+            {
+                var info = new COMBOBOXINFO { cbSize = Marshal.SizeOf(typeof(COMBOBOXINFO)) };
+                if (!GetComboBoxInfo(cb.Handle, ref info) || info.hwndList == IntPtr.Zero) return;
+                closed = info.hwndList;
+                SystemColorHook.DeferScrollBar(closed);
+            };
+            Action opened = () => { if (closed != IntPtr.Zero) SystemColorHook.SetDeferredScrollBar(closed); closed = IntPtr.Zero; };
+            if (cb.IsHandleCreated) defer();
+            cb.HandleCreated += (s, e) => defer();
+            cb.HandleDestroyed += (s, e) => { if (closed != IntPtr.Zero) SystemColorHook.ForgetScrollBar(closed); closed = IntPtr.Zero; };
             cb.DropDown += (s, e) =>
             {
+                opened();
                 try
                 {
                     var info = new COMBOBOXINFO { cbSize = Marshal.SizeOf(typeof(COMBOBOXINFO)) };
@@ -1124,7 +1138,14 @@ namespace Sidralune.UI
                 {
                     // owner-draw so the closed box and the list follow the palette everywhere
                     cb.DrawMode = DrawMode.OwnerDrawFixed;
-                    cb.ItemHeight = Math.Max(cb.ItemHeight, 18);
+                    // setting it makes the window if there is none yet: left until there is
+                    if (cb.IsHandleCreated) cb.ItemHeight = Math.Max(cb.ItemHeight, 18);
+                    else
+                    {
+                        EventHandler made = null;
+                        made = (s, e) => { cb.HandleCreated -= made; cb.ItemHeight = Math.Max(cb.ItemHeight, 18); };
+                        cb.HandleCreated += made;
+                    }
                     cb.DrawItem += (s, e) =>
                     {
                         var pal = Current;

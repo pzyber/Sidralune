@@ -253,12 +253,17 @@ namespace Sidralune
                 {
                     item.Instance = item.Factory();
                     item.Instance.Dock = DockStyle.Fill;
+                    // hidden while it is styled: its windows are then made once, when it is shown, rather than made and (drop-down
+                    // lists above all) made again with each setting that needs a new window; it has its parent's font and colours
+                    item.Instance.Visible = false;
                     _content.Controls.Add(item.Instance);
                     Theme.Apply(item.Instance);
                     var cmds = item.Instance as ICommandSource;
                     if (cmds != null) foreach (var c in cmds.GetCommands()) { c.Category = c.Category ?? item.Title; Commands.Add(c); }
                 }
-                foreach (Control c in _content.Controls) c.Visible = c == item.Instance;
+                // shown before the others are hidden: the focus a hidden page had goes on to the page shown
+                item.Instance.Visible = true;
+                foreach (Control c in _content.Controls) if (c != item.Instance) c.Visible = false;
                 item.Instance.BringToFront();
                 _viewTitle.Text = item.Title == "Tonight" ? "Tonight" : item.Title;
                 (item.Instance as IActivatable)?.Activated();

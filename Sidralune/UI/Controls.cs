@@ -345,7 +345,7 @@ namespace Sidralune.UI
         {
             BackColor = p.Surface;
             Padding = new Padding(12, HeaderHeight + 4, 12, 12);
-            foreach (Control c in Controls) Theme.Apply(c);
+            // what is in it is styled by Theme.Apply, after it: styled here too, the work doubled with each card or section inside another
             Invalidate();
         }
 
@@ -506,7 +506,6 @@ namespace Sidralune.UI
             BackColor = p.Surface;
             _header.BackColor = p.SurfaceRaised; _header.ForeColor = p.Text;
             Body.BackColor = p.Surface;
-            foreach (Control c in Body.Controls) Theme.Apply(c);
         }
     }
 
@@ -615,6 +614,12 @@ namespace Sidralune.UI
             Padding = new Padding(0);
         }
 
+        protected override void OnParentChanged(EventArgs e)
+        {
+            base.OnParentChanged(e);
+            if (Parent != null) PerformLayout();
+        }
+
         public T Row<T>(string label, T editor) where T : Control
         {
             int r = RowCount++;
@@ -634,6 +639,8 @@ namespace Sidralune.UI
         // longer than the English are not cut off
         protected override void OnLayout(LayoutEventArgs e)
         {
+            // being filled, row by row, before it is on a page: laid out once it is
+            if (Parent == null) return;
             int need = _labelWidth;
             foreach (Control c in Controls)
                 if (c is Label && GetColumn(c) == 0 && GetColumnSpan(c) == 1)

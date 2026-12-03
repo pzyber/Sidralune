@@ -73,6 +73,8 @@ namespace Sidralune
             }
             // load catalogs and ephemerides in the background so the window appears immediately
             Tasks.Data.Run(Lang.T("Loading catalogs"), t => AppState.LoadData(), () => MainForm.Instance?.Toast(Lang.T("Catalogs and ephemerides loaded")));
+            // Windows' colour profiles and time zones are read once, for Settings: not while it opens
+            System.Threading.Tasks.Task.Run(() => { try { TimeZoneInfo.GetSystemTimeZones(); Imaging.ColorManagement.IccProfiles.Installed(); } catch { } });
             form.Shown += (s, e) => form.Start();
             Application.Run(form);
             if (RestartRequested) StartAgain(args);

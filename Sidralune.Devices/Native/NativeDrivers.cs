@@ -146,6 +146,9 @@ namespace Sidralune.Devices.Native
             return list;
         }
 
+        // one search of the SDKs at a time
+        private static readonly object SearchGate = new object();
+
         /// <summary>
         /// The cameras the available providers find now; none without the plugin. A provider that fails is skipped, and so
         /// are those whose address prefixes are in <paramref name="skip"/> (a maker with a camera in use, whose SDK is not
@@ -155,11 +158,12 @@ namespace Sidralune.Devices.Native
         {
             var found = new List<DeviceInfo>();
             if (kind != DeviceKind.Camera && kind != DeviceKind.GuideCamera) return found;
-            foreach (var p in Providers.Where(p => p.Available && (skip == null || !skip.Contains(p.Prefix))))
-            {
-                try { found.AddRange(p.Find(kind)); }
-                catch (Exception ex) { Log.Warn("Devices", p.Name + ": " + ex.Message); }
-            }
+            lock (SearchGate)
+                foreach (var p in Providers.Where(p => p.Available && (skip == null || !skip.Contains(p.Prefix))))
+                {
+                    try { found.AddRange(p.Find(kind)); }
+                    catch (Exception ex) { Log.Warn("Devices", p.Name + ": " + ex.Message); }
+                }
             return found;
         }
 
@@ -170,6 +174,8 @@ namespace Sidralune.Devices.Native
         public static ICamera Create(DeviceInfo info)
         {
             string prefix = PrefixOf(info.Address);
+            // a camera is not connected beside a search of its SDK in the background: the search ends first
+            lock (SearchGate) { }
             var p = Providers.FirstOrDefault(x => string.Equals(x.Prefix, prefix, StringComparison.OrdinalIgnoreCase));
             if (p == null)
                 throw new InvalidOperationException(Lang.T("{0} needs the direct camera drivers, which are not installed ({1})", info.Name, PluginFile));
