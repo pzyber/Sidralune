@@ -79,7 +79,11 @@ namespace Sidralune.Science.Astrometry
     {
         public enum Catalog { GaiaDR3, Ucac4, Tycho2, ApassDr9 }
         public Catalog Source = Catalog.GaiaDR3;
-        public string Mirror = "https://vizier.cds.unistra.fr";
+        /// <summary>
+        /// VizieR at CDS, and its mirrors at the CfA (Harvard) and IDIA (South Africa) for when CDS cannot be reached; both
+        /// have the four catalogues used here.
+        /// </summary>
+        public static readonly ServiceMirrors Servers = new ServiceMirrors("https://vizier.cds.unistra.fr", "https://vizier.cfa.harvard.edu", "https://vizier.idia.ac.za");
 
         public string Name => "VizieR " + Source;
         public bool IsOnline => true;
@@ -105,14 +109,17 @@ namespace Sidralune.Science.Astrometry
             if (File.Exists(cache)) text = File.ReadAllText(cache);
             else
             {
-                string url = string.Format(CultureInfo.InvariantCulture,
+                // a place without the catalogue answers with an error line and no stars: asked elsewhere, and never cached
+                text = Servers.GetString(server => string.Format(CultureInfo.InvariantCulture,
                     "{0}/viz-bin/asu-tsv?-source={1}&-c={2:0.000000}%20{3:+0.000000;-0.000000}&-c.rd={4:0.0000}&-out={5},{6},{7},{8}&-sort={7}&-out.max={9}&{7}=%3C{10:0.0}",
-                    Mirror, cat, raDeg, decDeg, radiusDeg, ra, de, mag, extra, maxStars, magLimit);
-                text = Net.GetString(url, 90000);
+                    server, cat, raDeg, decDeg, radiusDeg, ra, de, mag, extra, maxStars, magLimit), 90000, t => !VizierError(t));
                 try { File.WriteAllText(cache, text); } catch { }
             }
             return ParseTsv(text, ra, de, mag);
         }
+
+        /// <summary>VizieR's answer says the query failed ("#INFO Error=", e.g. a catalogue the server has not got).</summary>
+        public static bool VizierError(string text) => text.Split('\n').Any(l => l.StartsWith("#INFO") && l.Contains("Error="));
 
         private List<RefStar> ParseTsv(string text, string raCol, string decCol, string magCol)
         {

@@ -272,10 +272,10 @@ namespace Sidralune.Views
         private static readonly string[][] Projects =
         {
             new[] { T("Variable stars"), "AAVSO", T("Submit variable-star photometry (AAVSO extended format from the Photometry view)."), "https://www.aavso.org/" },
-            new[] { T("Variable stars"), "BAA Variable Star Section", T("Long-term light curves, visual and CCD."), "https://britastro.org/section/variable-star" },
+            new[] { T("Variable stars"), "BAA Variable Star Section", T("Long-term light curves, visual and CCD."), "https://britastro.org/sections/variable-stars" },
             new[] { T("Exoplanets"), "Exoplanet Watch (NASA)", T("Transit timing to keep ephemerides fresh for Ariel/JWST."), "https://exoplanets.nasa.gov/exoplanet-watch/" },
             new[] { T("Exoplanets"), "ExoClock (Ariel)", T("Transit observations of Ariel targets."), "https://www.exoclock.space/" },
-            new[] { T("Exoplanets"), "ETD – Exoplanet Transit Database", T("Transit light curves and O−C diagrams."), "http://var2.astro.cz/ETD/" },
+            new[] { T("Exoplanets"), "ETD – Exoplanet Transit Database", T("Transit light curves and O−C diagrams."), "https://var.astro.cz/en/Home/ETD" },
             new[] { T("Minor planets"), "Minor Planet Center", T("Astrometry of asteroids and comets (ADES / 80-column from the Solar system view)."), "https://minorplanetcenter.net/" },
             new[] { T("Minor planets"), "NEO Confirmation Page", T("Follow up newly discovered near-Earth object candidates."), "https://minorplanetcenter.net/iau/NEO/toconfirm_tabular.html" },
             new[] { T("Occultations"), "IOTA", T("Asteroid and lunar occultation timings."), "https://occultations.org/" },
@@ -293,7 +293,7 @@ namespace Sidralune.Views
             new[] { T("Radio"), "Radio JOVE", T("Jupiter and solar decametric radio (20 MHz)."), "https://radiojove.gsfc.nasa.gov/" },
             new[] { T("Radio"), "Society of Amateur Radio Astronomers", T("Hydrogen line, SID monitoring, meteor scatter."), "https://www.radio-astronomy.org/" },
             new[] { T("Online"), "Zooniverse – space projects", T("Classify galaxies, find planets and asteroids in survey data."), "https://www.zooniverse.org/projects?discipline=space" },
-            new[] { T("Online"), "Kilonova Seekers / GOTO", T("Spot transients in survey images."), "https://www.zooniverse.org/projects/dry-lab-ops/kilonova-seekers" },
+            new[] { T("Online"), "Kilonova Seekers / GOTO", T("Spot transients in survey images."), "https://www.zooniverse.org/projects/tkillestein/kilonova-seekers" },
             new[] { T("Dark skies"), "Globe at Night", T("Measure sky brightness (SQM readings)."), "https://www.globeatnight.org/" },
         };
 

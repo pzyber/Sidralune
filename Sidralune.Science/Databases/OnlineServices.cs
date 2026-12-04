@@ -43,7 +43,15 @@ namespace Sidralune.Science.Databases
     /// <summary>Clients for astronomical web services. All calls are synchronous; run them off the UI thread.</summary>
     public static class OnlineServices
     {
-        public static string SimbadTap = "https://simbad.cds.unistra.fr/simbad/sim-tap/sync";
+        /// <summary>SIMBAD's TAP service at CDS, and its mirrors at the CfA (Harvard) and IDIA (South Africa) for when CDS cannot be reached.</summary>
+        public static readonly ServiceMirrors SimbadTaps = new ServiceMirrors(
+            "https://simbad.cds.unistra.fr/simbad/sim-tap/sync", "https://simbad.cfa.harvard.edu/simbad/sim-tap/sync", "https://simbad.idia.ac.za/simbad/sim-tap/sync");
+        /// <summary>The CDS name resolver Sesame, and its mirrors at the CfA and IDIA.</summary>
+        public static readonly ServiceMirrors SesameServers = new ServiceMirrors(
+            "https://cds.unistra.fr/cgi-bin/nph-sesame", "https://vizier.cfa.harvard.edu/viz-bin/nph-sesame", "https://vizier.idia.ac.za/viz-bin/nph-sesame");
+        /// <summary>The SIMBAD TAP service asked first.</summary>
+        public static string SimbadTap => SimbadTaps.Current;
+        /// <summary>VizieR's TAP service (it has no mirror).</summary>
         public static string VizierTap = "https://tapvizier.cds.unistra.fr/TAPVizieR/tap/sync";
         public static string ExoplanetTap = "https://exoplanetarchive.ipac.caltech.edu/TAP/sync";
         public static string Horizons = "https://ssd.jpl.nasa.gov/api/horizons.api";
@@ -53,7 +61,7 @@ namespace Sidralune.Science.Databases
         /// <summary>CDS Sesame name resolver (SIMBAD, NED, VizieR).</summary>
         public static ResolvedName Sesame(string name)
         {
-            string xml = Net.GetString("https://cds.unistra.fr/cgi-bin/nph-sesame/-oxp/SNV?" + Net.UrlEncode(name), 30000);
+            string xml = SesameServers.GetString(s => s + "/-oxp/SNV?" + Net.UrlEncode(name), 30000);
             var doc = XDocument.Parse(xml);
             var res = doc.Descendants("Resolver").FirstOrDefault(r => r.Element("jradeg") != null);
             if (res == null) return null;
@@ -71,13 +79,12 @@ namespace Sidralune.Science.Databases
             return r0;
         }
 
-        public static DataTable Tap(string endpoint, string adql, int timeoutMs = 120000)
-        {
-            string url = endpoint + "?REQUEST=doQuery&LANG=ADQL&FORMAT=csv&QUERY=" + Net.UrlEncode(adql);
-            return DataTable.FromCsv(Net.GetString(url, timeoutMs));
-        }
+        public static DataTable Tap(string endpoint, string adql, int timeoutMs = 120000) => DataTable.FromCsv(Net.GetString(TapUrl(endpoint, adql), timeoutMs));
 
-        public static DataTable SimbadQuery(string adql) => Tap(SimbadTap, adql);
+        private static string TapUrl(string endpoint, string adql) => endpoint + "?REQUEST=doQuery&LANG=ADQL&FORMAT=csv&QUERY=" + Net.UrlEncode(adql);
+
+        /// <summary>An ADQL query to SIMBAD, at a mirror when CDS cannot be reached.</summary>
+        public static DataTable SimbadQuery(string adql) => DataTable.FromCsv(SimbadTaps.GetString(e => TapUrl(e, adql), 120000));
         public static DataTable VizierQuery(string adql) => Tap(VizierTap, adql);
 
         /// <summary>SIMBAD objects within radius (deg) with basic data.</summary>
@@ -162,14 +169,14 @@ namespace Sidralune.Science.Databases
         /// <summary>AAVSO VSX variable star record.</summary>
         public static Dictionary<string, object> VsxObject(string ident)
         {
-            var d = Json.ParseObject(Net.GetString("https://www.aavso.org/vsx/index.php?view=api.object&ident=" + Net.UrlEncode(ident) + "&format=json", 60000));
+            var d = Json.ParseObject(Net.GetString("https://vsx.aavso.org/index.php?view=api.object&ident=" + Net.UrlEncode(ident) + "&format=json", 60000));
             return Json.Get(d, "VSXObject") as Dictionary<string, object>;
         }
 
         /// <summary>AAVSO VSP comparison-star sequence (photometry table) for a star and field of view (arcmin).</summary>
         public static DataTable AavsoComparisonStars(string star, double fovArcmin = 60, double magLimit = 15)
         {
-            string url = string.Format(CultureInfo.InvariantCulture, "https://app.aavso.org/vsp/api/chart/?format=json&star={0}&fov={1}&maglimit={2}", Net.UrlEncode(star), fovArcmin, magLimit);
+            string url = string.Format(CultureInfo.InvariantCulture, "https://apps.aavso.org/vsp/api/chart/?format=json&star={0}&fov={1}&maglimit={2}", Net.UrlEncode(star), fovArcmin, magLimit);
             var d = Json.ParseObject(Net.GetString(url, 60000));
             var t = new DataTable { Columns = { "auid", "ra", "dec", "label", "V", "Verr", "B-V" } };
             var phot = Json.Get(d, "photometry") as List<object>;

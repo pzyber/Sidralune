@@ -11,7 +11,7 @@ namespace Sidralune.Core.Util
     /// <summary>HTTP helpers on top of HttpWebRequest (no external dependencies).</summary>
     public static class Net
     {
-        public static string UserAgent = "Sidralune/0.12.0 (astronomy suite)";
+        public static string UserAgent = "Sidralune/1.0.0 (astronomy suite)";
 
         static Net()
         {
@@ -38,6 +38,19 @@ namespace Sidralune.Core.Util
             using (var s = resp.GetResponseStream())
             using (var r = new StreamReader(s, Encoding.UTF8))
                 return r.ReadToEnd();
+        }
+
+        /// <summary>
+        /// The place could not give the answer: it was not reached (name, connection, time-out), has not got the page
+        /// (404) or failed with an error of its own (5xx). Not a stopped request, nor an answer such as 400 to a wrong query.
+        /// </summary>
+        public static bool Unavailable(WebException ex)
+        {
+            if (ex.Status == WebExceptionStatus.RequestCanceled) return false;
+            var http = ex.Response as HttpWebResponse;
+            if (http == null) return true;
+            int code = (int)http.StatusCode;
+            return code == 404 || code >= 500;
         }
 
         public static string PostForm(string url, IDictionary<string, string> form, int timeoutMs = 120000)
@@ -171,6 +184,63 @@ namespace Sidralune.Core.Util
     }
 
     /// <summary>Thread-safe application log with an event for the UI.</summary>
+    /// <summary>
+    /// One web service at several places: its own server first, then its mirrors. A request goes to the place that answered
+    /// last, then to the others in turn while a place is unavailable (see <see cref="Net.Unavailable"/>) or gives an answer
+    /// <c>accept</c> refuses (a mirror without a catalogue). Any other answer, such as a query refused with 400, is the
+    /// service's own and is not asked elsewhere.
+    /// </summary>
+    public sealed class ServiceMirrors
+    {
+        private readonly string[] _places;
+        private int _current;
+
+        public ServiceMirrors(params string[] places)
+        {
+            if (places == null || places.Length == 0) throw new ArgumentException("At least one place is needed", nameof(places));
+            _places = places;
+        }
+
+        /// <summary>The places, the service's own first.</summary>
+        public IList<string> Places => Array.AsReadOnly(_places);
+
+        /// <summary>The place asked first: the one that answered last (the service's own until one has not).</summary>
+        public string Current => _places[_current];
+
+        /// <param name="url">The request's address at a place (given the place).</param>
+        public string GetString(Func<string, string> url, int timeoutMs = 60000, Func<string, bool> accept = null, CancellationToken ct = default(CancellationToken))
+        {
+            int start = _current;
+            for (int i = 0; ; i++)
+            {
+                int k = (start + i) % _places.Length;
+                bool last = i == _places.Length - 1;
+                string next = Host(_places[(k + 1) % _places.Length]);
+                string text;
+                try { text = Net.GetString(url(_places[k]), timeoutMs, ct); }
+                catch (WebException ex) when (!last && Net.Unavailable(ex) && !StopRequest.Or(ct).IsCancellationRequested)
+                {
+                    Log.Warn("Net", Host(_places[k]) + " failed (" + ex.Message + "), trying " + next);
+                    continue;
+                }
+                if (accept != null && !accept(text))
+                {
+                    if (last) throw new WebException(Host(_places[k]) + " has not got what was asked for", WebExceptionStatus.ProtocolError);
+                    Log.Warn("Net", Host(_places[k]) + " has not got what was asked for, trying " + next);
+                    continue;
+                }
+                _current = k;
+                return text;
+            }
+        }
+
+        private static string Host(string place)
+        {
+            Uri u;
+            return Uri.TryCreate(place, UriKind.Absolute, out u) ? u.Host : place;
+        }
+    }
+
     public static class Log
     {
         public enum Level { Debug, Info, Warning, Error }
