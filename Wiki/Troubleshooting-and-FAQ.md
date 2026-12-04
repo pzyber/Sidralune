@@ -31,7 +31,7 @@ Click **Log** in the bottom-right corner, or open `%LOCALAPPDATA%\Sidralune\Logs
 Close Sidralune and delete or rename `%LOCALAPPDATA%\Sidralune\Settings\settings.json` (settings) and `planner.json` (observing lists and logbook), with their `.bak` backups. Downloaded data in `Data` can stay.
 
 **Sidralune crashed or the power went, and my settings look older**
-Settings, observing lists and the guider's settings are saved so a crash or power cut cannot leave half a file. If a file was damaged all the same, Sidralune puts it aside as `settings.json.damaged` (or `planner.json.damaged`, `guider.json.damaged`) and reads the version saved before it from the `.bak` backup, so you may have lost the last change only. The log says when this happened.
+Settings, observing lists and the guider's settings are saved so a crash or power cut cannot leave half a file. If a file was damaged all the same, Sidralune keeps a copy of it as `settings.json.damaged` (or `planner.json.damaged`, `guider.json.damaged`) and puts the version saved before it, from the `.bak` backup, in its place, so you may have lost the last change only. A file that another program has open for a moment (an antivirus scanning it) is not taken for damaged. The log says when this happened.
 
 ## Data and catalogues
 

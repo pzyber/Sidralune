@@ -387,15 +387,21 @@ namespace Sidralune.Tests
                 CheckTrue("Unknown pier side: said in the log, and no flip before the meridian", log.Count(l => l.StartsWith("The mount does not report which side")) == 1 && flips() == 0);
                 trigger.MinutesAfterMeridian = -40; // as when the target has crossed the meridian
                 trigger.Check(ctx, null, CancellationToken.None).Wait();
-                CheckTrue("…flipped once its target is past the meridian", flips() == 1);
+                CheckTrue("…slewed to again once its target is past the meridian, saying it cannot tell whether it flipped", flips() == 1 && log.Any(l => l.StartsWith("Slewed to the target again; the mount does not say whether it flipped")));
                 trigger.Check(ctx, null, CancellationToken.None).Wait();
-                CheckTrue("…and only once", flips() == 1 && log.Count(l => l.StartsWith("The mount does not report which side")) == 1);
+                CheckTrue("…not again before ten minutes", flips() == 1);
+                ctx.Flip.NextTry = DateTime.MinValue; // ten minutes on
+                trigger.Check(ctx, null, CancellationToken.None).Wait();
+                CheckTrue("…once more then, in case the mount's own limit is later", flips() == 2 && log.Contains("Slewed to the target again for the last time"));
+                ctx.Flip.NextTry = DateTime.MinValue;
+                trigger.Check(ctx, null, CancellationToken.None).Wait();
+                CheckTrue("…and no more", flips() == 2 && log.Count(l => l.StartsWith("The mount does not report which side")) == 1);
                 var west = past(30);
                 ctx.Target = west;
                 point(west);
                 trigger.MinutesAfterMeridian = 5;
                 trigger.Check(ctx, null, CancellationToken.None).Wait();
-                CheckTrue("A target first seen past the meridian was slewed to on that side: no flip", flips() == 1);
+                CheckTrue("A target first seen past the meridian was slewed to on that side: no flip", flips() == 2);
 
                 // a mount whose own meridian limit is later: the flip leaves it where it was, and is not tried before each frame
                 tel.ReportsPierSide = true;
@@ -407,14 +413,21 @@ namespace Sidralune.Tests
                 tel.SetSideOfPier(PierSide.East);
                 var trigger2 = new MeridianFlipTrigger();
                 trigger2.Check(ctx2, null, CancellationToken.None).Wait();
-                CheckTrue("A flip that leaves the mount on its side is said, and tried again later", flips() == 2 && tel.SideOfPier == PierSide.East
+                CheckTrue("A flip that leaves the mount on its side is said, and tried again later", flips() == 3 && tel.SideOfPier == PierSide.East
                     && log.Any(l => l.StartsWith("The mount stayed on the same side of the pier")) && ctx2.Flip.NextTry > DateTime.UtcNow.AddMinutes(9));
                 trigger2.Check(ctx2, null, CancellationToken.None).Wait();
-                CheckTrue("…not before every frame", flips() == 2);
+                CheckTrue("…not before every frame", flips() == 3);
+                // the wait is that target's: another one due meanwhile is flipped at once
+                var other = past(12);
+                ctx2.Target = other;
+                point(other);
+                tel.SetSideOfPier(PierSide.East);
+                trigger2.Check(ctx2, null, CancellationToken.None).Wait();
+                CheckTrue("Another target due meanwhile does not wait for the first one's ten minutes", flips() == 4);
                 tel.OwnFlipLimitMinutes = 0;
                 ctx2.Flip.NextTry = DateTime.MinValue; // ten minutes on
                 trigger2.Check(ctx2, null, CancellationToken.None).Wait();
-                CheckTrue("…and when it flips, it is done", flips() == 3 && tel.SideOfPier == PierSide.West && log.Contains("Meridian flip done"));
+                CheckTrue("…and when it flips, it is done", flips() == 5 && tel.SideOfPier == PierSide.West && log.Contains("Meridian flip done"));
             }
             finally { tel.ReportsPierSide = true; tel.OwnFlipLimitMinutes = 0; dm.DisconnectAll(); }
         }

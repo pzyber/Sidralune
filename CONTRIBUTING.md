@@ -221,7 +221,7 @@ If you believe a dependency is truly necessary, open an issue to discuss it befo
 - Public engine members may be public fields when they are options or plain data.
 - Comment the why, not the what. A short summary comment on public classes and non-obvious methods is welcome.
 - Use `CultureInfo.InvariantCulture` for every number you parse or format in files, so Sidralune works the same in every locale. Every thread runs in the invariant culture (`Program.Main` sets it for the threads started later too), but pass it anyway in text sent to devices and web services, where a decimal comma would break the command.
-- Write files that keep the user's settings or lists with `SettingsFile.Write` and read them with `SettingsFile.Read` (in `Sidralune.Core.Util`): a crash part way cannot leave half a file, the version before is kept as a backup, and a damaged file is put aside and its backup read. Screenshot mode turns writing off (`SettingsFile.ReadOnly`).
+- Write files that keep the user's settings or lists with `SettingsFile.Write` and read them with `SettingsFile.Read` (in `Sidralune.Core.Util`): a crash part way cannot leave half a file, the version before is kept as a backup, and a damaged file is kept as `.damaged` and its backup put in its place. Screenshot mode turns writing off (`SettingsFile.ReadOnly`).
 - In views, add the alias `using AstroEvents = Sidralune.Core.Ephemeris.Events;` instead of using `Events` directly, because `Control.Events` hides the class name.
 
 ### User interface

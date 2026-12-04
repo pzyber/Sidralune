@@ -89,9 +89,10 @@ namespace Sidralune.Devices.Guiding
         /// <summary>Forgets what was read, so the next Load reads the files again (after building).</summary>
         public void Reload(string camera) { _camera = null; Load(camera); }
 
+        // written with a backup (SettingsFile), and read from it when the file is damaged
         private static T Read<T>(string path) where T : class
         {
-            try { return File.Exists(path) ? Json.PopulateType(typeof(T), Json.Parse(File.ReadAllText(path))) as T : null; }
+            try { return SettingsFile.Read(path, t => Json.PopulateType(typeof(T), Json.Parse(t)) as T, "Guider"); }
             catch (Exception ex) { Log.Warn("Guider", "Could not read " + path + ": " + ex.Message); return null; }
         }
 

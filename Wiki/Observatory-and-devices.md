@@ -684,8 +684,8 @@ Which way the error lies depends on whether the camera sees a mirror image (an o
 
 German equatorial mounts must flip from one side of the pier to the other after an object crosses the meridian. When an imaging target passes the meridian by a set number of minutes while the mount is on the east side of the pier, the [sequencer's meridian flip trigger](Sequencer#triggers) stops guiding, re-slews to the target (the mount then chooses the other pier side), re-centres by plate solving and then resumes guiding.
 
-- **A mount that does not say which side of the pier it is on** (LX200 mounts other than OnStep, some drivers): the log says so when the sequence starts, and a target seen east of the meridian is flipped once, when it has passed the meridian by the set minutes. A target first seen west of the meridian was slewed to on that side and is not flipped.
-- **A mount whose own meridian limit is later than the trigger's** stays on its side when it is slewed to the target again. The log says so, and the flip is tried again 10 minutes later, not before every frame. Set the trigger's minutes to at least the mount's own limit.
+- **A mount that does not say which side of the pier it is on** (LX200 mounts other than OnStep, some drivers): the log says so when the sequence starts. Sidralune cannot tell whether such a mount flipped, so a target seen east of the meridian is slewed to again when it has passed the meridian by the set minutes, and once more 10 minutes later, in case the mount's own meridian limit was not reached the first time. A target first seen west of the meridian was slewed to on that side and is not flipped. Set the trigger's minutes to at least the mount's own limit.
+- **A mount whose own meridian limit is later than the trigger's**, and that reports its side, stays on its side when it is slewed to the target again. The log says so, and the flip is tried again every 10 minutes until the mount flips, not before every frame; another target due meanwhile is flipped at once. Set the trigger's minutes to at least the mount's own limit.
 
 ## Commands
 

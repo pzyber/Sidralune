@@ -668,11 +668,13 @@ namespace Sidralune.Devices.Automation
             {
                 ct.ThrowIfCancellationRequested();
                 Status?.Invoke(Lang.T("Centering attempt {0}", attempt));
-                var cap = await Capture.Expose(new ExposureRequest { Seconds = Exposure, Bin = Bin, Save = false, FrameType = "SNAPSHOT" }, ct);
+                var req = new ExposureRequest { Seconds = Exposure, Bin = Bin, Save = false, FrameType = "SNAPSHOT" };
+                var cap = await Capture.Expose(req, ct);
                 var opt = Solve;
                 opt.HintRa = raJ2000Deg; opt.HintDec = decJ2000Deg;
                 var cam = Capture.Devices.Camera;
-                opt.ScaleHint = 206.265 * cam.PixelSizeX * Bin / Capture.Devices.FocalLengthMm;
+                // the binning the frame was taken at (the most the camera can, when that is less than asked)
+                opt.ScaleHint = 206.265 * cam.PixelSizeX * req.Bin / Capture.Devices.FocalLengthMm;
                 Capture.Devices.PrepareSolve(opt, cam);
                 var sr = await Task.Run(() => PlateSolver.Solve(cap.Image, opt, null, ct), ct);
                 if (!sr.Success) { Status?.Invoke(Lang.T("Plate solve failed: {0}", sr.Message)); continue; }
@@ -752,13 +754,15 @@ namespace Sidralune.Devices.Automation
                     double ra = AstroMath.NormalizeHours(tel.RightAscension + StepDeg / 15);
                     await Centering.Slew(tel, ra, tel.Declination, ct);
                 }
-                var cap = await Capture.Expose(new ExposureRequest { Seconds = Exposure, Bin = Bin, Save = false, FrameType = "SNAPSHOT" }, ct);
+                var req = new ExposureRequest { Seconds = Exposure, Bin = Bin, Save = false, FrameType = "SNAPSHOT" };
+                var cap = await Capture.Expose(req, ct);
                 var cam = Capture.Devices.Camera;
                 var opt = Solve;
                 var ctx = new SkyContext(site, AstroTime.Now);
                 var guess = ctx.ApparentToIcrs(tel.RightAscension * AstroMath.Hour2Rad, tel.Declination * AstroMath.Deg2Rad);
                 opt.HintRa = guess.RaHours * 15; opt.HintDec = guess.DecDeg; opt.SearchRadius = 10;
-                opt.ScaleHint = 206.265 * cam.PixelSizeX * Bin / Capture.Devices.FocalLengthMm;
+                // the binning the frame was taken at (the most the camera can, when that is less than asked)
+                opt.ScaleHint = 206.265 * cam.PixelSizeX * req.Bin / Capture.Devices.FocalLengthMm;
                 Capture.Devices.PrepareSolve(opt, cam);
                 var sr = await Task.Run(() => PlateSolver.Solve(cap.Image, opt, null, ct), ct);
                 if (!sr.Success) throw new InvalidOperationException(Lang.T("Plate solving failed at point {0}: {1}", k + 1, sr.Message));

@@ -138,11 +138,17 @@ namespace Sidralune.Tests
             int mark = Log.Snapshot().Count;
             string read = SettingsFile.Read(path, parse, "Test");
             CheckTrue("A damaged file: the backup is read, and it is said", read == "{first}" && Log.Snapshot().Skip(mark).Count(e => e.Source == "Test" && e.Level == Log.Level.Warning) >= 2, read);
-            CheckTrue("…the damaged file kept aside, not overwritten", !File.Exists(path) && File.ReadAllText(path + ".damaged") == "{seco");
+            CheckTrue("…a copy of the damaged file kept, and the backup put in its place", File.ReadAllText(path + ".damaged") == "{seco" && File.ReadAllText(path) == "{first}");
+            CheckTrue("…so reading it again (before anything is saved) gives the backup, not nothing", SettingsFile.Read(path, parse, "Test") == "{first}");
             SettingsFile.Write(path, "{third}");
             CheckTrue("Saved again: the good backup stays (the damaged file does not become it)", File.ReadAllText(path) == "{third}" && File.ReadAllText(path + ".bak") == "{first}");
             SettingsFile.Write(path, "{fourth}");
             CheckTrue("…and the next save keeps the last one as the backup", File.ReadAllText(path + ".bak") == "{third}");
+
+            // a file another program has open (an antivirus scanning it): the backup for now, the file left as it is
+            using (new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+                CheckTrue("A file that cannot be opened for now: its backup is read", SettingsFile.Read(path, parse, "Test") == "{third}");
+            CheckTrue("…and the file is not taken for damaged", File.ReadAllText(path) == "{fourth}" && File.ReadAllText(path + ".damaged") == "{seco" && File.ReadAllText(path + ".bak") == "{third}");
 
             // read-only (screenshot mode): nothing written, nothing moved
             SettingsFile.ReadOnly = true;

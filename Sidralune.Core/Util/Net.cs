@@ -223,6 +223,8 @@ namespace Sidralune.Core.Util
                 try { text = Net.GetString(url(_places[k]), timeoutMs, ct); }
                 catch (WebException ex) when (!last && Net.Unavailable(ex) && !StopRequest.Or(ct).IsCancellationRequested)
                 {
+                    // the error's answer closed, so its connection is free again
+                    ex.Response?.Close();
                     Log.Warn("Net", Host(_places[k]) + " failed (" + ex.Message + "), trying " + next);
                     continue;
                 }

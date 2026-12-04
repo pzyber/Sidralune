@@ -468,8 +468,13 @@ namespace Sidralune.UI
         {
             if (_pages[i] == null)
             {
-                var page = _builders[i]();
+                var build = _builders[i];
+                // asked for by code its own builder runs: it would be built again and again
+                if (build == null) throw new InvalidOperationException("The page " + Header.Tabs[i] + " is asked for while it is being built");
                 _builders[i] = null;
+                Control page;
+                try { page = build(); }
+                catch { _builders[i] = build; throw; } // tried again the next time it is asked for
                 Place(i, page);
             }
             return _pages[i];
@@ -491,6 +496,7 @@ namespace Sidralune.UI
         }
 
         private bool _showing;
+        private int _shown; // the page on screen
 
         private void Show(int i)
         {
@@ -498,12 +504,23 @@ namespace Sidralune.UI
             {
                 // built hidden, then shown with the others hidden at once
                 _showing = true;
-                try { Page(i); } finally { _showing = false; }
+                try { Page(i); }
+                catch (Exception ex)
+                {
+                    // the page shown stays, and so does its tab (a click on the tab tries again); said as a workspace that cannot open
+                    Core.Util.Log.Error("UI", ex);
+                    MainForm.Instance?.Toast(Core.Util.Lang.T("Could not open {0}: {1}", Header.Tabs[i], ex.Message), Icons.Warning, Theme.Current.Danger);
+                    if (_shown != i) Header.SelectedIndex = _shown;
+                    return;
+                }
+                finally { _showing = false; }
             }
             Theme.ShowAtOnce(_body, () => { for (int k = 0; k < _pages.Count; k++) if (_pages[k] != null) _pages[k].Visible = k == i; });
+            _shown = i;
         }
 
-        public void Select(int i) { Header.SelectedIndex = i; Show(i); }
+        // a new selection shows its page through the header's event; the same one again is shown here (once either way)
+        public void Select(int i) { if (Header.SelectedIndex != i) Header.SelectedIndex = i; else Show(i); }
     }
 
     /// <summary>Collapsible section used in tool panels (progressive disclosure).</summary>
