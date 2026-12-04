@@ -46,6 +46,7 @@ namespace Sidralune.AppTests
             Directory.CreateDirectory(dir);
             string log = WriteLog(dir);
             var view = View<ObservatoryView>("observatory");
+            OpenTab(view, "Guiding");
             GuideLogWindow w = null;
             try
             {

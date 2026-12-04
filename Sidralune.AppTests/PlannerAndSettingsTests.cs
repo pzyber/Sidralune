@@ -85,6 +85,7 @@ namespace Sidralune.AppTests
         public void TestNightModeEverywhere()
         {
             var view = View<SettingsView>("settings");
+            OpenTab(view, "Appearance");
             var check = OnUi(() => Find<CheckBox>(view, c => c.Text.StartsWith("Use deep red")));
             try
             {

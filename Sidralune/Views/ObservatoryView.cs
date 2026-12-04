@@ -80,12 +80,19 @@ namespace Sidralune.Views
         {
             Controls.Add(_tabs);
             _capture.ImageFolder = AppState.Settings.ImageFolder;
-            _tabs.AddPage(T("Equipment"), BuildEquipment());
-            _tabs.AddPage(T("Imaging"), BuildImaging());
-            _tabs.AddPage(T("Guiding"), BuildGuiding());
-            _tabs.AddPage(T("Sequencer"), BuildSequencer());
-            _tabs.AddPage(T("Polar alignment"), BuildPolar());
-            _tabs.AddPage(T("Dome & weather"), BuildDome());
+            // each page is built when it is first shown; what they show is followed from now on
+            _tabs.AddPage(T("Equipment"), BuildEquipment);
+            _tabs.AddPage(T("Imaging"), BuildImaging);
+            _tabs.AddPage(T("Guiding"), BuildGuiding);
+            _tabs.AddPage(T("Sequencer"), BuildSequencer);
+            _tabs.AddPage(T("Polar alignment"), BuildPolar);
+            _tabs.AddPage(T("Dome & weather"), BuildDome);
+            FollowGuider();
+            _capture.ImageCaptured += res => _lastFrame = Tuple.Create(res, SequenceActive);
+            _capture.VideoRecorded += r => _lastVideo = Tuple.Create(r, SequenceActive);
+            // the camera buttons and notes, on whichever pages are built, follow the camera's work
+            Tasks.Changed += SyncCameraButtons;
+            _sequencer.Changed += () => MainForm.Instance.Post(SyncCameraButtons);
             _poll.Tick += (s, e) => { if (Visible) Poll?.Invoke(); };
             // what is busy elsewhere can change without a job starting or ending (guiding started by another program)
             Poll += Availability.Sync;
@@ -507,6 +514,9 @@ namespace Sidralune.Views
         // ================================================================== imaging
 
         private ImageViewer _viewer;
+        // the camera's last frame and last video, and whether a sequence took them: Imaging shows them when it is first built
+        private Tuple<CaptureResult, bool> _lastFrame;
+        private Tuple<VideoResult, bool> _lastVideo;
         private CancellationTokenSource _captureCts;
         // the camera takes one exposure at a time: manual capture (Imaging) and the sequencer must not run together
         private BackgroundTask _manualTask, _sequenceTask;
@@ -771,19 +781,22 @@ namespace Sidralune.Views
                     vidStatus.Text = from + T("Recording {0}×{1} · {2} frames · {3:0.0} fps · {4:0} s", p.Width, p.Height, p.Frames, p.Fps, p.Elapsed.TotalSeconds);
                 });
             };
+            Action<VideoResult, bool> showVideo = (r, fromSequence) =>
+            {
+                string from = fromSequence ? T("Sequence") + " · " : "";
+                if (r.Path == null) { vidStatus.Text = from + T("Stopped before the first frame; nothing saved."); return; }
+                lastVideo = r.Path;
+                openPl.Enabled = true;
+                vidStatus.Text = from + T("{0} frames {1}×{2} · {3:0.0} fps · {4:0.0} s", r.Frames, r.Width, r.Height, r.Fps, r.Elapsed.TotalSeconds) + (r.Stopped ? " " + T("(stopped)") : "") +
+                    (r.Dropped > 0 ? " · " + Tn("{0} dropped frame", "{0} dropped frames", r.Dropped) : "") + "\r\n" +
+                    T("Saved {0}", System.IO.Path.GetFileName(r.Path)) + (r.Problem != null ? "\r\n" + r.Problem : "");
+            };
             _capture.VideoRecorded += r =>
             {
-                string from = SequenceActive ? T("Sequence") + " · " : "";
-                MainForm.Instance.Post(() =>
-                {
-                    if (r.Path == null) { vidStatus.Text = from + T("Stopped before the first frame; nothing saved."); return; }
-                    lastVideo = r.Path;
-                    openPl.Enabled = true;
-                    vidStatus.Text = from + T("{0} frames {1}×{2} · {3:0.0} fps · {4:0.0} s", r.Frames, r.Width, r.Height, r.Fps, r.Elapsed.TotalSeconds) + (r.Stopped ? " " + T("(stopped)") : "") +
-                        (r.Dropped > 0 ? " · " + Tn("{0} dropped frame", "{0} dropped frames", r.Dropped) : "") + "\r\n" +
-                        T("Saved {0}", System.IO.Path.GetFileName(r.Path)) + (r.Problem != null ? "\r\n" + r.Problem : "");
-                });
+                bool fromSequence = SequenceActive;
+                MainForm.Instance.Post(() => showVideo(r, fromSequence));
             };
+            if (_lastVideo != null) showVideo(_lastVideo.Item1, _lastVideo.Item2);
             CameraButton(rec, true);
             openPl.Click += (s, e) =>
             {
@@ -827,18 +840,18 @@ namespace Sidralune.Views
             CameraButton(start);
             CameraButton(loop);
             // every frame the camera delivers (manual, sequence, autofocus) is shown here
+            Action<CaptureResult, bool> showFrame = (res, fromSequence) =>
+            {
+                _viewer.SetImage(res.Image, _viewer.Image == null);
+                camStatus.Text = (fromSequence ? T("Sequence") + " · " : "") + T("{0} stars · HFR {1:0.00} px · FWHM {2:0.00} px · median {3:0}", res.Stars, res.Hfr, res.Fwhm, res.Median * 65535) +
+                    GuidingLine(res.Guiding) + (res.Path != null ? "\r\n" + T("Saved {0}", System.IO.Path.GetFileName(res.Path)) : "");
+            };
             _capture.ImageCaptured += res =>
             {
                 bool fromSequence = SequenceActive; // decided now: the sequence may have finished by the time the UI updates
-                MainForm.Instance.Post(() =>
-                {
-                    _viewer.SetImage(res.Image, _viewer.Image == null);
-                    camStatus.Text = (fromSequence ? T("Sequence") + " · " : "") + T("{0} stars · HFR {1:0.00} px · FWHM {2:0.00} px · median {3:0}", res.Stars, res.Hfr, res.Fwhm, res.Median * 65535) +
-                        GuidingLine(res.Guiding) + (res.Path != null ? "\r\n" + T("Saved {0}", System.IO.Path.GetFileName(res.Path)) : "");
-                });
+                MainForm.Instance.Post(() => showFrame(res, fromSequence));
             };
-            Tasks.Changed += SyncCameraButtons;
-            _sequencer.Changed += () => MainForm.Instance.Post(SyncCameraButtons);
+            if (_lastFrame != null) showFrame(_lastFrame.Item1, _lastFrame.Item2);
             stop.Click += (s, e) => StopCameraWork();
             SyncCameraButtons();
 

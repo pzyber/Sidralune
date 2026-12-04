@@ -48,6 +48,7 @@ namespace Sidralune.AppTests
             CheckTrue("Pre-process: the video is ready when it has loaded", WaitFor(() => OnUi(() => !pp.Busy) && ((IFrameSource)Field<object>(view, "_ppSource"))?.Path == video, 15000));
 
             gate.Reset();
+            OpenTab(view, "Lucky stacking");
             var openLucky = Field<Action<Func<IFrameSource>, Action>>(view, "_openLucky");
             var lucky = Field<JobSlot>(view, "_luckyJob");
             bool done = false;

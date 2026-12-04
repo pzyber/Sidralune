@@ -27,9 +27,9 @@ namespace Sidralune.Views
         public DatabaseView()
         {
             Controls.Add(_tabs);
-            _tabs.AddPage(T("Local catalogues"), BuildLocal());
-            _tabs.AddPage(T("Online databases"), BuildOnline());
-            _tabs.AddPage(T("Amateur science"), BuildProjects());
+            _tabs.AddPage(T("Local catalogues"), BuildLocal);
+            _tabs.AddPage(T("Online databases"), BuildOnline);
+            _tabs.AddPage(T("Amateur science"), BuildProjects);
         }
 
         // ================================================================== local

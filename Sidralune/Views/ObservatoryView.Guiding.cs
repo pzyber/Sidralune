@@ -43,6 +43,45 @@ namespace Sidralune.Views
             c == null || c.XPxPerStep <= 0 ? T("The AO is not calibrated yet: it is calibrated after the mount when guiding starts.")
             : T("AO calibrated {0:yyyy-MM-dd HH:mm}: X {1:0.00} px a step towards {2:0}°, Y {3:0.00} px a step towards {4:0}°.", c.When.ToLocalTime(), c.XPxPerStep, c.XAngleDeg, c.YPxPerStep, c.YAngleDeg);
 
+        // the guide steps since Observatory opened, the newest 400, kept for the Guiding page's graph and target from the
+        // start: that page is built when it is first shown, perhaps while a sequence has been guiding for an hour
+        private readonly List<GuideStep> _guideSteps = new List<GuideStep>();
+        private int _guideStepCount; // every step so far: the graph's x
+        private event Action GuideStepsAdded;
+
+        /// <summary>
+        /// Follows the guider in use (the Sidralune guider, or PHD2 while it is connected) from when Observatory opens:
+        /// its steps (they arrive on the guider's thread and are taken in one burst at a time) and the Sidralune
+        /// guider's failures, told as they happen.
+        /// </summary>
+        private void FollowGuider()
+        {
+            var steps = new System.Collections.Concurrent.ConcurrentQueue<GuideStep>();
+            int posted = 0;
+            Action drain = () =>
+            {
+                Interlocked.Exchange(ref posted, 0);
+                GuideStep s;
+                while (steps.TryDequeue(out s)) { _guideSteps.Add(s); _guideStepCount++; }
+                if (_guideSteps.Count > 400) _guideSteps.RemoveRange(0, _guideSteps.Count - 400);
+                GuideStepsAdded?.Invoke();
+            };
+            Action<GuideStep> onStep = s => { steps.Enqueue(s); if (Interlocked.Exchange(ref posted, 1) == 0) MainForm.Instance.Post(drain); };
+            IGuider hooked = null;
+            Action hook = () =>
+            {
+                var g = Dm.Guider;
+                if (g == hooked) return;
+                if (hooked != null) hooked.Step -= onStep;
+                hooked = g;
+                if (g != null) g.Step += onStep;
+            };
+            Dm.DevicesChanged += (s, e) => MainForm.Instance.Post(hook);
+            Poll += hook;
+            hook();
+            Dm.BuiltinGuider.Failed += m => MainForm.Instance.Post(() => MainForm.Instance.Toast(m, Icons.Warning, Theme.Current.Danger));
+        }
+
         private Control BuildGuiding()
         {
             var panel = new Panel { Dock = DockStyle.Fill };
@@ -188,19 +227,25 @@ namespace Sidralune.Views
             right.AddPage(T("Tools"), GuidingToolsPage(out pollTools));
             right.Select(0);
 
-            // the guider's steps and frames, shown one burst at a time (they arrive on the guider's thread)
-            int n0 = 0;
-            var steps = new System.Collections.Concurrent.ConcurrentQueue<GuideStep>();
-            int stepsPosted = 0, framePosted = 0;
-            Action drainSteps = () =>
+            // the guide steps kept since Observatory opened, then each new burst of them (FollowGuider)
+            int plotted = _guideStepCount - _guideSteps.Count;
+            Action plotSteps = () =>
             {
-                Interlocked.Exchange(ref stepsPosted, 0);
-                GuideStep s;
-                while (steps.TryDequeue(out s)) { ra.Add(n0, s.RaArcsec); dec.Add(n0, s.DecArcsec); targetView.Add(s.RaArcsec, s.DecArcsec); n0++; }
+                int fresh = Math.Min(_guideSteps.Count, _guideStepCount - plotted);
+                for (int k = _guideSteps.Count - fresh; k < _guideSteps.Count; k++)
+                {
+                    var s = _guideSteps[k];
+                    int x = _guideStepCount - (_guideSteps.Count - k);
+                    ra.Add(x, s.RaArcsec); dec.Add(x, s.DecArcsec); targetView.Add(s.RaArcsec, s.DecArcsec);
+                }
+                plotted = _guideStepCount;
                 while (ra.X.Count > 400) { ra.X.RemoveAt(0); ra.Y.RemoveAt(0); dec.X.RemoveAt(0); dec.Y.RemoveAt(0); }
                 plot.Invalidate();
             };
-            Action<GuideStep> onStep = s => { steps.Enqueue(s); if (Interlocked.Exchange(ref stepsPosted, 1) == 0) MainForm.Instance.Post(drainSteps); };
+            plotSteps();
+            GuideStepsAdded += plotSteps;
+            // the guider's frames, shown one at a time (they arrive on the guider's thread)
+            int framePosted = 0;
             Action showFrame = () =>
             {
                 Interlocked.Exchange(ref framePosted, 0);
@@ -217,9 +262,7 @@ namespace Sidralune.Views
             };
             Action<AstroImage> onFrame = f => { if (Interlocked.Exchange(ref framePosted, 1) == 0) MainForm.Instance.Post(showFrame); };
             // the Sidralune guider is always there; PHD2's steps are followed while it is connected
-            var sidralune = Dm.BuiltinGuider;
-            sidralune.FrameReady += onFrame;
-            sidralune.Failed += m => MainForm.Instance.Post(() => MainForm.Instance.Toast(m, Icons.Warning, Theme.Current.Danger));
+            Dm.BuiltinGuider.FrameReady += onFrame;
             IGuider hooked = null;
             bool hookedOnce = false;
             Action hook = () =>
@@ -228,9 +271,7 @@ namespace Sidralune.Views
                 // the first time too, with no guider yet, so the empty frame says what to do
                 if (g == hooked && hookedOnce) return;
                 hookedOnce = true;
-                if (hooked != null) hooked.Step -= onStep;
                 hooked = g;
-                if (g != null) g.Step += onStep;
                 if (!(g is SidraluneGuider)) viewer.SetImage(null);
                 viewer.EmptyText = Dm.Phd2Connected ? T("PHD2 shows its guide frames itself") : T("Connect a guide camera in Observatory → Equipment, then click Loop");
                 refreshSettings();

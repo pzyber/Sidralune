@@ -41,10 +41,10 @@ namespace Sidralune.Views
         public PhotometryView()
         {
             Controls.Add(_tabs);
-            _tabs.AddPage(T("Measure"), BuildMeasure());
-            _tabs.AddPage(T("Light curve analysis"), BuildAnalysis());
-            _tabs.AddPage(T("Exoplanet transits"), BuildTransit());
-            _tabs.AddPage(T("Transit predictions"), BuildPredictions());
+            _tabs.AddPage(T("Measure"), BuildMeasure);
+            _tabs.AddPage(T("Light curve analysis"), BuildAnalysis);
+            _tabs.AddPage(T("Exoplanet transits"), BuildTransit);
+            _tabs.AddPage(T("Transit predictions"), BuildPredictions);
         }
 
         // ================================================================== measure
@@ -345,6 +345,10 @@ namespace Sidralune.Views
 
         private void UseCurve(string name, IEnumerable<double> t, IEnumerable<double> y, IEnumerable<double> e, bool isFlux)
         {
+            // shown in Light curve analysis and Exoplanet transits: built now if they have not been yet (a measured curve
+            // comes from Measure)
+            _tabs.Page(1);
+            _tabs.Page(2);
             _t.Clear(); _y.Clear(); _e.Clear();
             _t.AddRange(t); _y.AddRange(y); _e.AddRange(e ?? _t.Select(q => 0.0));
             while (_e.Count < _t.Count) _e.Add(0);

@@ -50,7 +50,7 @@ namespace Sidralune.AppTests
         {
             var stacking = View<StackingView>("stacking");
             CheckStop("Deep sky", Field<JobSlot>(stacking, "_job"), "Stacking", () => Button(stacking, "Stop"));
-            var planetary = View<PlanetaryView>("planetary");
+            var planetary = ViewWithEveryTab<PlanetaryView>("planetary");
             Func<string, Func<FlatButton>> stopBeside = b => () => All(Button(planetary, b).Parent).OfType<FlatButton>().First(x => x.Text == "Stop");
             CheckStop("Pre-process", Field<JobSlot>(planetary, "_ppJob"), "Pre-processing", stopBeside("Process"));
             CheckStop("Lucky stacking", Field<JobSlot>(planetary, "_luckyJob"), "Lucky stacking", stopBeside("Analyse & stack"));
@@ -66,7 +66,7 @@ namespace Sidralune.AppTests
             CheckStop("Solar & lunar tools", Field<JobSlot>(planetary, "_solarJob"), "Flattening limb darkening", stopBeside("Stitch mosaic tiles…"));
             var lucky = Field<JobSlot>(planetary, "_luckyJob");
             WhileBusy(lucky, () => CheckTrue("Opening a sequence cannot be stopped part way, so Stop stays greyed out", OnUi(() => !stopBeside("Analyse & stack")().Enabled)));
-            var radio = View<RadioView>("radio");
+            var radio = ViewWithEveryTab<RadioView>("radio");
             CheckStop("Radio", Field<JobSlot>(radio, "_iqJob"), "Processing IQ recording", () => Button(radio, "Stop"));
             CheckTrue("Radio: Stop sits under Analyse line", OnUi(() =>
             {
@@ -82,13 +82,13 @@ namespace Sidralune.AppTests
             CheckStop("Process star removal", Field<JobSlot>(processing, "_job"), "Star removal", () => Button(processing, "Stop"));
             CheckStop("Process background extraction", Field<JobSlot>(processing, "_job"), "Background extraction", () => Button(processing, "Stop"));
             CheckStop("Process levels", Field<JobSlot>(processing, "_job"), "Levels", () => Button(processing, "Stop"));
-            var photometry = View<PhotometryView>("photometry");
+            var photometry = ViewWithEveryTab<PhotometryView>("photometry");
             Func<Control, string, Func<FlatButton>> stopNextTo = (root, b) => () => All(Button(root, b).Parent).OfType<FlatButton>().First(x => x.Text == "Stop");
             CheckStop("Photometry period search", Field<JobSlot>(photometry, "_analysisJob"), "Period search", stopNextTo(photometry, "Find period"));
             CheckStop("Photometry transit MCMC", Field<JobSlot>(photometry, "_transitJob"), "Transit MCMC", stopNextTo(photometry, "Posterior (MCMC)"));
             CheckStop("Photometry transit predictions", Field<JobSlot>(photometry, "_predictJob"), "Exoplanet transit predictions", stopNextTo(photometry, "Predict transits"));
             WhileBusy(Field<JobSlot>(photometry, "_transitJob"), () => CheckTrue("The quick transit fit has no Stop", OnUi(() => !stopNextTo(photometry, "Posterior (MCMC)")().Enabled)));
-            var solar = View<SolarSystemView>("solarsystem");
+            var solar = ViewWithEveryTab<SolarSystemView>("solarsystem");
             CheckStop("Satellite passes", Field<JobSlot>(solar, "_passJob"), "Satellite passes", stopNextTo(solar, "Predict passes"));
             CheckStop("Asteroid occultations", Field<JobSlot>(solar, "_occJob"), "Occultation search", stopNextTo(solar, "Asteroid occultations"));
             CheckStop("Lunar occultations", Field<JobSlot>(solar, "_occJob"), "Lunar occultations", stopNextTo(solar, "Asteroid occultations"));
@@ -99,7 +99,7 @@ namespace Sidralune.AppTests
             WhileBusy(Field<JobSlot>(planner, "_generateJob"), () =>
                 CheckTrue("Planner: Generate waits for the list being generated", OnUi(() => !Button(planner, "Generate best for tonight…").Enabled)));
             CheckTrue("Planner: Generate is back afterwards", OnUi(() => Button(planner, "Generate best for tonight…").Enabled));
-            var settings = View<SettingsView>("settings");
+            var settings = ViewWithEveryTab<SettingsView>("settings");
             CheckTrue("Startup loading has finished", WaitFor(() => OnUi(() => !Tasks.Data.Busy), 60000));
             CheckStop("Settings downloads", Tasks.Data, "Downloading data", () => Button(settings, "Stop"));
 
@@ -305,7 +305,7 @@ namespace Sidralune.AppTests
             CheckTrue("Stacking: between runs the engine uses the settings shown", OnUi(() => engine.Settings == Field<Imaging.Stacking.StackingSettings>(stacking, "_settings")));
             CheckTrue("Stacking: check boxes editable again, other columns not", OnUi(() => { var g = Field<DataGridView>(stacking, "_grid"); return !g.ReadOnly && !g.Columns[0].ReadOnly && g.Columns.Cast<DataGridViewColumn>().Skip(1).All(c => c.ReadOnly); }));
 
-            var planetary = View<PlanetaryView>("planetary");
+            var planetary = ViewWithEveryTab<PlanetaryView>("planetary");
             // each tab has an Open source… button; tell them apart by a button beside it
             Func<string, bool> openBeside = sibling => OnUi(() => Button(Button(planetary, sibling).Parent, "Open source…").Enabled);
             Func<string, bool> enabled = text => OnUi(() => Button(planetary, text).Enabled);
@@ -333,7 +333,7 @@ namespace Sidralune.AppTests
             });
             CheckTrue("Planetary: Sharpen → is back afterwards", enabled("Sharpen →"));
 
-            var photometry = View<PhotometryView>("photometry");
+            var photometry = ViewWithEveryTab<PhotometryView>("photometry");
             WhileBusy(Field<JobSlot>(photometry, "_measureJob"), () =>
             {
                 CheckTrue("Photometry: frames, stars and Measure wait for a measurement", OnUi(() => !Button(photometry, "Measure all frames").Enabled && !Button(photometry, "Add frames…").Enabled
@@ -345,7 +345,7 @@ namespace Sidralune.AppTests
             });
             CheckTrue("Photometry: Stop is only available while measuring", OnUi(() => !Button(photometry, "Stop").Enabled && Button(photometry, "Measure all frames").Enabled));
 
-            var solar = View<SolarSystemView>("solarsystem");
+            var solar = ViewWithEveryTab<SolarSystemView>("solarsystem");
             foreach (var slot in new[] { Tuple.Create("_passJob", new[] { "Predict passes" }), Tuple.Create("_ephemJob", new[] { "Compute" }), Tuple.Create("_positionsJob", new[] { "List" }),
                 Tuple.Create("_galileanJob", new[] { "Galilean moon events (7 days)" }), Tuple.Create("_occJob", new[] { "Asteroid occultations", "Lunar occultations" }) })
             {
@@ -353,13 +353,13 @@ namespace Sidralune.AppTests
                     CheckTrue("Solar system: " + string.Join(" and ", slot.Item2) + " wait for the calculation", OnUi(() => slot.Item2.All(b => !Button(solar, b).Enabled))));
                 CheckTrue("Solar system: " + string.Join(" and ", slot.Item2) + " back afterwards", OnUi(() => slot.Item2.All(b => Button(solar, b).Enabled)));
             }
-            var databases = View<DatabaseView>("databases");
+            var databases = ViewWithEveryTab<DatabaseView>("databases");
             var lookups = new[] { "Resolve name (Sesame)", "AAVSO VSX", "SIMBAD cone (selection)", "Run query" };
             WhileBusy(Field<JobSlot>(databases, "_query"), () =>
                 CheckTrue("Databases: the online lookups wait for the one running", OnUi(() => lookups.All(b => !Button(databases, b).Enabled))));
             CheckTrue("Databases: lookups back afterwards", OnUi(() => lookups.All(b => Button(databases, b).Enabled)));
 
-            var settings = View<SettingsView>("settings");
+            var settings = ViewWithEveryTab<SettingsView>("settings");
             CheckTrue("Startup loading has finished", WaitFor(() => OnUi(() => !Tasks.Data.Busy), 60000));
             WhileBusy(Tasks.Data, () =>
                 CheckTrue("Settings: downloads and reloads wait for catalogue loading", OnUi(() => !Button(settings, "Download selected").Enabled && !Button(settings, "Reload catalogs").Enabled)));

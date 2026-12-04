@@ -33,8 +33,8 @@ namespace Sidralune.Views
         public ScriptingView()
         {
             Controls.Add(_tabs);
-            _tabs.AddPage(T("C# scripts"), BuildScripts());
-            _tabs.AddPage(T("Data analysis"), BuildData());
+            _tabs.AddPage(T("C# scripts"), BuildScripts);
+            _tabs.AddPage(T("Data analysis"), BuildData);
         }
 
         // ================================================================== scripts

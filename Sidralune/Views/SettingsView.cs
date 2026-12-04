@@ -22,13 +22,13 @@ namespace Sidralune.Views
         public SettingsView()
         {
             Controls.Add(_tabs);
-            _tabs.AddPage(T("Location"), BuildLocation());
-            _tabs.AddPage(T("Equipment"), BuildEquipment());
-            _tabs.AddPage(T("Data"), BuildData());
-            _tabs.AddPage(T("Observer & accounts"), BuildObserver());
-            _tabs.AddPage(T("Appearance"), BuildAppearance());
-            _tabs.AddPage(T("Colour"), BuildColour());
-            _tabs.AddPage(T("About"), BuildAbout());
+            _tabs.AddPage(T("Location"), BuildLocation);
+            _tabs.AddPage(T("Equipment"), BuildEquipment);
+            _tabs.AddPage(T("Data"), BuildData);
+            _tabs.AddPage(T("Observer & accounts"), BuildObserver);
+            _tabs.AddPage(T("Appearance"), BuildAppearance);
+            _tabs.AddPage(T("Colour"), BuildColour);
+            _tabs.AddPage(T("About"), BuildAbout);
         }
 
         // ------------------------------------------------------------------ location

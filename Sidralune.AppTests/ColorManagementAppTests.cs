@@ -229,6 +229,7 @@ namespace Sidralune.AppTests
         public void TestColourSettingsTab()
         {
             var view = View<SettingsView>("settings");
+            OpenTab(view, "Colour");
             var st = OnUi(() => new { AppState.Settings.WorkingProfile, AppState.Settings.RenderingIntent, AppState.Settings.OnProfileMismatch, AppState.Settings.OnMissingProfile, AppState.Settings.EmbedProfiles, AppState.Settings.Export8BitAsSrgb, AppState.Settings.ColorManagement });
             CheckTrue("Defaults: on, ProPhoto RGB, relative colorimetric, keep, leave untagged, embed, 8-bit keeps its profile",
                 st.ColorManagement && st.WorkingProfile == "prophoto" && st.RenderingIntent == "RelativeColorimetric" && OnUi(() => ColorSettings.Intent) == RenderingIntent.RelativeColorimetric && st.OnProfileMismatch == "Keep" && st.OnMissingProfile == "LeaveUntagged" && st.EmbedProfiles && !st.Export8BitAsSrgb,

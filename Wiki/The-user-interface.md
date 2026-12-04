@@ -49,7 +49,7 @@ The rail on the left lists the workspaces, grouped by task:
 
 Ctrl+1 to Ctrl+9 open the first nine workspaces (Tonight to Photometry) in that order. When the window is short, the rail shrinks its buttons to fit and shows icons only; hover over an icon to see the workspace name. Every workspace stays reachable at the smallest window size.
 
-Each workspace is created the first time you open it, so start-up stays fast.
+Each workspace is created the first time you open it, and each of its tabs the first time you show it, so start-up and opening a workspace stay fast.
 
 ## Top bar
 

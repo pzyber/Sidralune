@@ -162,6 +162,9 @@ namespace Sidralune.AppTests
                     {
                         Theme.Apply(view);
                         view.CreateControl();
+                        // every tab shown once, so all the pages are built
+                        var pages = Find<SegmentedTabs>(view);
+                        for (int i = pages.Tabs.Count - 1; i >= 0; i--) pages.SelectedIndex = i;
                         var texts = Texts(view);
                         // row labels have a fixed width: a Swedish one must still fit on its line
                         var tight = All(view).OfType<Label>().Where(l => { var g = l.Parent as FormGrid; return g != null && g.GetColumn(l) == 0 && g.GetColumnSpan(l) == 1; })
@@ -366,6 +369,7 @@ namespace Sidralune.AppTests
         {
             var sky = View<SkyView>("sky");
             var settings = View<SettingsView>("settings");
+            OpenTab(settings, "Appearance");
             string saved = Lang.Folder;
             try
             {

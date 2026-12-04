@@ -22,7 +22,7 @@ namespace Sidralune.AppTests
         [TestMethod]
         public void TestFramesShownAsRecorded()
         {
-            var view = View<PlanetaryView>("planetary");
+            var view = ViewWithEveryTab<PlanetaryView>("planetary");
             var viewers = OnUi(() => All(view).OfType<ImageViewer>().Select(v => v.Stretch).ToList());
             // an automatic stretch blows the black sky around a planet up into noise
             CheckTrue("Every planetary tab shows images without a display stretch", viewers.Count >= 5 && viewers.All(s => s == DisplayStretch.None), string.Join(", ", viewers));

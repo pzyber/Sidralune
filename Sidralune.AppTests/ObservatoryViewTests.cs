@@ -27,7 +27,8 @@ namespace Sidralune.AppTests
         [TestMethod]
         public void TestEquipment()
         {
-            var view = View<ObservatoryView>("observatory");
+            // the mount's Stop is in Imaging
+            var view = ViewWithEveryTab<ObservatoryView>("observatory");
             Func<FlatButton> mountStop = () => Find<FlatButton>(view, b => b.ToolTipText == "Stop the mount");
             try
             {
@@ -167,11 +168,13 @@ namespace Sidralune.AppTests
         public void TestGuidingTab()
         {
             var view = View<ObservatoryView>("observatory");
+            OpenTab(view, "Guiding");
             try
             {
                 OnUi(() => Dm.DisconnectAll());
                 // a tab built with nothing connected says what to connect, in the frame and the status line
                 var fresh = OnUi(() => new ObservatoryView { Size = new System.Drawing.Size(1500, 900) });
+                OpenTab(fresh, "Guiding");
                 CheckTrue("With no guider, the empty guide frame says what to connect", OnUi(() => Find<ImageViewer>(fresh, v => v.EmptyText == "Connect a guide camera in Observatory → Equipment, then click Loop") != null));
                 CheckTrue("…and the status line too, without sending you to the tab it is on", WaitFor(() => OnUi(() => All(view).OfType<Label>().Any(l => l.Text == "No guider connected. Connect a guide camera in Observatory → Equipment, or click Connect PHD2."))));
                 CheckTrue("Equipment has a guide camera row, and no guider row (the Sidralune guider is built in)", OnUi(() => All(view).OfType<Label>().Any(l => l.Text == "Guide camera") && !All(view).OfType<Label>().Any(l => l.Text == "Guider")));
@@ -657,7 +660,7 @@ namespace Sidralune.AppTests
         [TestMethod]
         public void TestOneCameraJobAtATime()
         {
-            var view = View<ObservatoryView>("observatory");
+            var view = ViewWithEveryTab<ObservatoryView>("observatory");
             try
             {
                 OnUi(() => Dm.ConnectSimulators());
@@ -700,6 +703,7 @@ namespace Sidralune.AppTests
         public void TestPlanetaryLiveView()
         {
             var view = View<ObservatoryView>("observatory");
+            OpenTab(view, "Imaging");
             try
             {
                 OnUi(() => Dm.ConnectSimulators());
@@ -736,9 +740,48 @@ namespace Sidralune.AppTests
         }
 
         [TestMethod]
+        public void TestPagesShowWhatCameBefore()
+        {
+            // Guiding and Imaging are built when first shown, perhaps after a sequence has guided and taken frames for an
+            // hour: the guide graph has the steps since Observatory opened, and Imaging the last frame
+            ObservatoryView fresh = null;
+            try
+            {
+                OnUi(() => Dm.Connect(new DeviceInfo { Kind = DeviceKind.GuideCamera, Protocol = DeviceProtocol.Simulator, Name = "Guide camera", Address = "sim" }));
+                fresh = OnUi(() => new ObservatoryView { Size = new System.Drawing.Size(1500, 900) });
+                var guider = OnUi(() => Dm.Guider) as SidraluneGuider;
+                CheckTrue("With a guide camera, the Sidralune guider guides", guider != null);
+                if (guider == null) return;
+                var stepEvent = typeof(SidraluneGuider).GetField("Step", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                Action<double> step = ra => ((Action<GuideStep>)stepEvent.GetValue(guider))?.Invoke(new GuideStep { RaArcsec = ra, DecArcsec = -ra });
+                for (int k = 1; k <= 5; k++) step(0.1 * k);
+                var tabs = Field<TabbedPanel>(fresh, "_tabs");
+                CheckTrue("The steps are kept while Guiding is not built", WaitFor(() => OnUi(() => Field<int>(fresh, "_guideStepCount")) == 5) && !OnUi(() => tabs.IsBuilt(2)));
+                OpenTab(fresh, "Guiding");
+                var plot = OnUi(() => All(fresh).OfType<PlotControl>().First(p => p.Title == "Guiding error"));
+                CheckTrue("The guide graph shows them when Guiding is first shown", OnUi(() => plot.Series[0].Y.Count == 5 && plot.Series[0].Y.Select((y, i) => Math.Abs(y - 0.1 * (i + 1)) < 1e-9).All(ok => ok) && plot.Series[0].X.SequenceEqual(new[] { 0.0, 1, 2, 3, 4 })),
+                    OnUi(() => string.Join(", ", plot.Series[0].X.Zip(plot.Series[0].Y, (x, y) => x + ":" + y))));
+                step(0.6);
+                CheckTrue("…and the next ones as they come", WaitFor(() => OnUi(() => plot.Series[0].Y.Count == 6 && plot.Series[0].X.Last() == 5)));
+
+                var capture = Field<CaptureService>(fresh, "_capture");
+                var frame = new Imaging.AstroImage(32, 24, 1);
+                var captured = typeof(CaptureService).GetField("ImageCaptured", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                ((Action<CaptureResult>)captured.GetValue(capture))(new CaptureResult { Image = frame, Stars = 7 });
+                Settle();
+                CheckTrue("Imaging is not built yet", !OnUi(() => tabs.IsBuilt(1)));
+                OpenTab(fresh, "Imaging");
+                CheckTrue("Imaging shows the last frame when it is first shown, with its numbers", OnUi(() => Field<ImageViewer>(fresh, "_viewer").Image == frame
+                    && All(fresh).OfType<Label>().Any(l => l.Text.StartsWith("7 stars"))));
+            }
+            finally { OnUi(() => fresh?.Dispose()); Dm.DisconnectAll(); }
+        }
+
+        [TestMethod]
         public void TestSequencerEditing()
         {
             var view = View<ObservatoryView>("observatory");
+            OpenTab(view, "Sequencer");
             var seq = Field<Sequencer>(view, "_sequencer");
             var tree = Field<TreeView>(view, "_seqTree");
             int nodes = OnUi(() => Count(tree.Nodes));
