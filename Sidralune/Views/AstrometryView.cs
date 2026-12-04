@@ -404,7 +404,7 @@ namespace Sidralune.Views
 
         public void FrameTarget(SelectedObject o)
         {
-            _tabs.Select(1);
+            if (!_tabs.Select(1)) return; // the page could not be built (said already)
             _frameTarget = o;
             _frameTargetBox.Text = o.Name;
             _frameChart.CenterOn(o.RaDeg * AstroMath.Deg2Rad, o.DecDeg * AstroMath.Deg2Rad);

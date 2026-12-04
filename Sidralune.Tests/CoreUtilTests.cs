@@ -162,6 +162,20 @@ namespace Sidralune.Tests
             finally { SettingsFile.ReadOnly = false; }
             File.Delete(path);
             CheckTrue("A file deleted to start afresh is not brought back from its backup", SettingsFile.Read(path, parse, "Test") == null);
+
+            // a file that cannot be opened, with no backup: what is saved afterwards started from the defaults, and is not put over it
+            string locked = Path.Combine(dir, "locked.json");
+            SettingsFile.Write(locked, "{mine}");
+            using (new FileStream(locked, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+                CheckTrue("A file that cannot be opened, with no backup: nothing to read", SettingsFile.Read(locked, parse, "Test") == null);
+            SettingsFile.Write(locked, "{defaults}");
+            CheckTrue("…and it is not saved over in this session", File.ReadAllText(locked) == "{mine}" && !File.Exists(locked + ".bak"));
+
+            // saves of one file from two threads at once follow each other
+            string shared = Path.Combine(dir, "shared.json");
+            var errors = new System.Collections.Concurrent.ConcurrentBag<Exception>();
+            Parallel.For(0, 40, k => { try { SettingsFile.Write(shared, "{" + k + "}"); } catch (Exception ex) { errors.Add(ex); } });
+            CheckTrue("Saves from several threads at once all succeed", errors.IsEmpty && parse(File.ReadAllText(shared)) != null, string.Join(" | ", errors.Select(e => e.Message).Distinct()));
             CheckTrue("Neither there: nothing", SettingsFile.Read(Path.Combine(dir, "none.json"), parse, "Test") == null);
         }
 

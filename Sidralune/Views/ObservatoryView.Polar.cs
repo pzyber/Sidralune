@@ -274,8 +274,8 @@ namespace Sidralune.Views
             // posted at once, so it comes before what the stop makes fail (the alignment waiting for a frame)
             src.Camera.Stopped += () => MainForm.Instance.Post(() => { if (src.Active && src.UsesImaging) ended(); });
             src.Guider.Stopped += () => MainForm.Instance.Post(() => { if (src.Active && !src.UsesImaging) ended(); });
-            // and should a stop go unannounced
-            Poll += () => { if (src.Active && !PolarFramesComing(src)) ended(); };
+            // and should a stop go unannounced (while another workspace is shown too)
+            Work += () => { if (src.Active && !PolarFramesComing(src)) ended(); };
         }
 
         /// <summary>The chosen camera's frames, with an overlay, shown while the page is.</summary>
@@ -518,12 +518,12 @@ namespace Sidralune.Views
             Availability.When(go, () => !src.Active && PolarCanStart(src));
             Availability.When(stop, () => job.Busy || src.Active);
             Availability.When(next, () => { var a = get(); return a.Frames > 0 && a.Frames < 3 && !a.Tracking && PolarCanStart(src); });
+            // the alignment ended by itself: it failed or was stopped, or the star is no longer followed (between the frames
+            // turned by hand it goes on); noticed while another workspace is shown too
+            Work += () => { var a = get(); if (src.Active && !job.Busy && !a.Tracking && (a.Frames == 0 || a.Frames >= 3)) end(null); };
             Poll += () =>
             {
                 var a = get();
-                // the alignment ended by itself: it failed or was stopped, or the star is no longer followed (between the
-                // frames turned by hand it goes on)
-                if (src.Active && !job.Busy && !a.Tracking && (a.Frames == 0 || a.Frames >= 3)) end(null);
                 if (!page.Visible) return;
                 DefaultPolarSource(src);
                 next.Visible = src.Active ? byHand : !auto.Checked;
@@ -617,11 +617,11 @@ namespace Sidralune.Views
             // ends it first), or something else moves the mount, guides or uses the camera
             Availability.When(start, () => !src.Active && (src.Imaging || !Dm.Phd2Connected) && PolarCanStart(src));
             Availability.When(stop, () => src.Active);
+            // following ended by itself (its frames stopped): so does the alignment, while another workspace is shown too
+            Work += () => { if (src.Active && !get().Following) end(null); };
             Poll += () =>
             {
                 var a = get();
-                // following ended by itself (its frames stopped): so does the alignment
-                if (src.Active && !a.Following) end(null);
                 if (!page.Visible) return;
                 DefaultPolarSource(src);
                 // for the next start: the running alignment keeps what it started with

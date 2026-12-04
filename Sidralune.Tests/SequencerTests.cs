@@ -390,10 +390,10 @@ namespace Sidralune.Tests
                 CheckTrue("…slewed to again once its target is past the meridian, saying it cannot tell whether it flipped", flips() == 1 && log.Any(l => l.StartsWith("Slewed to the target again; the mount does not say whether it flipped")));
                 trigger.Check(ctx, null, CancellationToken.None).Wait();
                 CheckTrue("…not again before ten minutes", flips() == 1);
-                ctx.Flip.NextTry = DateTime.MinValue; // ten minutes on
+                ctx.Flip.For(east).NextTry = DateTime.MinValue; // ten minutes on
                 trigger.Check(ctx, null, CancellationToken.None).Wait();
                 CheckTrue("…once more then, in case the mount's own limit is later", flips() == 2 && log.Contains("Slewed to the target again for the last time"));
-                ctx.Flip.NextTry = DateTime.MinValue;
+                ctx.Flip.For(east).NextTry = DateTime.MinValue;
                 trigger.Check(ctx, null, CancellationToken.None).Wait();
                 CheckTrue("…and no more", flips() == 2 && log.Count(l => l.StartsWith("The mount does not report which side")) == 1);
                 var west = past(30);
@@ -414,7 +414,7 @@ namespace Sidralune.Tests
                 var trigger2 = new MeridianFlipTrigger();
                 trigger2.Check(ctx2, null, CancellationToken.None).Wait();
                 CheckTrue("A flip that leaves the mount on its side is said, and tried again later", flips() == 3 && tel.SideOfPier == PierSide.East
-                    && log.Any(l => l.StartsWith("The mount stayed on the same side of the pier")) && ctx2.Flip.NextTry > DateTime.UtcNow.AddMinutes(9));
+                    && log.Any(l => l.StartsWith("The mount stayed on the same side of the pier")) && ctx2.Flip.For(late).NextTry > DateTime.UtcNow.AddMinutes(9));
                 trigger2.Check(ctx2, null, CancellationToken.None).Wait();
                 CheckTrue("…not before every frame", flips() == 3);
                 // the wait is that target's: another one due meanwhile is flipped at once
@@ -425,7 +425,7 @@ namespace Sidralune.Tests
                 trigger2.Check(ctx2, null, CancellationToken.None).Wait();
                 CheckTrue("Another target due meanwhile does not wait for the first one's ten minutes", flips() == 4);
                 tel.OwnFlipLimitMinutes = 0;
-                ctx2.Flip.NextTry = DateTime.MinValue; // ten minutes on
+                ctx2.Flip.For(other).NextTry = DateTime.MinValue; // ten minutes on
                 trigger2.Check(ctx2, null, CancellationToken.None).Wait();
                 CheckTrue("…and when it flips, it is done", flips() == 5 && tel.SideOfPier == PierSide.West && log.Contains("Meridian flip done"));
             }

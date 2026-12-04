@@ -592,7 +592,7 @@ namespace Sidralune.Views
         {
             int i = Array.IndexOf(new[] { Body.Jupiter, Body.Saturn, Body.Mars }, b);
             if (i < 0) return; // only these have transits listed
-            _tabs.Select(2);
+            if (!_tabs.Select(2)) return; // the page could not be built (said already)
             _cmPlanet.SelectedIndex = i;
             if (b == Body.Jupiter) _cmSystem.SelectedIndex = Math.Max(0, Math.Min(2, system - 1));
             _cmLon.Value = (decimal)Math.Round(((lonDeg % 360) + 360) % 360, 1);

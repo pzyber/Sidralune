@@ -422,7 +422,6 @@ namespace Sidralune.UI
         }
     }
 
-    /// <summary>Hosts several pages under a SegmentedTabs header.</summary>
     /// <summary>
     /// Pages under a row of tabs. A page given as a builder is made when its tab is first shown (the first page at once),
     /// so a workspace opens without building the pages it does not show. Code that changes a page from elsewhere gets it
@@ -519,8 +518,16 @@ namespace Sidralune.UI
             _shown = i;
         }
 
-        // a new selection shows its page through the header's event; the same one again is shown here (once either way)
-        public void Select(int i) { if (Header.SelectedIndex != i) Header.SelectedIndex = i; else Show(i); }
+        /// <summary>
+        /// Shows the page at <paramref name="i"/> as a click on its tab does. False when it could not be built (that is
+        /// said, and the page shown stays): code that goes on to use the page stops then.
+        /// </summary>
+        public bool Select(int i)
+        {
+            // a new selection shows its page through the header's event; the same one again is shown here (once either way)
+            if (Header.SelectedIndex != i) Header.SelectedIndex = i; else Show(i);
+            return i >= 0 && i < _pages.Count && _shown == i && _pages[i] != null;
+        }
     }
 
     /// <summary>Collapsible section used in tool panels (progressive disclosure).</summary>

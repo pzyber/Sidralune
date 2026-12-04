@@ -750,14 +750,25 @@ namespace Sidralune.Devices.Automation
     /// <summary>What the meridian flip trigger knows during a sequence.</summary>
     public class MeridianFlipState
     {
-        /// <summary>For a mount that does not report its pier side: the target last seen east of the meridian.</summary>
-        public SequenceTarget SeenEast;
-        /// <summary>The target flipped for last, how many times it was slewed to again, and the time before which it is not again.</summary>
-        public SequenceTarget Target;
-        public int Tries;
-        public DateTime NextTry;
+        /// <summary>Each target's own state: a sequence going from one target to another keeps them apart.</summary>
+        public readonly Dictionary<SequenceTarget, TargetFlip> Targets = new Dictionary<SequenceTarget, TargetFlip>();
         /// <summary>The log has said that the mount does not report its pier side.</summary>
         public bool ToldUnknown;
+
+        public TargetFlip For(SequenceTarget t)
+        {
+            TargetFlip f;
+            if (!Targets.TryGetValue(t, out f)) Targets[t] = f = new TargetFlip();
+            return f;
+        }
+    }
+
+    /// <summary>A target's meridian flip: seen east of the meridian (for a mount that does not report its side), how many times it was slewed to again, and the time before which it is not again.</summary>
+    public class TargetFlip
+    {
+        public bool SeenEast;
+        public int Tries;
+        public DateTime NextTry;
     }
 
     public class MeridianFlipTrigger : SequenceTrigger
@@ -774,9 +785,9 @@ namespace Sidralune.Devices.Automation
             var flip = ctx.Flip;
             if (tel == null || ctx.Target == null) return;
             // the wait after a try is the target's: another target due meanwhile is flipped at once
-            bool same = flip.Target == ctx.Target;
-            if (same && DateTime.UtcNow < flip.NextTry) return;
-            int tries = same ? flip.Tries : 0;
+            var f = flip.For(ctx.Target);
+            if (DateTime.UtcNow < f.NextTry) return;
+            int tries = f.Tries;
             var side = MeridianFlip.Side(tel);
             double past = MeridianFlip.MinutesPastMeridian(tel, tel.RightAscension);
             bool due;
@@ -791,20 +802,21 @@ namespace Sidralune.Devices.Automation
                     ctx.Log(string.Format(System.Globalization.CultureInfo.InvariantCulture, "The mount does not report which side of the pier it is on: a target is slewed to again when it has crossed the meridian, and once more {0:0} min later, as it cannot be told whether it flipped. Set the trigger's minutes to at least the mount's own meridian limit", RetryMinutes));
                     flip.ToldUnknown = true;
                 }
-                if (past < 0 && tries == 0) flip.SeenEast = ctx.Target;
-                due = flip.SeenEast == ctx.Target && tries < UnknownSideTries && past >= MinutesAfterMeridian;
+                if (past < 0 && tries == 0) f.SeenEast = true;
+                due = f.SeenEast && tries < UnknownSideTries && past >= MinutesAfterMeridian;
             }
             if (!due) return;
+            // counted before the slew: a flip whose slew fails waits too, rather than being tried before every frame
+            f.Tries = tries + 1;
+            f.NextTry = DateTime.UtcNow.AddMinutes(RetryMinutes);
             ctx.Log("Performing meridian flip");
             var app = new SkyContext(ctx.Site, AstroTime.Now).IcrsToApparent(ctx.Target.RaDeg * AstroMath.Deg2Rad, ctx.Target.DecDeg * AstroMath.Deg2Rad);
             // re-centre before guiding resumes, as after unsafe conditions
             await MeridianFlip.Perform(tel, app.RaHours, app.DecDeg, ctx.Devices.Guider, ct, () => new CenterTarget().Run(ctx, ct));
-            flip.Target = ctx.Target;
-            flip.Tries = tries + 1;
-            flip.NextTry = DateTime.UtcNow.AddMinutes(RetryMinutes);
+            f.NextTry = DateTime.UtcNow.AddMinutes(RetryMinutes);
             if (side == PierSide.Unknown)
             {
-                ctx.Log(flip.Tries < UnknownSideTries
+                ctx.Log(f.Tries < UnknownSideTries
                     ? string.Format(System.Globalization.CultureInfo.InvariantCulture, "Slewed to the target again; the mount does not say whether it flipped: once more in {0:0} min", RetryMinutes)
                     : "Slewed to the target again for the last time");
                 return;

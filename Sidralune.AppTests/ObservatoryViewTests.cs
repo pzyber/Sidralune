@@ -631,6 +631,12 @@ namespace Sidralune.AppTests
                 CheckTrue("…and the dome parks and stays parked", WaitFor(() => Dm.Dome.AtPark, 15000) && !WaitFor(() => !Dm.Dome.AtPark, 3000), Dm.Dome.Azimuth.ToString("0.0"));
                 OnUi(() => follow.PerformClick());
                 CheckTrue("Following again moves it back to the telescope", WaitFor(() => Dm.Dome.Slewing || Math.Abs(AstroMath.NormalizeDeg180(Dm.Dome.Azimuth - tel.Azimuth)) < 3.5, 5000));
+                // another workspace on the screen: the dome goes on following
+                OnUi(() => App.Navigate("sky"));
+                Centering.Slew(tel, tel.SiderealTime + 4, 0, CancellationToken.None).Wait();
+                CheckTrue("With another workspace shown, the dome goes on following the telescope", WaitFor(() => Math.Abs(AstroMath.NormalizeDeg180(Dm.Dome.Azimuth - tel.Azimuth)) < 3.5 && !Dm.Dome.Slewing, 30000),
+                    Dm.Dome.Azimuth.ToString("0.0") + " / " + tel.Azimuth.ToString("0.0"));
+                OnUi(() => App.Navigate("observatory"));
                 OnUi(() => Button(card, "Slew").PerformClick());
                 CheckTrue("Slew by hand turns it off too", OnUi(() => !follow.Checked));
             }

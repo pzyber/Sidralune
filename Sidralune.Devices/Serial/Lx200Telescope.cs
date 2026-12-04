@@ -168,27 +168,37 @@ namespace Sidralune.Devices.Serial
 
         public void SlewToCoordinatesAsync(double ra, double dec)
         {
-            if (CommandChar(":Sr" + RaStr(ra) + "#") != '1') throw new InvalidOperationException("Mount rejected RA");
-            if (CommandChar(":Sd" + DecStr(dec) + "#") != '1') throw new InvalidOperationException("Mount rejected Dec");
-            // the reason after a refusal is read under the same lock, or another thread's query could get it as its answer
+            // the target and the goto under one lock: another thread's slew or sync cannot set its coordinates in between,
+            // and the reason after a refusal is not taken by another thread's query as its answer
             char r; string why = null;
-            lock (_lock) { Write(":MS#"); r = ReadChar(); if (r != '0') why = ReadUntilHash(500); }
+            lock (_lock)
+            {
+                if (CommandChar(":Sr" + RaStr(ra) + "#") != '1') throw new InvalidOperationException("Mount rejected RA");
+                if (CommandChar(":Sd" + DecStr(dec) + "#") != '1') throw new InvalidOperationException("Mount rejected Dec");
+                Write(":MS#"); r = ReadChar(); if (r != '0') why = ReadUntilHash(500);
+            }
             if (r != '0') throw new InvalidOperationException("Slew rejected (object below horizon or limits), code " + r + (string.IsNullOrEmpty(why) ? "" : ": " + why.Trim()));
             RaiseStateChanged();
         }
 
         public void SlewToAltAzAsync(double az, double alt)
         {
-            CommandChar(":Sz" + string.Format(CultureInfo.InvariantCulture, "{0:000}*{1:00}", (int)az, (int)((az - (int)az) * 60)) + "#");
-            CommandChar(":Sa" + DecStr(alt) + "#");
-            CommandChar(":MA#");
+            lock (_lock)
+            {
+                CommandChar(":Sz" + string.Format(CultureInfo.InvariantCulture, "{0:000}*{1:00}", (int)az, (int)((az - (int)az) * 60)) + "#");
+                CommandChar(":Sa" + DecStr(alt) + "#");
+                CommandChar(":MA#");
+            }
         }
 
         public void SyncToCoordinates(double ra, double dec)
         {
-            CommandChar(":Sr" + RaStr(ra) + "#");
-            CommandChar(":Sd" + DecStr(dec) + "#");
-            Query(":CM#");
+            lock (_lock)
+            {
+                CommandChar(":Sr" + RaStr(ra) + "#");
+                CommandChar(":Sd" + DecStr(dec) + "#");
+                Query(":CM#");
+            }
         }
 
         public void AbortSlew() => Command(":Q#");

@@ -75,6 +75,9 @@ namespace Sidralune.Views
         }
         private readonly System.Windows.Forms.Timer _poll = new System.Windows.Forms.Timer { Interval = 1000 };
         private event Action Poll;
+        // every second whether the view is shown or not: what drives the devices (the dome following the telescope, a
+        // polar alignment ending), which another workspace on the screen must not stop. Poll is for what is shown.
+        private event Action Work;
 
         public ObservatoryView()
         {
@@ -93,7 +96,7 @@ namespace Sidralune.Views
             // the camera buttons and notes, on whichever pages are built, follow the camera's work
             Tasks.Changed += SyncCameraButtons;
             _sequencer.Changed += () => MainForm.Instance.Post(SyncCameraButtons);
-            _poll.Tick += (s, e) => { if (Visible) Poll?.Invoke(); };
+            _poll.Tick += (s, e) => { Work?.Invoke(); if (Visible) Poll?.Invoke(); };
             // what is busy elsewhere can change without a job starting or ending (guiding started by another program)
             Poll += Availability.Sync;
             _poll.Start();
@@ -1222,12 +1225,17 @@ namespace Sidralune.Views
             var weather = new Card(T("Weather & safety")) { Dock = DockStyle.Fill };
             var wl = new Label { Dock = DockStyle.Fill, Font = Theme.UiFont };
             weather.Controls.Add(wl);
+            // following the telescope goes on while another workspace is shown
+            Work += () =>
+            {
+                var d = Dm.Dome;
+                if (d != null && slave.Checked && Dm.Telescope != null)
+                    try { double a = Dm.Telescope.Azimuth; if (Math.Abs(AstroMath.NormalizeDeg180(a - d.Azimuth)) > 3 && !d.Slewing) d.SlewToAzimuth(a); } catch { }
+            };
             Poll += () =>
             {
                 var d = Dm.Dome;
                 st.Text = d != null && d.Connected ? T("Shutter {0} · azimuth {1:0.0}°", d.Shutter, d.Azimuth) + (d.Slewing ? " · " + T("moving") : "") : T("No dome connected");
-                if (d != null && slave.Checked && Dm.Telescope != null)
-                    try { double a = Dm.Telescope.Azimuth; if (Math.Abs(AstroMath.NormalizeDeg180(a - d.Azimuth)) > 3 && !d.Slewing) d.SlewToAzimuth(a); } catch { }
                 var w = Dm.Weather; var s = Dm.Safety;
                 wl.Text = (w != null ? string.Join("\r\n", T("Temperature {0:0.0} °C", w.Temperature), T("Humidity {0:0}%  ·  dew point {1:0.0} °C", w.Humidity, w.DewPoint), T("Cloud cover {0:0}%", w.CloudCover),
                     T("Wind {0:0.0} m/s", w.WindSpeed), T("Rain rate {0:0.0} mm/h", w.RainRate), T("Sky quality {0:0.00} mag/arcsec²", w.SkyQuality), T("Sky temperature {0:0} °C", w.SkyTemperature)) + "\r\n" : T("No weather station connected") + "\r\n")

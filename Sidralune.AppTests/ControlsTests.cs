@@ -468,6 +468,8 @@ namespace Sidralune.AppTests
                 bool refused = false;
                 try { other.Page(2); } catch (InvalidOperationException) { refused = true; }
                 CheckTrue("A builder asking for its own page is refused, not run again and again", refused && !other.IsBuilt(2));
+                other.AddPage("Never", () => { throw new InvalidOperationException("never"); });
+                CheckTrue("Select says when its page could not be built, and when it is shown", !other.Select(3) && other.Header.SelectedIndex == 1 && other.Select(0) && other.Page(0).Visible);
                 host.Close(); host.Dispose();
             });
         }

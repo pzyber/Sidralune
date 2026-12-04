@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.IO;
 using System.Text;
 using System.Threading;
@@ -16,9 +17,28 @@ namespace Sidralune.Core.Util
         /// <summary>Nothing is written or moved while this is set (screenshot mode): the user's files stay as they are.</summary>
         public static bool ReadOnly;
 
+        // one save of a file at a time (the guider's thread and the window can save the guider's settings together)
+        private static readonly ConcurrentDictionary<string, object> Locks = new ConcurrentDictionary<string, object>(StringComparer.OrdinalIgnoreCase);
+        // files that could not be opened when they were read, with no backup to read instead: what would be saved over
+        // them started from the defaults, so they are left as they are for the rest of the session
+        private static readonly ConcurrentDictionary<string, bool> Unopened = new ConcurrentDictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
+
+        private static string Key(string path) => Path.GetFullPath(path);
+
         public static void Write(string path, string text)
         {
             if (ReadOnly) return;
+            string key = Key(path);
+            if (Unopened.ContainsKey(key))
+            {
+                Log.Warn("Settings", Path.GetFileName(path) + " is not saved: it could not be opened when it was read, and saving would put the defaults over it");
+                return;
+            }
+            lock (Locks.GetOrAdd(key, k => new object())) WriteNow(path, text);
+        }
+
+        private static void WriteNow(string path, string text)
+        {
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             string tmp = path + ".tmp", bak = path + ".bak";
             var bytes = new UTF8Encoding(false).GetBytes(text);
@@ -58,7 +78,10 @@ namespace Sidralune.Core.Util
             catch (Exception ex)
             {
                 Log.Warn(source, "Could not open " + name + ": " + ex.Message);
-                return File.Exists(bak) ? Backup(bak, parse, source) : null;
+                var b = File.Exists(bak) ? Backup(bak, parse, source) : null;
+                // nothing to start from but the defaults: they are not saved over the file
+                if (b == null) Unopened[Key(path)] = true;
+                return b;
             }
             try
             {
