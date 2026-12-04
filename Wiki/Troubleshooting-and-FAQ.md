@@ -28,7 +28,10 @@ Sidralune is per-monitor DPI aware. If it still looks wrong, check that Windows'
 Click **Log** in the bottom-right corner, or open `%LOCALAPPDATA%\Sidralune\Logs`. Crashes are saved as `crash-<date>-<time>.txt`.
 
 **How do I reset everything?**
-Close Sidralune and delete or rename `%LOCALAPPDATA%\Sidralune\Settings\settings.json` (settings) and `planner.json` (observing lists and logbook). Downloaded data in `Data` can stay.
+Close Sidralune and delete or rename `%LOCALAPPDATA%\Sidralune\Settings\settings.json` (settings) and `planner.json` (observing lists and logbook), with their `.bak` backups. Downloaded data in `Data` can stay.
+
+**Sidralune crashed or the power went, and my settings look older**
+Settings, observing lists and the guider's settings are saved so a crash or power cut cannot leave half a file. If a file was damaged all the same, Sidralune puts it aside as `settings.json.damaged` (or `planner.json.damaged`, `guider.json.damaged`) and reads the version saved before it from the `.bak` backup, so you may have lost the last change only. The log says when this happened.
 
 ## Data and catalogues
 

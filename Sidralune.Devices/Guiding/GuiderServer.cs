@@ -209,20 +209,36 @@ namespace Sidralune.Devices.Guiding
             {
                 TcpClient tcp;
                 try { tcp = l.AcceptTcpClient(); } catch { break; }
-                var c = new Client(tcp);
-                lock (_lock) _clients.Add(c);
-                Changed?.Invoke();
-                // introduces itself the way PHD2 does: the version, then the state as it is
-                c.Send(Json.Serialize(Event("Version", "PHDVersion", "2.6.14", "PHDSubver", "Sidralune", "MsgVersion", 1, "OverlapSupport", true)));
-                var g = G;
-                if (g.Star != null && !double.IsNaN(g.LockX)) c.Send(Json.Serialize(Event("LockPositionSet", "X", g.LockX, "Y", g.LockY)));
-                if (g.Star != null) c.Send(Json.Serialize(Event("StarSelected", "X", g.Star.X, "Y", g.Star.Y)));
-                if (g.Calibration != null) c.Send(Json.Serialize(Event("CalibrationComplete", "Mount", "Mount")));
-                if (g.State == SidraluneGuider.Guiding) c.Send(Json.Serialize(Event("StartGuiding")));
-                if (g.State == SidraluneGuider.Paused) c.Send(Json.Serialize(Event("Paused")));
-                c.Send(Json.Serialize(Event("AppState", "State", AppState())));
-                var t = new Thread(() => ReadLoop(c)) { IsBackground = true, Name = "Guider server client" };
-                t.Start();
+                // nothing here may escape: this thread has no one to catch for it, and an exception would end the program
+                // (a client gone again at once, the guider changing while it is greeted)
+                Client c = null;
+                try
+                {
+                    c = new Client(tcp);
+                    lock (_lock) _clients.Add(c);
+                    Changed?.Invoke();
+                    // introduces itself the way PHD2 does: the version, then the state as it is
+                    c.Send(Json.Serialize(Event("Version", "PHDVersion", "2.6.14", "PHDSubver", "Sidralune", "MsgVersion", 1, "OverlapSupport", true)));
+                    var g = G;
+                    // read once: the guider's thread can change them meanwhile
+                    var star = g.Star;
+                    double lockX = g.LockX, lockY = g.LockY;
+                    string state = g.State;
+                    if (star != null && !double.IsNaN(lockX)) c.Send(Json.Serialize(Event("LockPositionSet", "X", lockX, "Y", lockY)));
+                    if (star != null) c.Send(Json.Serialize(Event("StarSelected", "X", star.X, "Y", star.Y)));
+                    if (g.Calibration != null) c.Send(Json.Serialize(Event("CalibrationComplete", "Mount", "Mount")));
+                    if (state == SidraluneGuider.Guiding) c.Send(Json.Serialize(Event("StartGuiding")));
+                    if (state == SidraluneGuider.Paused) c.Send(Json.Serialize(Event("Paused")));
+                    c.Send(Json.Serialize(Event("AppState", "State", state)));
+                    var client = c;
+                    var t = new Thread(() => ReadLoop(client)) { IsBackground = true, Name = "Guider server client" };
+                    t.Start();
+                }
+                catch (Exception ex)
+                {
+                    Log.Warn("Guider", "A program that connected to the guider server could not be served: " + ex.Message);
+                    if (c != null) Remove(c); else try { tcp.Close(); } catch { }
+                }
             }
         }
 

@@ -127,6 +127,9 @@ namespace Sidralune.Core.Util
                         done += n;
                         if (progress != null) progress(done, total);
                     }
+                    // a connection closed part way can end the stream without an error: a cut-off file is not kept
+                    if (total >= 0 && done != total)
+                        throw new IOException(string.Format(System.Globalization.CultureInfo.InvariantCulture, "The download ended after {0} of {1} bytes", done, total));
                 }
             }
             catch

@@ -55,23 +55,38 @@ namespace Sidralune.AppTests
         [TestMethod]
         public void TestDamagedSettingsFile()
         {
+            // saved twice: the second keeps the first as the backup
+            OnUi(AppState.Save);
             OnUi(AppState.Save);
             string path = SettingsFile;
-            string good = File.ReadAllText(path);
+            string good = File.ReadAllText(path), half = good.Substring(0, good.Length / 2);
             try
             {
-                File.WriteAllText(path, good.Substring(0, good.Length / 2));
+                File.WriteAllText(path, half);
                 int mark = LogMark();
                 OnUi(() =>
                 {
                     var keep = AppState.Settings;
                     AppState.Load();
-                    CheckTrue("A cut-off settings file is reported, not half loaded", AppState.Settings == keep && Log.Snapshot().Skip(mark).Any(e => e.Source == "Settings" && e.Level == Log.Level.Warning));
+                    CheckTrue("A cut-off settings file is reported and put aside, and the backup read instead of the defaults",
+                        AppState.Settings != keep && AppState.Settings.Sites.Select(s => s.Name).SequenceEqual(keep.Sites.Select(s => s.Name))
+                        && Log.Snapshot().Skip(mark).Any(e => e.Source == "Settings" && e.Level == Log.Level.Warning) && File.ReadAllText(path + ".damaged") == half);
                 });
                 File.WriteAllText(path, "not json at all");
-                OnUi(() => { AppState.Load(); CheckTrue("Garbage keeps the current settings", AppState.Settings.Sites.Count > 0); });
+                File.WriteAllText(path + ".bak", "not json either");
+                OnUi(() =>
+                {
+                    var keep = AppState.Settings;
+                    AppState.Load();
+                    CheckTrue("Garbage, and a damaged backup too: the settings in use are kept", AppState.Settings == keep && keep.Sites.Count > 0);
+                });
             }
-            finally { File.WriteAllText(path, good); }
+            finally
+            {
+                File.WriteAllText(path, good);
+                File.WriteAllText(path + ".bak", good);
+                try { File.Delete(path + ".damaged"); } catch { }
+            }
         }
 
         [TestMethod]

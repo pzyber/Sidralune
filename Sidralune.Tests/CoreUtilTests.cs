@@ -90,6 +90,76 @@ namespace Sidralune.Tests
         }
 
         [TestMethod]
+        public void TestCutOffDownload()
+        {
+            // a server that announces more than it sends and then hangs up: the cut-off file is not kept
+            var listener = new TcpListener(IPAddress.Loopback, 0);
+            listener.Start();
+            int port = ((IPEndPoint)listener.LocalEndpoint).Port;
+            var server = Task.Run(() =>
+            {
+                using (var c = listener.AcceptTcpClient())
+                using (var s = c.GetStream())
+                {
+                    s.Read(new byte[4096], 0, 4096);
+                    var head = Encoding.ASCII.GetBytes("HTTP/1.1 200 OK\r\nContent-Length: 100000\r\nConnection: close\r\n\r\n");
+                    s.Write(head, 0, head.Length);
+                    s.Write(new byte[50000], 0, 50000);
+                }
+            });
+            string dir = Path.Combine(Path.GetTempPath(), "sidralune_download_test");
+            Directory.CreateDirectory(dir);
+            string path = Path.Combine(dir, "cut.bin");
+            if (File.Exists(path)) File.Delete(path);
+            bool failed = false;
+            try { Net.Download("http://127.0.0.1:" + port + "/cut.bin", path); }
+            catch (Exception) { failed = true; }
+            CheckTrue("A download that ends early fails", failed);
+            CheckTrue("…leaving neither the file nor a partial one", !File.Exists(path) && !File.Exists(path + ".part"));
+            listener.Stop();
+            server.Wait(10000);
+        }
+
+        [TestMethod]
+        public void TestSettingsFiles()
+        {
+            string dir = Path.Combine(Path.GetTempPath(), "SidraluneTests", "settings-files");
+            if (Directory.Exists(dir)) Directory.Delete(dir, true);
+            Directory.CreateDirectory(dir);
+            string path = Path.Combine(dir, "settings.json");
+            Func<string, string> parse = t => { if (!t.StartsWith("{") || !t.EndsWith("}")) throw new FormatException("damaged"); return t; };
+            SettingsFile.Write(path, "{first}");
+            SettingsFile.Write(path, "{second}");
+            CheckTrue("Written in full, the one before kept as the backup, nothing left over", File.ReadAllText(path) == "{second}" && File.ReadAllText(path + ".bak") == "{first}" && !File.Exists(path + ".tmp"));
+            CheckTrue("Read back", SettingsFile.Read(path, parse, "Test") == "{second}");
+
+            // a file cut off part way (a crash, a power cut): put aside, and the backup read instead
+            File.WriteAllText(path, "{seco");
+            int mark = Log.Snapshot().Count;
+            string read = SettingsFile.Read(path, parse, "Test");
+            CheckTrue("A damaged file: the backup is read, and it is said", read == "{first}" && Log.Snapshot().Skip(mark).Count(e => e.Source == "Test" && e.Level == Log.Level.Warning) >= 2, read);
+            CheckTrue("…the damaged file kept aside, not overwritten", !File.Exists(path) && File.ReadAllText(path + ".damaged") == "{seco");
+            SettingsFile.Write(path, "{third}");
+            CheckTrue("Saved again: the good backup stays (the damaged file does not become it)", File.ReadAllText(path) == "{third}" && File.ReadAllText(path + ".bak") == "{first}");
+            SettingsFile.Write(path, "{fourth}");
+            CheckTrue("…and the next save keeps the last one as the backup", File.ReadAllText(path + ".bak") == "{third}");
+
+            // read-only (screenshot mode): nothing written, nothing moved
+            SettingsFile.ReadOnly = true;
+            try
+            {
+                SettingsFile.Write(path, "{fifth}");
+                CheckTrue("Read-only: nothing is written", File.ReadAllText(path) == "{fourth}" && File.ReadAllText(path + ".bak") == "{third}");
+                File.WriteAllText(path, "{broken");
+                CheckTrue("Read-only: a damaged file gives its backup but stays where it is", SettingsFile.Read(path, parse, "Test") == "{third}" && File.ReadAllText(path) == "{broken" && File.ReadAllText(path + ".damaged") == "{seco");
+            }
+            finally { SettingsFile.ReadOnly = false; }
+            File.Delete(path);
+            CheckTrue("A file deleted to start afresh is not brought back from its backup", SettingsFile.Read(path, parse, "Test") == null);
+            CheckTrue("Neither there: nothing", SettingsFile.Read(Path.Combine(dir, "none.json"), parse, "Test") == null);
+        }
+
+        [TestMethod]
         public void TestDatasetMirrors()
         {
             // the dataset's server is down (nothing listens on its port), its mirror has the file

@@ -193,7 +193,7 @@ namespace Sidralune.Devices.Guiding
             if (!lib.Exposures.Any(e => Key(e) == Key(exposure))) lib.Exposures.Add(exposure);
             lib.Exposures.Sort();
             lib.FramesEach = framesEach; lib.Temperature = temperature; lib.When = DateTime.UtcNow;
-            File.WriteAllText(Path.Combine(dir, "darks.json"), Json.Serialize(lib, true));
+            SettingsFile.Write(Path.Combine(dir, "darks.json"), Json.Serialize(lib, true));
             Reload(setup.Camera);
         }
 
@@ -232,7 +232,7 @@ namespace Sidralune.Devices.Guiding
         {
             string dir = Folder(map.Setup.Camera);
             Directory.CreateDirectory(dir);
-            File.WriteAllText(Path.Combine(dir, "bad pixels.json"), Json.Serialize(map, false));
+            SettingsFile.Write(Path.Combine(dir, "bad pixels.json"), Json.Serialize(map, false));
             Reload(map.Setup.Camera);
         }
     }

@@ -242,12 +242,9 @@ namespace Sidralune
         {
             try
             {
-                if (File.Exists(SettingsPath))
-                {
-                    var d = Json.ParseObject(File.ReadAllText(SettingsPath));
-                    var s = (Settings)Json.PopulateType(typeof(Settings), d);
-                    if (s != null) Settings = s;
-                }
+                // a damaged file is put aside and its backup read (the last settings saved before it)
+                var s = SettingsFile.Read(SettingsPath, t => (Settings)Json.PopulateType(typeof(Settings), Json.ParseObject(t)), "Settings");
+                if (s != null) Settings = s;
             }
             catch (Exception ex) { Log.Warn("Settings", "Could not read settings: " + ex.Message); }
             if (Settings.Sites == null || Settings.Sites.Count == 0)
@@ -290,7 +287,7 @@ namespace Sidralune
 
         public static void Save()
         {
-            try { File.WriteAllText(SettingsPath, Json.Serialize(Settings, true)); }
+            try { SettingsFile.Write(SettingsPath, Json.Serialize(Settings, true)); }
             catch (Exception ex) { Log.Warn("Settings", ex.Message); }
         }
 

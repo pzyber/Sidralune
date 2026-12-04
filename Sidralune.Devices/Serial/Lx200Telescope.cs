@@ -135,29 +135,45 @@ namespace Sidralune.Devices.Serial
         public double SiteLongitude => -ParseDec(Query(":Gg#")); // LX200 longitude is west positive
         public double[] AxisRates => new[] { 0.0042, 0.0167, 0.25, 1.5 };
 
+        // the mount reads its numbers with a decimal point whatever Windows' own language, and the commands may be sent from
+        // any thread: always in the invariant culture
         private string RaStr(double h)
         {
             h = AstroMath.NormalizeHours(h);
+            if (!_highPrecision)
+            {
+                // HH:MM.T: rounded to tenths of a minute at once, so 59.96 minutes is the next hour, not "60.0"
+                int tenths = (int)Math.Round(h * 600) % (24 * 600);
+                return string.Format(CultureInfo.InvariantCulture, "{0:00}:{1:00}.{2}", tenths / 600, tenths / 10 % 60, tenths % 10);
+            }
             int hh = (int)h; double m = (h - hh) * 60; int mm = (int)m; int ss = (int)Math.Round((m - mm) * 60);
             if (ss == 60) { ss = 0; mm++; } if (mm == 60) { mm = 0; hh = (hh + 1) % 24; }
-            return _highPrecision ? string.Format("{0:00}:{1:00}:{2:00}", hh, mm, ss) : string.Format("{0:00}:{1:00.0}", hh, m);
+            return string.Format(CultureInfo.InvariantCulture, "{0:00}:{1:00}:{2:00}", hh, mm, ss);
         }
 
         private string DecStr(double d)
         {
             string sign = d < 0 ? "-" : "+";
             d = Math.Abs(d);
+            if (!_highPrecision)
+            {
+                // sDD*MM, rounded to the minute
+                int minutes = (int)Math.Round(d * 60);
+                return string.Format(CultureInfo.InvariantCulture, "{0}{1:00}*{2:00}", sign, minutes / 60, minutes % 60);
+            }
             int dd = (int)d; double m = (d - dd) * 60; int mm = (int)m; int ss = (int)Math.Round((m - mm) * 60);
             if (ss == 60) { ss = 0; mm++; } if (mm == 60) { mm = 0; dd++; }
-            return _highPrecision ? string.Format("{0}{1:00}*{2:00}:{3:00}", sign, dd, mm, ss) : string.Format("{0}{1:00}*{2:00}", sign, dd, mm);
+            return string.Format(CultureInfo.InvariantCulture, "{0}{1:00}*{2:00}:{3:00}", sign, dd, mm, ss);
         }
 
         public void SlewToCoordinatesAsync(double ra, double dec)
         {
             if (CommandChar(":Sr" + RaStr(ra) + "#") != '1') throw new InvalidOperationException("Mount rejected RA");
             if (CommandChar(":Sd" + DecStr(dec) + "#") != '1') throw new InvalidOperationException("Mount rejected Dec");
-            char r = CommandChar(":MS#");
-            if (r != '0') { ReadUntilHash(500); throw new InvalidOperationException("Slew rejected (object below horizon or limits), code " + r); }
+            // the reason after a refusal is read under the same lock, or another thread's query could get it as its answer
+            char r; string why = null;
+            lock (_lock) { Write(":MS#"); r = ReadChar(); if (r != '0') why = ReadUntilHash(500); }
+            if (r != '0') throw new InvalidOperationException("Slew rejected (object below horizon or limits), code " + r + (string.IsNullOrEmpty(why) ? "" : ": " + why.Trim()));
             RaiseStateChanged();
         }
 
@@ -182,7 +198,7 @@ namespace Sidralune.Devices.Serial
         public void PulseGuide(GuideDirection dir, int ms)
         {
             string d = dir == GuideDirection.North ? "n" : dir == GuideDirection.South ? "s" : dir == GuideDirection.East ? "e" : "w";
-            Command(":Mg" + d + ms.ToString("0000") + "#");
+            Command(":Mg" + d + ms.ToString("0000", CultureInfo.InvariantCulture) + "#");
         }
 
         public void MoveAxis(int axis, double rate)

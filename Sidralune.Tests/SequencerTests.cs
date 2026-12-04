@@ -354,6 +354,99 @@ namespace Sidralune.Tests
         }
 
         [TestMethod]
+        public void TestMeridianFlipTrigger()
+        {
+            var log = new List<string>();
+            var dm = Observatory(DeviceKind.Telescope);
+            var tel = (TelescopeSimulator)dm.Telescope;
+            Func<string, SequenceContext> context = name => Context(dm, log, name);
+            var ctx = context("sequence-flip");
+            // a target (J2000) this many minutes past the meridian now, and the mount pointed at it
+            Func<double, SequenceTarget> past = minutes =>
+            {
+                double ra = AstroMath.NormalizeHours(tel.SiderealTime - minutes / 60);
+                var j = new SkyContext(dm.Site, AstroTime.Now).ApparentToIcrs(ra * AstroMath.Hour2Rad, 20 * AstroMath.Deg2Rad);
+                return new SequenceTarget { Name = "Flip test", RaDeg = j.RaHours * 15, DecDeg = j.DecDeg };
+            };
+            Action<SequenceTarget> point = t =>
+            {
+                var app = new SkyContext(dm.Site, AstroTime.Now).IcrsToApparent(t.RaDeg * AstroMath.Deg2Rad, t.DecDeg * AstroMath.Deg2Rad);
+                tel.SlewToCoordinatesAsync(app.RaHours, app.DecDeg);
+                SpinUntil(() => !tel.Slewing, 10000);
+            };
+            Func<int> flips = () => { lock (log) return log.Count(l => l == "Performing meridian flip"); };
+            try
+            {
+                // a mount that does not say which side of the pier it is on (plain LX200)
+                tel.ReportsPierSide = false;
+                var east = past(-30);
+                ctx.Target = east;
+                point(east);
+                var trigger = new MeridianFlipTrigger();
+                trigger.Check(ctx, null, CancellationToken.None).Wait();
+                CheckTrue("Unknown pier side: said in the log, and no flip before the meridian", log.Count(l => l.StartsWith("The mount does not report which side")) == 1 && flips() == 0);
+                trigger.MinutesAfterMeridian = -40; // as when the target has crossed the meridian
+                trigger.Check(ctx, null, CancellationToken.None).Wait();
+                CheckTrue("…flipped once its target is past the meridian", flips() == 1);
+                trigger.Check(ctx, null, CancellationToken.None).Wait();
+                CheckTrue("…and only once", flips() == 1 && log.Count(l => l.StartsWith("The mount does not report which side")) == 1);
+                var west = past(30);
+                ctx.Target = west;
+                point(west);
+                trigger.MinutesAfterMeridian = 5;
+                trigger.Check(ctx, null, CancellationToken.None).Wait();
+                CheckTrue("A target first seen past the meridian was slewed to on that side: no flip", flips() == 1);
+
+                // a mount whose own meridian limit is later: the flip leaves it where it was, and is not tried before each frame
+                tel.ReportsPierSide = true;
+                tel.OwnFlipLimitMinutes = 60;
+                var ctx2 = context("sequence-flip-2");
+                var late = past(10);
+                ctx2.Target = late;
+                point(late);
+                tel.SetSideOfPier(PierSide.East);
+                var trigger2 = new MeridianFlipTrigger();
+                trigger2.Check(ctx2, null, CancellationToken.None).Wait();
+                CheckTrue("A flip that leaves the mount on its side is said, and tried again later", flips() == 2 && tel.SideOfPier == PierSide.East
+                    && log.Any(l => l.StartsWith("The mount stayed on the same side of the pier")) && ctx2.Flip.NextTry > DateTime.UtcNow.AddMinutes(9));
+                trigger2.Check(ctx2, null, CancellationToken.None).Wait();
+                CheckTrue("…not before every frame", flips() == 2);
+                tel.OwnFlipLimitMinutes = 0;
+                ctx2.Flip.NextTry = DateTime.MinValue; // ten minutes on
+                trigger2.Check(ctx2, null, CancellationToken.None).Wait();
+                CheckTrue("…and when it flips, it is done", flips() == 3 && tel.SideOfPier == PierSide.West && log.Contains("Meridian flip done"));
+            }
+            finally { tel.ReportsPierSide = true; tel.OwnFlipLimitMinutes = 0; dm.DisconnectAll(); }
+        }
+
+        [TestMethod]
+        public void TestFramesKeptAndBinning()
+        {
+            var dm = Observatory(DeviceKind.Camera);
+            string dir = Path.Combine(Path.GetTempPath(), "SidraluneTests", "frames-kept");
+            if (Directory.Exists(dir)) Directory.Delete(dir, true);
+            // a file pattern that names two frames alike: no $DATETIME, and the frame number starts again after a restart
+            var cap = new CaptureService { Devices = dm, ImageFolder = dir, FilePattern = "$TARGET_$FRAMENR" };
+            try
+            {
+                Func<ExposureRequest> dark = () => new ExposureRequest { Seconds = 0.1, Light = false, FrameType = "DARK", Target = "Same" };
+                var first = cap.Expose(dark(), CancellationToken.None).Result;
+                cap.FrameCounter = 0;
+                var second = cap.Expose(dark(), CancellationToken.None).Result;
+                CheckTrue("A frame named as one already there does not replace it", File.Exists(first.Path) && File.Exists(second.Path) && first.Path != second.Path
+                    && Path.GetFileName(first.Path) == "Same_0001.fits" && Path.GetFileName(second.Path) == "Same_0001 (2).fits", first.Path + " / " + second.Path);
+                var cam = dm.Camera;
+                var r = dark();
+                r.Save = false;
+                r.Bin = cam.MaxBin * 2;
+                var big = cap.Expose(r, CancellationToken.None).Result;
+                CheckTrue("Binning the camera cannot do: the most it can, over the whole sensor", r.Bin == cam.MaxBin && cam.BinX == cam.MaxBin
+                    && big.Image.Width == cam.SensorWidth / cam.MaxBin && big.Image.Height == cam.SensorHeight / cam.MaxBin, big.Image.Width + "×" + big.Image.Height);
+            }
+            finally { dm.DisconnectAll(); }
+        }
+
+        [TestMethod]
         public void TestSwitchAndFlatPanelInstructions()
         {
             var log = new List<string>();

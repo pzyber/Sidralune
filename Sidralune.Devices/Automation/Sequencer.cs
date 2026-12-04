@@ -46,6 +46,8 @@ namespace Sidralune.Devices.Automation
         public bool GuidingWanted;
         /// <summary>Drift correction for unguided light frames, kept through the sequence (its reference is the field's first frame).</summary>
         public DriftCorrector Drift;
+        /// <summary>The meridian flip trigger's state through the sequence.</summary>
+        public readonly MeridianFlipState Flip = new MeridianFlipState();
 
         /// <summary>
         /// Before a light frame, guiding as the sequence wants it: a lost star (a cloud) is waited for, and guiding that
@@ -745,18 +747,57 @@ namespace Sidralune.Devices.Automation
         }
     }
 
+    /// <summary>What the meridian flip trigger knows during a sequence.</summary>
+    public class MeridianFlipState
+    {
+        /// <summary>For a mount that does not report its pier side: the target last seen east of the meridian, and the one flipped for.</summary>
+        public SequenceTarget SeenEast, Flipped;
+        /// <summary>The log has said that the mount does not report its pier side.</summary>
+        public bool ToldUnknown;
+        /// <summary>A flip left the mount on the same side: not tried again before this time.</summary>
+        public DateTime NextTry;
+    }
+
     public class MeridianFlipTrigger : SequenceTrigger
     {
+        /// <summary>A flip that left the mount on the same side of the pier is tried again after this many minutes.</summary>
+        public const double RetryMinutes = 10;
         public double MinutesAfterMeridian { get; set; } = 5;
         public override string Title => Lang.T("Meridian flip {0} min after transit", MinutesAfterMeridian);
         public override async Task Check(SequenceContext ctx, SequenceItem current, CancellationToken ct)
         {
             var tel = ctx.Devices.Telescope;
-            if (tel == null || ctx.Target == null || !MeridianFlip.IsDue(tel, MinutesAfterMeridian)) return;
+            var flip = ctx.Flip;
+            if (tel == null || ctx.Target == null || DateTime.UtcNow < flip.NextTry) return;
+            var side = MeridianFlip.Side(tel);
+            double past = MeridianFlip.MinutesPastMeridian(tel, tel.RightAscension);
+            bool due;
+            if (side != PierSide.Unknown) due = side == PierSide.East && past >= MinutesAfterMeridian;
+            else
+            {
+                // a mount that does not say which side it is on: a target seen east of the meridian is flipped once it is
+                // past it (one first seen west of it was slewed to on the west side already)
+                if (!flip.ToldUnknown)
+                {
+                    ctx.Log("The mount does not report which side of the pier it is on: a target is flipped once, when it has crossed the meridian");
+                    flip.ToldUnknown = true;
+                }
+                if (past < 0 && flip.Flipped != ctx.Target) flip.SeenEast = ctx.Target;
+                due = flip.SeenEast == ctx.Target && flip.Flipped != ctx.Target && past >= MinutesAfterMeridian;
+            }
+            if (!due) return;
             ctx.Log("Performing meridian flip");
             var app = new SkyContext(ctx.Site, AstroTime.Now).IcrsToApparent(ctx.Target.RaDeg * AstroMath.Deg2Rad, ctx.Target.DecDeg * AstroMath.Deg2Rad);
             // re-centre before guiding resumes, as after unsafe conditions
             await MeridianFlip.Perform(tel, app.RaHours, app.DecDeg, ctx.Devices.Guider, ct, () => new CenterTarget().Run(ctx, ct));
+            if (side == PierSide.Unknown) { flip.Flipped = ctx.Target; return; }
+            if (MeridianFlip.Side(tel) == side)
+            {
+                // the mount's own meridian limit is later: slewing again before each frame would only waste the night
+                flip.NextTry = DateTime.UtcNow.AddMinutes(RetryMinutes);
+                ctx.Log(string.Format(System.Globalization.CultureInfo.InvariantCulture, "The mount stayed on the same side of the pier (its own meridian limit may be later): trying again in {0:0} min", RetryMinutes));
+            }
+            else ctx.Log("Meridian flip done");
         }
     }
 
