@@ -15,6 +15,50 @@ namespace Sidralune.Tests
     public class DeviceTests : TestBase
     {
         [TestMethod]
+        public void TestDeviceCommands()
+        {
+            // a slow device: the commands go out in the order given, one at a time, and sending does not wait for them
+            var device = new object();
+            var done = new System.Collections.Concurrent.ConcurrentQueue<string>();
+            int running = 0, overlapped = 0;
+            Func<string, int, Action> command = (name, ms) => () =>
+            {
+                if (Interlocked.Increment(ref running) > 1) Interlocked.Exchange(ref overlapped, 1);
+                Thread.Sleep(ms);
+                done.Enqueue(name);
+                Interlocked.Decrement(ref running);
+            };
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            DeviceCommands.Send(device, command("press", 300));
+            DeviceCommands.Send(device, command("let go", 10));
+            CheckTrue("Sending does not wait for a slow device", sw.ElapsedMilliseconds < 100, sw.ElapsedMilliseconds + " ms");
+            CheckTrue("…and the commands go out in order, one at a time", WaitFor(() => done.Count == 2) && done.SequenceEqual(new[] { "press", "let go" }) && overlapped == 0, string.Join(", ", done));
+
+            // a stop drops what still waits and goes next, after the command already running
+            string gone; while (done.TryDequeue(out gone)) { }
+            DeviceCommands.Send(device, command("slow", 400));
+            DeviceCommands.Send(device, command("move", 10));
+            DeviceCommands.Send(device, command("track", 10));
+            Thread.Sleep(100);
+            DeviceCommands.Stop(device, command("stop", 10));
+            CheckTrue("A stop drops what waits and goes right after the running command", WaitFor(() => done.Count == 2) && !WaitFor(() => done.Count > 2, 300) && done.SequenceEqual(new[] { "slow", "stop" }), string.Join(", ", done));
+
+            // a command that fails is said, and the next still goes out
+            Exception said = null;
+            bool after = false;
+            DeviceCommands.Send(device, () => { throw new InvalidOperationException("Not connected"); }, ex => said = ex);
+            DeviceCommands.Send(device, () => after = true);
+            CheckTrue("A command that fails is said, and the next goes out", WaitFor(() => after) && said != null && said.Message == "Not connected");
+        }
+
+        private static bool WaitFor(Func<bool> cond, int ms = 3000)
+        {
+            var until = DateTime.UtcNow.AddMilliseconds(ms);
+            while (DateTime.UtcNow < until) { if (cond()) return true; Thread.Sleep(10); }
+            return cond();
+        }
+
+        [TestMethod]
         public void TestSimulatedObservatory()
         {
             CatalogManager.Instance.LoadBuiltIn();

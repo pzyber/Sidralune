@@ -59,7 +59,8 @@ namespace Sidralune.AppTests
                 }));
                 OnUi(() => w.Load(log));
                 var grid = OnUi(() => Find<DataGridView>(w, g => true));
-                CheckTrue("A row for the session and one for each frame between dithers", OnUi(() => grid.Rows.Count == 13 && (string)grid.Rows[0].Cells[0].Value == "Session"), OnUi(() => grid.Rows.Count.ToString()));
+                // read in the background
+                CheckTrue("A row for the session and one for each frame between dithers", WaitFor(() => OnUi(() => grid.Rows.Count == 13 && (string)grid.Rows[0].Cells[0].Value == "Session")), OnUi(() => grid.Rows.Count.ToString()));
                 CheckTrue("…in arcseconds", OnUi(() => ((string)grid.Rows[1].Cells[4].Value).EndsWith("″")));
                 Func<string> spectrumText = () => OnUi(() => All(w).OfType<Label>().Select(l => l.Text).FirstOrDefault(t => t.Contains("Largest:")) ?? "");
                 // worked out in the background
@@ -69,7 +70,7 @@ namespace Sidralune.AppTests
                 string other = Path.Combine(dir, "notes.txt");
                 File.WriteAllText(other, "nothing to see\n");
                 OnUi(() => w.Load(other));
-                CheckTrue("A file that is not a guide log says so", OnUi(() => All(w).OfType<Label>().Any(l => l.Text.Contains("Not a guide log from Sidralune or PHD2."))) && OnUi(() => grid.Rows.Count == 0));
+                CheckTrue("A file that is not a guide log says so", WaitFor(() => OnUi(() => All(w).OfType<Label>().Any(l => l.Text.Contains("Not a guide log from Sidralune or PHD2.")))) && OnUi(() => grid.Rows.Count == 0));
             }
             finally
             {

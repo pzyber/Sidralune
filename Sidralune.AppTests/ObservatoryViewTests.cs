@@ -585,22 +585,112 @@ namespace Sidralune.AppTests
                 CheckTrue("On/off switches are tick boxes, dew heaters have a level", editor("Fan") is CheckBox && editor("Dew heater 1") is NumericUpDown);
                 CheckTrue("…and show the switch box's state (the mount's power on)", WaitFor(() => OnUi(() => ((CheckBox)editor("Mount power")).Checked)));
                 OnUi(() => ((CheckBox)editor("Fan")).Checked = true);
-                CheckTrue("Ticking a switch turns it on", sw.GetSwitch(2));
+                CheckTrue("Ticking a switch turns it on", WaitFor(() => sw.GetSwitch(2)));
+                CheckTrue("…and the tick stays (a reading begun before it does not undo it)", !WaitFor(() => OnUi(() => !((CheckBox)editor("Fan")).Checked), 2500));
                 OnUi(() => ((NumericUpDown)editor("Dew heater 1")).Value = 30);
-                CheckTrue("A level sets the dew heater", sw.GetValue(0) == 30);
+                CheckTrue("A level sets the dew heater", WaitFor(() => sw.GetValue(0) == 30));
 
                 CheckTrue("With a flat panel its buttons are available", WaitFor(() => OnUi(() => Button(flat, "Open cover").Enabled && Button(flat, "Light on").Enabled)));
                 OnUi(() => Button(flat, "Open cover").PerformClick());
                 CheckTrue("Open cover opens it, and the card says so", WaitFor(() => cover.CoverState == "Open" && OnUi(() => All(flat).OfType<Label>().Any(l => l.Text == "Cover open · light 0 of 255")), 5000));
                 OnUi(() => { All(flat).OfType<NumericUpDown>().First().Value = 200; Button(flat, "Light on").PerformClick(); });
-                CheckTrue("Light on lights it at the brightness set", cover.Brightness == 200);
+                CheckTrue("Light on lights it at the brightness set", WaitFor(() => cover.Brightness == 200));
                 OnUi(() => Button(flat, "Light off").PerformClick());
-                CheckTrue("Light off puts it out", cover.Brightness == 0);
+                CheckTrue("Light off puts it out", WaitFor(() => cover.Brightness == 0));
             }
             finally
             {
                 Dm.DisconnectAll();
                 OnUi(() => All(view).OfType<TabbedPanel>().First(t => t.Header.Tabs.Contains("Dome & weather")).Select(0));
+            }
+        }
+
+        /// <summary>A mount that takes 1 s to answer each question and 1.5 s to unpark, as a slow driver or link does.</summary>
+        private class SlowTelescope : DeviceBase, ITelescope
+        {
+            public readonly TelescopeSimulator Inner = new TelescopeSimulator { Tracking = true };
+            public volatile bool Unparked, Stopped, StoppedAfterUnpark;
+            public SlowTelescope() { Info = new DeviceInfo { Kind = DeviceKind.Telescope, Protocol = DeviceProtocol.Simulator, Name = "Slow mount" }; Connected = true; }
+            public override void Connect() { Connected = true; }
+            public override void Disconnect() { Connected = false; }
+            private static T Slow<T>(T v) { Thread.Sleep(1000); return v; }
+            public double RightAscension => Slow(Inner.RightAscension);
+            public double Declination => Slow(Inner.Declination);
+            public double Altitude => Slow(Inner.Altitude);
+            public double Azimuth => Slow(Inner.Azimuth);
+            public double SiderealTime => Slow(Inner.SiderealTime);
+            public bool Slewing => Slow(Inner.Slewing);
+            public bool Tracking { get { return Slow(Inner.Tracking); } set { Inner.Tracking = value; } }
+            public TrackingRate TrackingRate { get { return Inner.TrackingRate; } set { Inner.TrackingRate = value; } }
+            public bool AtPark => Slow(Inner.AtPark);
+            public PierSide SideOfPier => Slow(Inner.SideOfPier);
+            public bool CanPark => true;
+            public bool CanSync => true;
+            public bool CanPulseGuide => true;
+            public bool IsPulseGuiding => false;
+            public double GuideRateRa => Inner.GuideRateRa;
+            public double GuideRateDec => Inner.GuideRateDec;
+            public bool CanSlewAltAz => true;
+            public double SiteLatitude => Inner.SiteLatitude;
+            public double SiteLongitude => Inner.SiteLongitude;
+            public void SlewToCoordinatesAsync(double raHours, double decDeg) => Inner.SlewToCoordinatesAsync(raHours, decDeg);
+            public void SlewToAltAzAsync(double azDeg, double altDeg) => Inner.SlewToAltAzAsync(azDeg, altDeg);
+            public void SyncToCoordinates(double raHours, double decDeg) => Inner.SyncToCoordinates(raHours, decDeg);
+            public void AbortSlew() { StoppedAfterUnpark = Unparked; Stopped = true; Inner.AbortSlew(); }
+            public void Park() => Inner.Park();
+            public void Unpark() { Thread.Sleep(1500); Inner.Unpark(); Unparked = true; }
+            public void SetPark() => Inner.SetPark();
+            public void PulseGuide(GuideDirection dir, int ms) => Inner.PulseGuide(dir, ms);
+            public void MoveAxis(int axis, double rateDegPerSec) => Inner.MoveAxis(axis, rateDegPerSec);
+            public double[] AxisRates => Inner.AxisRates;
+            public PierSide DestinationSideOfPier(double raHours, double decDeg) => Inner.DestinationSideOfPier(raHours, decDeg);
+        }
+
+        /// <summary>The longest the window took to answer, asked every 0.1 s for the time given.</summary>
+        private static long SlowestAnswer(int ms)
+        {
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            long slowest = 0;
+            while (watch.ElapsedMilliseconds < ms)
+            {
+                var one = System.Diagnostics.Stopwatch.StartNew();
+                OnUi(() => { });
+                slowest = Math.Max(slowest, one.ElapsedMilliseconds);
+                Thread.Sleep(100);
+            }
+            return slowest;
+        }
+
+        [TestMethod]
+        public void TestSlowMountDoesNotHoldUpTheWindow()
+        {
+            var view = View<ObservatoryView>("observatory");
+            var slot = typeof(DeviceManager).GetProperty("Telescope");
+            var slow = new SlowTelescope();
+            try
+            {
+                OnUi(() => Dm.DisconnectAll());
+                OpenTab(view, "Imaging");
+                slot.SetValue(Dm, slow);
+                long slowest = SlowestAnswer(5000);
+                CheckTrue("A slow mount does not hold up the window while Observatory and the status bar show it", slowest < 1000, slowest + " ms");
+                CheckTrue("…and the mount box shows where it points once it has answered", WaitFor(() => OnUi(() => All(view).OfType<Label>().Any(l => l.Text.StartsWith("α "))), 15000));
+                OnUi(() => App.Navigate("sky"));
+                slowest = SlowestAnswer(5000);
+                CheckTrue("Nor does it in Sky, where the chart shows the telescope", slowest < 1000, slowest + " ms");
+                CheckTrue("The status bar says the mount is tracking", WaitFor(() => OnUi(() => All(App).OfType<StatusPill>().Any(p => p.Text.EndsWith("tracking"))), 15000));
+                OnUi(() => App.Navigate("observatory"));
+                // a command: the click returns at once and the command is carried out; Stop goes after it, not before
+                var click = System.Diagnostics.Stopwatch.StartNew();
+                OnUi(() => Button(view, "Unpark").PerformClick());
+                OnUi(() => Find<FlatButton>(view, b => b.ToolTipText == "Stop the mount").PerformClick());
+                CheckTrue("Unpark and Stop on a slow mount do not hold up the window", click.ElapsedMilliseconds < 1000, click.ElapsedMilliseconds + " ms");
+                CheckTrue("…and are carried out in order", WaitFor(() => slow.Stopped, 5000) && slow.Unparked && slow.StoppedAfterUnpark);
+            }
+            finally
+            {
+                slot.SetValue(Dm, null);
+                OnUi(() => App.Navigate("observatory"));
             }
         }
 

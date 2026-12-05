@@ -494,7 +494,7 @@ namespace Sidralune.Views
             {
                 _img = work; Push(T("Star removal")); _viewer.SetImage(_img, false);
                 using (var d = new SaveFileDialog { Filter = "FITS|*.fits", FileName = "stars.fits", Title = T("Save the star layer (for screen blending later)") })
-                    if (d.ShowDialog() == DialogResult.OK) FitsIO.Write(d.FileName, stars);
+                    if (d.ShowDialog() == DialogResult.OK) { string path = d.FileName; Tasks.Run(T("Save image"), t => FitsIO.Write(path, stars)); } // a large image takes seconds
             });
         }
 
@@ -584,10 +584,14 @@ namespace Sidralune.Views
             using (var d = new FolderBrowserDialog())
             {
                 if (d.ShowDialog() != DialogResult.OK) return;
-                string b = Path.GetFileNameWithoutExtension(_name);
+                string b = Path.GetFileNameWithoutExtension(_name), folder = d.SelectedPath;
                 string[] n = { "R", "G", "B" };
-                for (int c = 0; c < 3; c++) FitsIO.Write(Path.Combine(d.SelectedPath, b + "_" + n[c] + ".fits"), _img.ExtractChannel(c));
-                MainForm.Instance.Toast(T("Channels saved"));
+                var img = _img;
+                // written in the background: three large images take seconds
+                Tasks.Run(T("Split channels to files…"), t =>
+                {
+                    for (int c = 0; c < 3; c++) FitsIO.Write(Path.Combine(folder, b + "_" + n[c] + ".fits"), img.ExtractChannel(c));
+                }, () => MainForm.Instance.Toast(T("Channels saved")));
             }
         }
 

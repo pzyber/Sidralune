@@ -936,17 +936,23 @@ namespace Sidralune.Views
             var minAlt = Ui.Num(20, 0, 80);
             var visOnly = new CheckBox { Text = T("Visible passes only"), Checked = true, AutoSize = true, Margin = new Padding(6, 8, 6, 0) };
             var status = new Label { AutoSize = true, Tag = "dim", Margin = new Padding(8, 8, 0, 0) };
-            var load = new FlatButton(T("Load TLEs"), Icons.Download, (s, e) => LoadTles(status)) { Kind = ButtonKind.Normal };
+            // the TLE files are read in the background
+            var load = new FlatButton(T("Load TLEs"), Icons.Download, (s, e) =>
+            {
+                List<Sgp4> read = null;
+                _passJob.Run(T("Load TLEs"), t => read = ReadTles(), () => ShowTles(read, status));
+            }) { Kind = ButtonKind.Normal };
             load.AutoSizeToText();
             var go = new FlatButton(T("Predict passes"), Icons.Play, (s, e) =>
             {
-                if (_sats.Count == 0) LoadTles(status);
-                if (_sats.Count == 0) return;
                 var rows = new List<Tuple<string, SatellitePass>>();
                 var site = AppState.Site; var now = AppState.Now; double d = (double)days.Value, ma = (double)minAlt.Value; bool vo = visOnly.Checked;
+                // the TLE files are read first if they have not been, in the background too
+                List<Sgp4> read = null;
                 var sats = _sats.ToList();
                 _passJob.Run(T("Satellite passes"), t =>
                 {
+                    if (sats.Count == 0) sats = read = ReadTles();
                     int i = 0;
                     foreach (var sat in sats)
                     {
@@ -956,6 +962,8 @@ namespace Sidralune.Views
                     }
                 }, () =>
                 {
+                    if (read != null) ShowTles(read, status);
+                    if (sats.Count == 0) return;
                     grid.Rows.Clear();
                     foreach (var r in rows.OrderBy(r => r.Item2.Rise.JdUtc).Take(3000))
                     {
@@ -972,9 +980,18 @@ namespace Sidralune.Views
             return panel;
         }
 
-        private void LoadTles(Label status)
+        /// <summary>The satellites now loaded, and how many there are.</summary>
+        private void ShowTles(List<Sgp4> read, Label status)
         {
             _sats.Clear();
+            _sats.AddRange(read);
+            status.Text = _sats.Count == 0 ? T("No TLE files installed: Settings → Data → CelesTrak sets") : Tn("{0} satellite loaded", "{0} satellites loaded", _sats.Count);
+        }
+
+        /// <summary>The satellites of the installed TLE files (read in the background).</summary>
+        private static List<Sgp4> ReadTles()
+        {
+            var sats = new List<Sgp4>();
             foreach (var id in new[] { "tle-stations", "tle-visual" })
             {
                 var ds = DataManager.Get(id);
@@ -987,14 +1004,14 @@ namespace Sidralune.Views
                         try
                         {
                             var tle = Tle.Parse(lines[i].Trim(), lines[i + 1], lines[i + 2]);
-                            if (!_sats.Any(s => s.Tle.CatalogNumber == tle.CatalogNumber)) _sats.Add(new Sgp4(tle));
+                            if (!sats.Any(s => s.Tle.CatalogNumber == tle.CatalogNumber)) sats.Add(new Sgp4(tle));
                         }
                         catch { }
                         i += 2;
                     }
                 }
             }
-            status.Text = _sats.Count == 0 ? T("No TLE files installed: Settings → Data → CelesTrak sets") : Tn("{0} satellite loaded", "{0} satellites loaded", _sats.Count);
+            return sats;
         }
 
         // ================================================================== MPC astrometry
