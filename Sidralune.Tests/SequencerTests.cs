@@ -192,7 +192,8 @@ namespace Sidralune.Tests
             sw.Restart();
             Run(w, ctx);
             double waited = sw.Elapsed.TotalSeconds;
-            CheckTrue("Wait seconds", waited >= 0.3 && waited < 2 && w.Summary == "0.3 s", waited.ToString("0.000") + " s, \"" + w.Summary + "\"");
+            // a timer may end a millisecond or so before the stopwatch says the time is up
+            CheckTrue("Wait seconds", waited >= 0.29 && waited < 2 && w.Summary == "0.3 s", waited.ToString("0.000") + " s, \"" + w.Summary + "\"");
             sw.Restart();
             Run(new Wait { Kind = WaitKind.UntilTime, TimeUtc = DateTime.UtcNow.AddSeconds(-5) }, ctx);
             Run(new Wait { Kind = WaitKind.UntilSafe }, ctx);
