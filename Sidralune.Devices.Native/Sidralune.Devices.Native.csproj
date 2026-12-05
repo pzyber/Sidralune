@@ -57,6 +57,12 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
   </ItemGroup>
+  <!-- Sidralune's own README about the makers' DLLs, kept in the repository, goes there too -->
+  <ItemGroup>
+    <None Include="Native\licences\README.txt">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
   <!-- Sidralune loads these itself: they are not copied beside the plugin again -->
   <ItemGroup>
     <ProjectReference Include="..\Sidralune.Core\Sidralune.Core.csproj">
