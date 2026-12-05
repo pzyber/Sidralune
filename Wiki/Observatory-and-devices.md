@@ -672,7 +672,7 @@ Which way the error lies depends on whether the camera sees a mirror image (an o
 | **Open** / **Close** | Open or close the shutter or roof |
 | **Slew** | Turn the dome to the **Azimuth** entered (Follow telescope turns off) |
 | **Park** | Park the dome (Follow telescope turns off, so the dome stays parked) |
-| **Follow telescope** | Keeps the dome slit aligned with the telescope as it moves (slaving), also while another workspace is shown |
+| **Follow telescope** | Keeps the dome slit aligned with the telescope as it moves (slaving), also while another workspace is shown. It runs in the background, so a slow dome or mount does not hold up the window |
 
 **Weather & safety** shows the readings of the weather station: temperature, humidity and dew point, cloud cover, wind speed, rain rate, sky quality and sky temperature, and the safety monitor's verdict (**SAFE** or **UNSAFE**). The [sequencer's safety trigger](Sequencer#triggers) uses this to stop imaging, park and close up when conditions turn bad.
 

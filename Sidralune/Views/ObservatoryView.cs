@@ -1214,23 +1214,42 @@ namespace Sidralune.Views
             var bar = new FlowLayoutPanel { Height = 80 };
             Action<string, string, Action> btn = (t, i, a) => { var b = new FlatButton(t, i, (s, e) => { try { a(); } catch (Exception ex) { MainForm.Instance.Toast(ex.Message, Icons.Warning); } }); b.AutoSizeToText(); bar.Controls.Add(b); };
             var slave = new FlatButton(T("Follow telescope"), Icons.Refresh) { Toggle = true }; slave.AutoSizeToText();
-            btn(T("Open"), Icons.Up, () => Need(Dm.Dome, NoDome).OpenShutter());
-            btn(T("Close"), Icons.Down, () => Need(Dm.Dome, NoDome).CloseShutter());
+            // following steps run in the background (see Work below): the buttons send their commands under the same lock,
+            // so a step never turns the dome after Slew or Park, and two commands never reach the dome at once
+            var domeLock = new object();
+            bool following = false; // what the steps go by; changed under domeLock
+            slave.CheckedChanged += (s, e) => { lock (domeLock) following = slave.Checked; };
+            btn(T("Open"), Icons.Up, () => { var d = Need(Dm.Dome, NoDome); lock (domeLock) d.OpenShutter(); });
+            btn(T("Close"), Icons.Down, () => { var d = Need(Dm.Dome, NoDome); lock (domeLock) d.CloseShutter(); });
             // moving the dome by hand ends following the telescope, which would turn it straight back
-            btn(T("Slew"), Icons.Target, () => { var d = Need(Dm.Dome, NoDome); slave.Checked = false; d.SlewToAzimuth((double)az.Value); });
-            btn(T("Park"), Icons.Lock, () => { var d = Need(Dm.Dome, NoDome); slave.Checked = false; d.Park(); });
+            btn(T("Slew"), Icons.Target, () => { var d = Need(Dm.Dome, NoDome); slave.Checked = false; lock (domeLock) { following = false; d.SlewToAzimuth((double)az.Value); } });
+            btn(T("Park"), Icons.Lock, () => { var d = Need(Dm.Dome, NoDome); slave.Checked = false; lock (domeLock) { following = false; d.Park(); } });
             bar.Controls.Add(slave);
             dg.Full(bar);
             dome.Controls.Add(dg);
             var weather = new Card(T("Weather & safety")) { Dock = DockStyle.Fill };
             var wl = new Label { Dock = DockStyle.Fill, Font = Theme.UiFont };
             weather.Controls.Add(wl);
-            // following the telescope goes on while another workspace is shown
+            // following the telescope goes on while another workspace is shown, one step at a time in the background, so a
+            // slow mount or dome (each reading taking seconds) does not hold up the window in every workspace
+            int stepping = 0;
             Work += () =>
             {
-                var d = Dm.Dome;
-                if (d != null && slave.Checked && Dm.Telescope != null)
-                    try { double a = Dm.Telescope.Azimuth; if (Math.Abs(AstroMath.NormalizeDeg180(a - d.Azimuth)) > 3 && !d.Slewing) d.SlewToAzimuth(a); } catch { }
+                var d = Dm.Dome; var tel = Dm.Telescope;
+                if (d == null || tel == null || !slave.Checked) return;
+                // the last step is still going: this one is left out
+                if (Interlocked.Exchange(ref stepping, 1) == 1) return;
+                Task.Run(() =>
+                {
+                    try
+                    {
+                        double a = tel.Azimuth;
+                        if (Math.Abs(AstroMath.NormalizeDeg180(a - d.Azimuth)) > 3 && !d.Slewing)
+                            lock (domeLock) if (following) d.SlewToAzimuth(a);
+                    }
+                    catch { }
+                    finally { Interlocked.Exchange(ref stepping, 0); }
+                });
             };
             Poll += () =>
             {

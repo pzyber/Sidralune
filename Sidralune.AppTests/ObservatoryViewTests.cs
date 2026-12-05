@@ -604,6 +604,27 @@ namespace Sidralune.AppTests
             }
         }
 
+        /// <summary>A dome whose azimuth takes 1.5 s to read, as some drivers do.</summary>
+        private class SlowDome : DeviceBase, IDome
+        {
+            public readonly DomeSimulator Inner = new DomeSimulator();
+            public SlowDome() { Info = new DeviceInfo { Kind = DeviceKind.Dome, Protocol = DeviceProtocol.Simulator, Name = "Slow dome" }; Connected = true; }
+            public override void Connect() { Connected = true; }
+            public override void Disconnect() { Connected = false; }
+            public double Azimuth { get { Thread.Sleep(1500); return Inner.Azimuth; } }
+            public ShutterState Shutter => Inner.Shutter;
+            public bool Slewing => Inner.Slewing;
+            public bool AtPark => Inner.AtPark;
+            public bool CanSetAzimuth => true;
+            public bool Slaved { get; set; }
+            public void SlewToAzimuth(double azDeg) => Inner.SlewToAzimuth(azDeg);
+            public void OpenShutter() => Inner.OpenShutter();
+            public void CloseShutter() => Inner.CloseShutter();
+            public void Park() => Inner.Park();
+            public void FindHome() => Inner.FindHome();
+            public void AbortSlew() => Inner.AbortSlew();
+        }
+
         [TestMethod]
         public void TestDomeParkEndsFollowing()
         {
@@ -636,6 +657,26 @@ namespace Sidralune.AppTests
                 Centering.Slew(tel, tel.SiderealTime + 4, 0, CancellationToken.None).Wait();
                 CheckTrue("With another workspace shown, the dome goes on following the telescope", WaitFor(() => Math.Abs(AstroMath.NormalizeDeg180(Dm.Dome.Azimuth - tel.Azimuth)) < 3.5 && !Dm.Dome.Slewing, 30000),
                     Dm.Dome.Azimuth.ToString("0.0") + " / " + tel.Azimuth.ToString("0.0"));
+                // a slow dome (each reading takes 1.5 s): it is followed in the background, and the window stays free
+                var quick = Dm.Dome;
+                var slow = new SlowDome();
+                var slot = typeof(DeviceManager).GetProperty("Dome");
+                slot.SetValue(Dm, slow);
+                try
+                {
+                    var watch = System.Diagnostics.Stopwatch.StartNew();
+                    long slowest = 0;
+                    while (watch.ElapsedMilliseconds < 4000)
+                    {
+                        var one = System.Diagnostics.Stopwatch.StartNew();
+                        OnUi(() => { });
+                        slowest = Math.Max(slowest, one.ElapsedMilliseconds);
+                        Thread.Sleep(100);
+                    }
+                    CheckTrue("Following a slow dome does not hold up the window", slowest < 1000, slowest + " ms");
+                    CheckTrue("…and the slow dome is turned to the telescope", WaitFor(() => slow.Inner.Slewing || Math.Abs(AstroMath.NormalizeDeg180(slow.Inner.Azimuth - tel.Azimuth)) < 3.5, 10000));
+                }
+                finally { slot.SetValue(Dm, quick); }
                 OnUi(() => App.Navigate("observatory"));
                 OnUi(() => Button(card, "Slew").PerformClick());
                 CheckTrue("Slew by hand turns it off too", OnUi(() => !follow.Checked));
