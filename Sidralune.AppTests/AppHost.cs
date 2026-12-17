@@ -118,6 +118,28 @@ namespace Sidralune.AppTests
             return OnUi(() => App.GetView<T>(key));
         }
 
+        /// <summary>Opens a workspace's tab by its title, as a click on it does (a page is built the first time it is shown).</summary>
+        public static void OpenTab(Control view, string title) => OnUi(() =>
+        {
+            var tabs = Field<TabbedPanel>(view, "_tabs");
+            int i = tabs.Header.Tabs.IndexOf(title);
+            if (i < 0) throw new ArgumentException("No tab " + title);
+            tabs.Select(i);
+        });
+
+        /// <summary>A workspace with every tab opened once, so all its pages are built, and its first tab shown again.</summary>
+        public static T ViewWithEveryTab<T>(string key) where T : Control
+        {
+            var view = View<T>(key);
+            OnUi(() =>
+            {
+                var tabs = Field<TabbedPanel>(view, "_tabs");
+                for (int i = 0; i < tabs.Header.Tabs.Count; i++) tabs.Select(i);
+                tabs.Select(0);
+            });
+            return view;
+        }
+
         public static List<NavItem> AllViews => OnUi(() => ((NavRail)typeof(MainForm).GetField("_rail", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(App)).Items.ToList());
 
         /// <summary>Texts of the notifications on screen.</summary>

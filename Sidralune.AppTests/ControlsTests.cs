@@ -128,6 +128,8 @@ namespace Sidralune.AppTests
                 CheckTrue("Segmented tabs report the selection", changed == 2 && tabs.SelectedIndex == 2);
                 tabs.SelectedIndex = 7; tabs.SelectedIndex = -1;
                 CheckTrue("Out-of-range selection ignored", tabs.SelectedIndex == 2);
+                using (var hint = Ui.Hint("Quadratic limb darkening, Mandel & Agol geometry."))
+                    CheckTrue("A hint shows \"&\" as written", !hint.UseMnemonic);
 
                 var panel = new TabbedPanel { Size = new Size(400, 300) };
                 var p1 = panel.AddPage("First", new Label { Text = "1" });
@@ -420,6 +422,36 @@ namespace Sidralune.AppTests
                 label.Text = "Short";
                 grid.PerformLayout();
                 CheckTrue("…and narrows again when the label gets a short text", (int)grid.ColumnStyles[0].Width == 100, grid.ColumnStyles[0].Width.ToString());
+                host.Close(); host.Dispose();
+            });
+        }
+
+        [TestMethod]
+        public void TestPagesBuiltWhenFirstShown()
+        {
+            OnUi(() =>
+            {
+                // a workspace's pages are built when they are first shown (the first at once), and styled like the rest of it
+                var built = new List<string>();
+                Func<string, Func<Control>> page = name => () => { built.Add(name); return new Panel { Name = name }; };
+                var host = new Form { Size = new Size(600, 400), StartPosition = FormStartPosition.Manual, Location = new Point(-2000, 0), ShowInTaskbar = false };
+                var tabs = new TabbedPanel { Dock = DockStyle.Fill };
+                tabs.AddPage("One", page("One"));
+                tabs.AddPage("Two", page("Two"));
+                tabs.AddPage("Three", page("Three"));
+                CheckTrue("Only the first page is built at first", built.SequenceEqual(new[] { "One" }) && tabs.IsBuilt(0) && !tabs.IsBuilt(1) && !tabs.IsBuilt(2) && tabs.Page(0).Visible);
+                host.Controls.Add(tabs);
+                Theme.Apply(host);
+                host.Show();
+                tabs.Header.SelectedIndex = 2; // as a click on its tab
+                CheckTrue("A tab shown for the first time builds its page and shows it, and only it", built.SequenceEqual(new[] { "One", "Three" }) && tabs.Page(2).Visible && !tabs.Page(0).Visible && !tabs.IsBuilt(1));
+                CheckTrue("…styled like the rest of the window", Theme.Styled(tabs.Page(2)) && tabs.Page(2).BackColor == tabs.Page(2).Parent.BackColor);
+                var two = tabs.Page(1);
+                CheckTrue("A page asked for from elsewhere is built without being shown", built.Count == 3 && !two.Visible && tabs.Page(2).Visible && tabs.Header.SelectedIndex == 2);
+                tabs.Select(1);
+                tabs.Select(2);
+                CheckTrue("Each page is built once", built.Count == 3 && tabs.Page(2).Visible && !two.Visible);
+                CheckTrue("The pages are in the order of their tabs, whichever was built first", All(tabs).OfType<Panel>().Where(p => p.Name != "").Select(p => p.Name).SequenceEqual(new[] { "One", "Two", "Three" }));
                 host.Close(); host.Dispose();
             });
         }

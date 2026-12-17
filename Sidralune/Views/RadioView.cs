@@ -28,10 +28,10 @@ namespace Sidralune.Views
         public RadioView()
         {
             Controls.Add(_tabs);
-            _tabs.AddPage(T("Hydrogen line / spectra"), BuildSpectrum());
-            _tabs.AddPage(T("Radio telescope calculator"), BuildCalculator());
-            _tabs.AddPage(T("Jupiter & Sun"), BuildJupiter());
-            _tabs.AddPage(T("Time domain"), BuildTimeDomain());
+            _tabs.AddPage(T("Hydrogen line / spectra"), BuildSpectrum);
+            _tabs.AddPage(T("Radio telescope calculator"), BuildCalculator);
+            _tabs.AddPage(T("Jupiter & Sun"), BuildJupiter);
+            _tabs.AddPage(T("Time domain"), BuildTimeDomain);
         }
 
         // ================================================================== spectra

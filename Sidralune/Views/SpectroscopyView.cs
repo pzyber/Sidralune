@@ -27,8 +27,8 @@ namespace Sidralune.Views
         public SpectroscopyView()
         {
             Controls.Add(_tabs);
-            _tabs.AddPage(T("Reduce 2D spectrum"), BuildReduce());
-            _tabs.AddPage(T("Analyse spectrum"), BuildAnalyse());
+            _tabs.AddPage(T("Reduce 2D spectrum"), BuildReduce);
+            _tabs.AddPage(T("Analyse spectrum"), BuildAnalyse);
         }
 
         // ================================================================== reduction
@@ -262,6 +262,7 @@ namespace Sidralune.Views
 
         private void LoadSpectrum(Spectrum s)
         {
+            _tabs.Page(1); // shown in Analyse spectrum, which is built now if it has not been yet (Send to analysis)
             _spec = s;
             _shown = _response != null ? SpectroTools.Divide(s, _response) : s.Clone();
             _measured.Clear(); _selA = _selB = double.NaN;

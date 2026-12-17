@@ -423,11 +423,18 @@ namespace Sidralune.UI
     }
 
     /// <summary>Hosts several pages under a SegmentedTabs header.</summary>
+    /// <summary>
+    /// Pages under a row of tabs. A page given as a builder is made when its tab is first shown (the first page at once),
+    /// so a workspace opens without building the pages it does not show. Code that changes a page from elsewhere gets it
+    /// with <see cref="Page"/>, which builds it if need be.
+    /// </summary>
     public class TabbedPanel : Panel
     {
         public readonly SegmentedTabs Header = new SegmentedTabs { Dock = DockStyle.Top };
         private readonly Panel _body = new Panel { Dock = DockStyle.Fill, Padding = new Padding(0, 8, 0, 0) };
+        // a page not built yet is null, with its builder beside it
         private readonly List<Control> _pages = new List<Control>();
+        private readonly List<Func<Control>> _builders = new List<Func<Control>>();
 
         public TabbedPanel()
         {
@@ -439,17 +446,61 @@ namespace Sidralune.UI
         public Control AddPage(string title, Control page)
         {
             Header.Tabs.Add(title);
-            page.Dock = DockStyle.Fill;
-            page.Visible = _pages.Count == 0;
-            _pages.Add(page);
-            _body.Controls.Add(page);
+            _pages.Add(null);
+            _builders.Add(null);
+            Place(_pages.Count - 1, page);
             Header.Invalidate();
             return page;
         }
 
+        /// <summary>A page built by <paramref name="build"/> when its tab is first shown, or when <see cref="Page"/> asks for it.</summary>
+        public void AddPage(string title, Func<Control> build)
+        {
+            Header.Tabs.Add(title);
+            _pages.Add(null);
+            _builders.Add(build);
+            if (_pages.Count - 1 == Header.SelectedIndex) Page(Header.SelectedIndex);
+            Header.Invalidate();
+        }
+
+        /// <summary>The page at <paramref name="i"/>, built now if it has not been (hidden, unless it is the selected one).</summary>
+        public Control Page(int i)
+        {
+            if (_pages[i] == null)
+            {
+                var page = _builders[i]();
+                _builders[i] = null;
+                Place(i, page);
+            }
+            return _pages[i];
+        }
+
+        /// <summary>Whether the page at <paramref name="i"/> has been built.</summary>
+        public bool IsBuilt(int i) => _pages[i] != null;
+
+        private void Place(int i, Control page)
+        {
+            page.Dock = DockStyle.Fill;
+            page.Visible = i == Header.SelectedIndex && !_showing;
+            _pages[i] = page;
+            _body.Controls.Add(page);
+            // in the order of the tabs, whichever was built first, as when they were all built at once
+            _body.Controls.SetChildIndex(page, _pages.Take(i).Count(p => p != null));
+            // built after the workspace was styled: styled now, like the rest of it (before that, it is styled with the workspace)
+            if (Theme.Styled(this)) Theme.Apply(page);
+        }
+
+        private bool _showing;
+
         private void Show(int i)
         {
-            Theme.ShowAtOnce(_body, () => { for (int k = 0; k < _pages.Count; k++) _pages[k].Visible = k == i; });
+            if (i >= 0 && i < _pages.Count && _pages[i] == null)
+            {
+                // built hidden, then shown with the others hidden at once
+                _showing = true;
+                try { Page(i); } finally { _showing = false; }
+            }
+            Theme.ShowAtOnce(_body, () => { for (int k = 0; k < _pages.Count; k++) if (_pages[k] != null) _pages[k].Visible = k == i; });
         }
 
         public void Select(int i) { Header.SelectedIndex = i; Show(i); }
@@ -708,7 +759,8 @@ namespace Sidralune.UI
             return f;
         }
 
-        public static Label Hint(string text) => new Label { Text = text, AutoSize = true, Tag = "dim", Margin = new Padding(0, 4, 0, 4), MaximumSize = new Size(600, 0) };
+        // "&" in a hint is text ("Mandel & Agol"), not a shortcut marker
+        public static Label Hint(string text) => new Label { Text = text, AutoSize = true, Tag = "dim", Margin = new Padding(0, 4, 0, 4), MaximumSize = new Size(600, 0), UseMnemonic = false };
 
         public static Label Separator() => new Label { Width = 1, Height = 24, BackColor = Theme.Current.Border, Margin = new Padding(4, 2, 8, 0) };
 

@@ -40,14 +40,14 @@ namespace Sidralune.Views
         public SolarSystemView()
         {
             Controls.Add(_tabs);
-            _tabs.AddPage(T("Ephemeris"), BuildEphemeris());
-            _tabs.AddPage(T("Minor bodies"), BuildMinor());
-            _tabs.AddPage(T("Planets & moons"), BuildPlanets());
-            _tabs.AddPage(T("Eclipses"), BuildEclipses());
-            _tabs.AddPage(T("Occultations"), BuildOccultations());
-            _tabs.AddPage(T("Meteors"), BuildMeteors());
-            _tabs.AddPage(T("Satellites"), BuildSatellites());
-            _tabs.AddPage(T("MPC astrometry"), BuildMpc());
+            _tabs.AddPage(T("Ephemeris"), BuildEphemeris);
+            _tabs.AddPage(T("Minor bodies"), BuildMinor);
+            _tabs.AddPage(T("Planets & moons"), BuildPlanets);
+            _tabs.AddPage(T("Eclipses"), BuildEclipses);
+            _tabs.AddPage(T("Occultations"), BuildOccultations);
+            _tabs.AddPage(T("Meteors"), BuildMeteors);
+            _tabs.AddPage(T("Satellites"), BuildSatellites);
+            _tabs.AddPage(T("MPC astrometry"), BuildMpc);
         }
 
         private static string F(double v, string fmt) => double.IsNaN(v) ? "" : v.ToString(fmt, CultureInfo.InvariantCulture);

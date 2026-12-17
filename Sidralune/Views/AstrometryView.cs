@@ -61,9 +61,9 @@ namespace Sidralune.Views
         public AstrometryView()
         {
             Controls.Add(_tabs);
-            _tabs.AddPage(T("Plate solving"), BuildSolve());
-            _tabs.AddPage(T("Framing & mosaics"), BuildFraming());
-            _tabs.AddPage(T("Exposure planner"), BuildExposure());
+            _tabs.AddPage(T("Plate solving"), BuildSolve);
+            _tabs.AddPage(T("Framing & mosaics"), BuildFraming);
+            _tabs.AddPage(T("Exposure planner"), BuildExposure);
         }
 
         // ================================================================== solving

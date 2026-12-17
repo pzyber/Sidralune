@@ -210,6 +210,7 @@ namespace Sidralune.AppTests
         public void TestAddedMinorBodies()
         {
             var view = View<SolarSystemView>("solarsystem");
+            OpenTab(view, "Minor bodies");
             var grid = Field<DataGridView>(view, "_mbGrid");
             var store = MinorBodyStore.Instance;
             var catalogue = store.All.First(m => !store.IsAdded(m));

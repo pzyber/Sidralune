@@ -139,6 +139,7 @@ namespace Sidralune.AppTests
             try
             {
                 var view = View<Sidralune.Views.SolarSystemView>("solarsystem");
+                OpenTab(view, "Eclipses");
                 var grid = Field<DataGridView>(view, "_eclGrid");
                 var phases = Field<DataGridView>(view, "_eclPhases");
                 OnUi(() =>
@@ -148,7 +149,8 @@ namespace Sidralune.AppTests
                     App.Navigate("solarsystem");
                     Field<TabbedPanel>(view, "_tabs").Select(3);
                 });
-                CheckTrue("Eclipses listed", WaitFor(() => OnUi(() => grid.Rows.Count >= 4), 60000), OnUi(() => grid.Rows.Count.ToString()));
+                // the list from the time set (the tab, shown first, listed them from now)
+                CheckTrue("Eclipses listed", WaitFor(() => OnUi(() => !Field<JobSlot>(view, "_eclJob").Busy && grid.Rows.Count >= 4), 60000), OnUi(() => grid.Rows.Count.ToString()));
                 var rows = OnUi(() => grid.Rows.Cast<DataGridViewRow>().Select(r => Enumerable.Range(0, 5).Select(i => (string)r.Cells[i].Value).ToArray()).ToList());
                 CheckTrue("The total solar eclipse of 12 August 2026 first, then the partial lunar eclipse of 28 August",
                     rows[0][0].StartsWith("2026-08-12") && rows[0][1] == "Total solar eclipse" && rows[1][0].StartsWith("2026-08-28") && rows[1][1] == "Partial lunar eclipse", string.Join(" / ", rows.Take(2).Select(r => string.Join(", ", r))));
@@ -191,6 +193,7 @@ namespace Sidralune.AppTests
             try
             {
                 var view = View<Sidralune.Views.SolarSystemView>("solarsystem");
+                OpenTab(view, "Eclipses");
                 var grid = Field<DataGridView>(view, "_eclGrid");
                 var map = Field<EclipseMap>(view, "_eclMap");
                 OnUi(() =>
@@ -200,7 +203,7 @@ namespace Sidralune.AppTests
                     App.Navigate("solarsystem");
                     Field<TabbedPanel>(view, "_tabs").Select(3);
                 });
-                CheckTrue("Eclipses listed", WaitFor(() => OnUi(() => grid.Rows.Count >= 2), 60000));
+                CheckTrue("Eclipses listed", WaitFor(() => OnUi(() => !Field<JobSlot>(view, "_eclJob").Busy && grid.Rows.Count >= 2), 60000));
                 OnUi(() => grid.CurrentCell = grid.Rows[0].Cells[0]);
                 CheckTrue("The total solar eclipse of 12 August 2026 drawn", WaitFor(() => OnUi(() => map.Data != null && map.Data.Solar), 60000));
                 var kinds = OnUi(() => map.Data.Lines.Where(l => l.Parts.Count > 0).Select(l => l.Kind).Distinct().ToList());
@@ -440,6 +443,44 @@ namespace Sidralune.AppTests
                 if (flow != null && flow.WrapContents && flow.AutoSize) return true;
             }
             return false;
+        }
+
+        [TestMethod]
+        public void TestPagesBuiltWhenNeeded()
+        {
+            // a workspace builds its first page when it opens and the others when they are first shown
+            var names = OnUi(() =>
+            {
+                var early = new List<string>();
+                foreach (var view in new Control[] { new Views.ObservatoryView(), new Views.SolarSystemView(), new Views.SettingsView(), new Views.PlanetaryView(), new Views.PhotometryView(),
+                    new Views.RadioView(), new Views.AstrometryView(), new Views.DatabaseView(), new Views.ScriptingView(), new Views.SpectroscopyView() })
+                    using (view)
+                    {
+                        var tabs = Field<TabbedPanel>(view, "_tabs");
+                        if (!tabs.IsBuilt(0) || Enumerable.Range(1, tabs.Header.Tabs.Count - 1).Any(tabs.IsBuilt)) early.Add(view.GetType().Name);
+                    }
+                return early;
+            });
+            CheckTrue("Every workspace with tabs builds only its first page when it opens", names.Count == 0, string.Join(", ", names));
+            CheckTrue("Startup loading has finished", WaitFor(() => OnUi(() => !Tasks.Data.Busy), 60000));
+
+            // what changes a page from another one, or from another workspace, builds it first
+            var photometry = OnUi(() => new Views.PhotometryView());
+            var spectra = OnUi(() => new Views.SpectroscopyView());
+            var astrometry = OnUi(() => new Views.AstrometryView());
+            try
+            {
+                OnUi(() => Call(photometry, "UseCurve", "Test curve", new[] { 1.0, 2, 3 }, new[] { 10.0, 10.2, 10.1 }, null, false));
+                var tabs = Field<TabbedPanel>(photometry, "_tabs");
+                CheckTrue("Photometry: a curve measured goes to Light curve analysis and Exoplanet transits, built for it",
+                    OnUi(() => tabs.IsBuilt(1) && tabs.IsBuilt(2) && !tabs.IsBuilt(3) && Field<Label>(photometry, "_curveLabel").Text.StartsWith("Test curve: 3 points")));
+                var spectrum = new Science.Spectroscopy.Spectrum(new[] { 4000.0, 4001, 4002, 4003 }, new[] { 1.0, 1, 0.5, 1 }) { Name = "Test spectrum" };
+                OnUi(() => Call(spectra, "LoadSpectrum", spectrum));
+                CheckTrue("Spectroscopy: a spectrum sent to analysis builds Analyse spectrum", OnUi(() => Field<TabbedPanel>(spectra, "_tabs").IsBuilt(1) && Field<TextBox>(spectra, "_out").Text.StartsWith("Test spectrum")));
+                OnUi(() => astrometry.FrameTarget(new SelectedObject { Name = "Test target", RaDeg = 83.8, DecDeg = -5.4 }));
+                CheckTrue("Astrometry: Frame from Sky builds Framing & mosaics", OnUi(() => Field<TabbedPanel>(astrometry, "_tabs").IsBuilt(1) && Field<TextBox>(astrometry, "_frameTargetBox").Text == "Test target"));
+            }
+            finally { OnUi(() => { photometry.Dispose(); spectra.Dispose(); astrometry.Dispose(); }); }
         }
 
         [TestMethod]

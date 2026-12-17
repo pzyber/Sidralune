@@ -260,6 +260,9 @@ namespace Sidralune.UI
             return true;
         }
 
+        /// <summary>Whether a control has been styled (by <see cref="Apply"/>), so a part added to it later is styled too.</summary>
+        public static bool Styled(Control c) { object o; return Hooked.TryGetValue(c, out o); }
+
         private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Control, object> TreeHooked = new System.Runtime.CompilerServices.ConditionalWeakTable<Control, object>();
         private static bool FirstHookTree(Control c) { object o; if (TreeHooked.TryGetValue(c, out o)) return false; TreeHooked.Add(c, new object()); return true; }
 

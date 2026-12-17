@@ -34,11 +34,11 @@ namespace Sidralune.Views
         public PlanetaryView()
         {
             Controls.Add(_tabs);
-            _tabs.AddPage(T("Pre-process"), BuildPipp());
-            _tabs.AddPage(T("Lucky stacking"), BuildLucky());
-            _tabs.AddPage(T("Sharpen & deconvolve"), BuildSharpen());
-            _tabs.AddPage(T("Derotation"), BuildDerotation());
-            _tabs.AddPage(T("Solar & lunar"), BuildSolar());
+            _tabs.AddPage(T("Pre-process"), BuildPipp);
+            _tabs.AddPage(T("Lucky stacking"), BuildLucky);
+            _tabs.AddPage(T("Sharpen & deconvolve"), BuildSharpen);
+            _tabs.AddPage(T("Derotation"), BuildDerotation);
+            _tabs.AddPage(T("Solar & lunar"), BuildSolar);
         }
 
         private static Card Side(string title, int width) => new Card(title) { Dock = DockStyle.Right, Width = width, AutoScroll = true };
