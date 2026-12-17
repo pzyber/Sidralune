@@ -151,6 +151,83 @@ namespace Sidralune.Tests
         }
 
         [TestMethod]
+        public void TestServiceMirrors()
+        {
+            // a local server with three places: /a has nothing (404) but answers a wrong query with 400, /c and /d answer,
+            // and at /c the catalogue "cat" is missing (VizieR's error line, no stars); a fourth place does not listen
+            var requests = new System.Collections.Concurrent.ConcurrentDictionary<string, int>();
+            var listener = new TcpListener(IPAddress.Loopback, 0);
+            listener.Start();
+            int port = ((IPEndPoint)listener.LocalEndpoint).Port;
+            var server = Task.Run(() =>
+            {
+                while (true)
+                {
+                    TcpClient c;
+                    try { c = listener.AcceptTcpClient(); } catch { return; } // stopped
+                    using (c)
+                    using (var s = c.GetStream())
+                    {
+                        var buf = new byte[4096];
+                        string path = Encoding.ASCII.GetString(buf, 0, s.Read(buf, 0, buf.Length)).Split(' ')[1];
+                        requests.AddOrUpdate(path, 1, (k, v) => v + 1);
+                        string place = path.Split('/')[1], what = path.Split('/')[2];
+                        string status = place == "a" ? (what == "bad" ? "400 Bad Request" : "404 Not Found") : "200 OK";
+                        string text = status != "200 OK" ? status : place == "c" && what == "cat" ? "#\n#INFO\tError=Table or Catalog not found: cat\t\n" : place + ":" + what;
+                        var body = Encoding.ASCII.GetBytes(text);
+                        var head = Encoding.ASCII.GetBytes("HTTP/1.1 " + status + "\r\nContent-Length: " + body.Length + "\r\nConnection: close\r\n\r\n");
+                        s.Write(head, 0, head.Length);
+                        s.Write(body, 0, body.Length);
+                    }
+                }
+            });
+            var gone = new TcpListener(IPAddress.Loopback, 0);
+            gone.Start();
+            string dead = "http://127.0.0.1:" + ((IPEndPoint)gone.LocalEndpoint).Port + "/b";
+            gone.Stop();
+            string a = "http://127.0.0.1:" + port + "/a", c1 = "http://127.0.0.1:" + port + "/c", d = "http://127.0.0.1:" + port + "/d";
+            Func<string, int> asked = p => { int n; return requests.TryGetValue(p, out n) ? n : 0; };
+            try
+            {
+                var m = new ServiceMirrors(a, dead, c1);
+                CheckTrue("Asked first at the service's own place", m.Current == a);
+                string got = m.GetString(p => p + "/x", 5000);
+                CheckTrue("A place without the page and one that cannot be reached are passed over for a mirror", got == "c:x" && asked("/a/x") == 1, got);
+                CheckTrue("The mirror that answered is asked first from then on", m.GetString(p => p + "/y", 5000) == "c:y" && asked("/a/y") == 0 && m.Current == c1);
+
+                // a wrong query is the service's answer: not asked elsewhere
+                var refused = new ServiceMirrors(a, d);
+                bool threw = false;
+                try { refused.GetString(p => p + "/bad", 5000); }
+                catch (WebException ex) { threw = ((HttpWebResponse)ex.Response).StatusCode == HttpStatusCode.BadRequest; }
+                CheckTrue("A query refused with 400 is reported, not asked at a mirror", threw && asked("/d/bad") == 0);
+
+                // a mirror without the catalogue (VizieR's error line) is passed over
+                Func<string, bool> stars = t => !Sidralune.Science.Astrometry.VizierProvider.VizierError(t);
+                var catalogues = new ServiceMirrors(c1, d);
+                got = catalogues.GetString(p => p + "/cat", 5000, stars);
+                CheckTrue("A place without the catalogue is passed over", got == "d:cat" && asked("/c/cat") == 1, got);
+                CheckTrue("VizieR's warnings are not errors", !Sidralune.Science.Astrometry.VizierProvider.VizierError("#INFO\tWarning=Output truncated\nRAJ2000\tDEJ2000"));
+
+                // nowhere to be had: the last place's failure is reported
+                threw = false;
+                try { new ServiceMirrors(a, dead).GetString(p => p + "/z", 5000); } catch (WebException) { threw = true; }
+                CheckTrue("When every place fails, the failure is reported", threw && asked("/a/z") == 1);
+                threw = false;
+                try { new ServiceMirrors(c1).GetString(p => p + "/cat", 5000, stars); } catch (WebException) { threw = true; }
+                CheckTrue("…and when no place has the catalogue", threw);
+
+                CheckTrue("SIMBAD, Sesame and VizieR have mirrors", Sidralune.Science.Databases.OnlineServices.SimbadTaps.Places.Count > 1 && Sidralune.Science.Databases.OnlineServices.SesameServers.Places.Count > 1
+                    && Sidralune.Science.Astrometry.VizierProvider.Servers.Places.Count > 1);
+            }
+            finally
+            {
+                listener.Stop();
+                server.Wait(5000);
+            }
+        }
+
+        [TestMethod]
         public void TestDatasetServerTrouble()
         {
             // a local server: /flaky.txt fails once with an error of its own (500) and then works, /broken.txt always
