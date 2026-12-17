@@ -121,6 +121,45 @@ namespace Sidralune.Tests
         }
 
         [TestMethod]
+        public void TestBackgroundRead()
+        {
+            // a slow source: Refresh does not wait, one read at a time, and the value is the last read's, for that source only
+            var read = new BackgroundRead<int>();
+            int reads = 0, changes = 0;
+            read.Changed += () => Interlocked.Increment(ref changes);
+            var a = new object(); var b = new object();
+            Func<int> slow = () => { Interlocked.Increment(ref reads); Thread.Sleep(300); return 42; };
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            read.Refresh(a, slow);
+            read.Refresh(a, slow);
+            CheckTrue("Refresh does not wait for a slow read", sw.ElapsedMilliseconds < 100, sw.ElapsedMilliseconds + " ms");
+            int v;
+            CheckTrue("…nothing to show before the first read has come", !read.TryGet(a, out v));
+            // (Changed is raised just after the value is kept)
+            CheckTrue("…then its value, said once", WaitFor(() => read.TryGet(a, out v) && Volatile.Read(ref changes) == 1) && v == 42 && reads == 1, reads + " reads, " + changes + " changes");
+            CheckTrue("A read is for its own source only", !read.TryGet(b, out v));
+            // a read that fails keeps the value before, and says why
+            read.Refresh(a, () => { throw new InvalidOperationException("No answer"); });
+            CheckTrue("A failed read keeps the value before and says why", WaitFor(() => read.Error(a) != null) && read.TryGet(a, out v) && v == 42 && read.Error(a).Message == "No answer");
+            read.Refresh(a, () => 43);
+            CheckTrue("…and the next one clears it", WaitFor(() => read.Error(a) == null && read.TryGet(a, out v) && v == 43));
+            // not more often than asked
+            var paced = new BackgroundRead<int> { MinIntervalMs = 1000 };
+            int pacedReads = 0;
+            paced.Refresh(a, () => Interlocked.Increment(ref pacedReads));
+            WaitFor(() => paced.TryGet(a, out v));
+            for (int k = 0; k < 5; k++) { paced.Refresh(a, () => Interlocked.Increment(ref pacedReads)); Thread.Sleep(20); }
+            CheckTrue("With a minimum interval, reads asked for at once are left out", pacedReads == 1, pacedReads.ToString());
+        }
+
+        private static bool WaitFor(Func<bool> cond, int ms = 3000)
+        {
+            var until = DateTime.UtcNow.AddMilliseconds(ms);
+            while (DateTime.UtcNow < until) { if (cond()) return true; Thread.Sleep(10); }
+            return cond();
+        }
+
+        [TestMethod]
         public void TestSettingsFiles()
         {
             string dir = Path.Combine(Path.GetTempPath(), "SidraluneTests", "settings-files");

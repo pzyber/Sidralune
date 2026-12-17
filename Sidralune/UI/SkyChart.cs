@@ -913,13 +913,20 @@ namespace Sidralune.UI
                 }
         }
 
+        // the mount's position, read in the background at most once a second: asking the mount on every paint would hold up
+        // the chart (each pan or zoom paints it), and a slow mount takes seconds to answer
+        private readonly Core.Util.BackgroundRead<double[]> _telescopeAt = new Core.Util.BackgroundRead<double[]> { MinIntervalMs = 1000 };
+
         private void DrawTelescope(Graphics g)
         {
             var tel = DeviceManager.Instance.Telescope;
             if (tel == null || !tel.Connected) return;
+            _telescopeAt.Refresh(tel, () => new[] { tel.RightAscension, tel.Declination });
+            double[] at;
+            if (!_telescopeAt.TryGet(tel, out at) || double.IsNaN(at[0]) || double.IsNaN(at[1])) return;
             try
             {
-                var j2000 = _ctx.ApparentToIcrs(tel.RightAscension * AstroMath.Hour2Rad, tel.Declination * AstroMath.Deg2Rad);
+                var j2000 = _ctx.ApparentToIcrs(at[0] * AstroMath.Hour2Rad, at[1] * AstroMath.Deg2Rad);
                 PointF pt;
                 if (!ProjectIcrs(j2000.Ra, j2000.Dec, out pt) || !InView(pt)) return;
                 using (var pen = new Pen(_p.Success, 2f))

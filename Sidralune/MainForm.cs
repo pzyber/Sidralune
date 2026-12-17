@@ -92,12 +92,25 @@ namespace Sidralune
             Tasks.Changed += UpdateTaskPill;
             // one update per burst of device changes (Disconnect all raises one per device)
             DeviceManager.Instance.DevicesChanged += (s, e) => { if (System.Threading.Interlocked.Exchange(ref _pillsPending, 1) == 0) Post(UpdateDevicePills); };
+            // what the mount and the camera said for their pills shows as soon as it has been read
+            Action showPills = () => { if (System.Threading.Interlocked.Exchange(ref _pillsPending, 1) == 0) Post(ShowDevicePills); };
+            _mountPill.Changed += showPills;
+            _cameraPill.Changed += showPills;
             CatalogManager.Instance.CatalogsChanged += (s, e) => Post(UpdateDataPill);
             EphemerisManager.SourceChanged += (s, e) => Post(UpdateDataPill);
             _timer.Tick += (s, e) => Tick();
             _timer.Start();
             Resize += (s, e) => _toasts.Relayout();
-            FormClosing += (s, e) => { AppState.Settings.LastView = _rail.Selected?.Key ?? "home"; AppState.Save(); try { DeviceManager.Instance.DisconnectAll(); } catch { } };
+            FormClosing += (s, e) =>
+            {
+                AppState.Settings.LastView = _rail.Selected?.Key ?? "home";
+                AppState.Save();
+                // the window goes at once; the devices are disconnected in the background, for up to 10 s (a device that
+                // stopped answering can take a network time-out to let go)
+                Hide();
+                var off = System.Threading.Tasks.Task.Run(() => { try { DeviceManager.Instance.DisconnectAll(); } catch { } });
+                off.Wait(TimeSpan.FromSeconds(10));
+            };
             Theme.SetNightMode(AppState.Settings.NightMode);
             _night.Checked = AppState.Settings.NightMode;
             ApplyTheme(Theme.Current);
@@ -221,7 +234,7 @@ namespace Sidralune
             Commands.Add(new AppCommand { Title = T("Time: -1 hour"), Category = T("Time"), Run = () => AppState.Step(-1 / 24.0) });
             Commands.Add(new AppCommand { Title = T("Time: +1 day"), Category = T("Time"), Run = () => AppState.Step(1) });
             Commands.Add(new AppCommand { Title = T("Connect simulated observatory"), Category = T("Devices"), Icon = Icons.Connect, Run = () => Tasks.Run(T("Connect simulators"), t => DeviceManager.Instance.ConnectSimulators(), () => Toast(T("Simulated observatory connected"))) });
-            Commands.Add(new AppCommand { Title = T("Disconnect all devices"), Category = T("Devices"), Run = () => DeviceManager.Instance.DisconnectAll() });
+            Commands.Add(new AppCommand { Title = T("Disconnect all devices"), Category = T("Devices"), Run = () => Tasks.Run(T("Disconnect all devices"), t => DeviceManager.Instance.DisconnectAll()) });
             Commands.Add(new AppCommand { Title = T("Download recommended data (catalogs, DE440)"), Category = T("Data"), Icon = Icons.Download, Run = () => Navigate("settings") });
             Commands.Add(new AppCommand { Title = T("Show log"), Category = T("View"), Run = () => _log.Visible = true });
         }
@@ -315,28 +328,47 @@ namespace Sidralune
         }
 
         private int _pillsPending;
+        // the mount's and the camera's state for their pills, read in the background: a slow driver would otherwise hold up
+        // the window in every workspace
+        private readonly BackgroundRead<string> _mountPill = new BackgroundRead<string>(), _cameraPill = new BackgroundRead<string>();
 
-        private void UpdateDevicePills()
+        /// <summary>The device pills, with the mount and the camera asked again.</summary>
+        private void UpdateDevicePills() => UpdateDevicePills(true);
+
+        /// <summary>The device pills with what the mount and the camera said last (shown when a read has come).</summary>
+        private void ShowDevicePills() => UpdateDevicePills(false);
+
+        private void UpdateDevicePills(bool read)
         {
             System.Threading.Interlocked.Exchange(ref _pillsPending, 0);
             _statusLeft.SuspendLayout();
-            try { UpdateDevicePillsCore(); }
+            try { UpdateDevicePillsCore(read); }
             finally { _statusLeft.ResumeLayout(true); }
             LayoutStatus();
         }
 
-        private void UpdateDevicePillsCore()
+        private void UpdateDevicePillsCore(bool read)
         {
             var dm = DeviceManager.Instance;
             foreach (var kv in _devicePills)
             {
                 var d = dm.Get(kv.Key);
                 string state = d == null ? "" : (d.Connected ? "" : " " + T("(lost)"));
-                string extra = "";
+                string extra = "", said;
                 try
                 {
-                    if (kv.Key == DeviceKind.Telescope && dm.Telescope != null && dm.Telescope.Connected) extra = dm.Telescope.Slewing ? " · " + T("slewing") : dm.Telescope.AtPark ? " · " + T("parked") : dm.Telescope.Tracking ? " · " + T("tracking") : "";
-                    if (kv.Key == DeviceKind.Camera && dm.Camera != null && dm.Camera.Connected && !double.IsNaN(dm.Camera.CcdTemperature)) extra = string.Format(" · {0:0.0}°C", dm.Camera.CcdTemperature);
+                    var tel = dm.Telescope;
+                    if (kv.Key == DeviceKind.Telescope && tel != null && tel.Connected)
+                    {
+                        if (read) _mountPill.Refresh(tel, () => tel.Slewing ? " · " + T("slewing") : tel.AtPark ? " · " + T("parked") : tel.Tracking ? " · " + T("tracking") : "");
+                        if (_mountPill.TryGet(tel, out said)) extra = said;
+                    }
+                    var cam = dm.Camera;
+                    if (kv.Key == DeviceKind.Camera && cam != null && cam.Connected)
+                    {
+                        if (read) _cameraPill.Refresh(cam, () => { double c = cam.CcdTemperature; return double.IsNaN(c) ? "" : string.Format(" · {0:0.0}°C", c); });
+                        if (_cameraPill.TryGet(cam, out said)) extra = said;
+                    }
                     if (kv.Key == DeviceKind.Guider && dm.Guider != null) extra = " · " + (dm.Phd2Connected ? "PHD2" : DeviceManager.BuiltinGuiderName) + " · " + Views.ObservatoryView.GuiderStateText(dm.Guider.State);
                 }
                 catch { }

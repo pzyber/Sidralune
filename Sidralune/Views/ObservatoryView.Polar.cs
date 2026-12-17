@@ -69,8 +69,13 @@ namespace Sidralune.Views
             method.SelectedIndexChanged += (s, e) => { for (int i = 0; i < pages.Length; i++) pages[i].Visible = i == method.SelectedIndex; };
             panel.Controls.Add(body);
             panel.Controls.Add(bar);
+            // where the mount points, read in the background while this tab shows, for the checks before a start
+            Poll += () => { var tel = Dm.Telescope; if (panel.Visible && tel != null && tel.Connected) _mountDec.Refresh(tel, () => tel.Declination); };
             return panel;
         }
+
+        // the mount's Dec as last read (BuildPolar): the mount's driver may take its time to answer
+        private readonly Core.Util.BackgroundRead<double> _mountDec = new Core.Util.BackgroundRead<double>();
 
         private Control ThreePointPage()
         {
@@ -110,13 +115,23 @@ namespace Sidralune.Views
 
         /// <summary>
         /// Whether the mount points where a method needs it (near the celestial pole, or away from it), saying where to point
-        /// when not. Without a mount there is nothing to check.
+        /// when not. Without a mount, or one that does not say, there is nothing to check.
         /// </summary>
         private bool PointingFits(bool nearPole)
         {
             var tel = Dm.Telescope;
             double dec;
-            try { if (tel == null || !tel.Connected) return true; dec = Math.Abs(tel.Declination); } catch { return true; }
+            if (tel == null || !tel.Connected) return true;
+            if (!_mountDec.TryGet(tel, out dec))
+            {
+                // not read yet (just connected): asked now, and waited for 2 s at most
+                _mountDec.Refresh(tel, () => tel.Declination);
+                var until = DateTime.UtcNow.AddSeconds(2);
+                while (!_mountDec.TryGet(tel, out dec) && _mountDec.Error(tel) == null && DateTime.UtcNow < until) Thread.Sleep(20);
+                if (!_mountDec.TryGet(tel, out dec)) return true;
+            }
+            if (double.IsNaN(dec)) return true;
+            dec = Math.Abs(dec);
             if (nearPole && dec < 70) { MainForm.Instance.Toast(T("Point the mount within 20° of the celestial pole first."), Icons.Info); return false; }
             if (!nearPole && dec > 60) { MainForm.Instance.Toast(T("Point the mount nearer the celestial equator first (Dec within ±60°)."), Icons.Info); return false; }
             return true;
@@ -380,14 +395,24 @@ namespace Sidralune.Views
             _polarRunning.Add(() => job.Busy || get().Measuring ? T("Drift alignment") : null);
             job.Guard(start, over);
             Availability.When(start, () => !get().Measuring && !Dm.Phd2Connected && !Dm.BuiltinGuider.CameraInUse && MountBusyReason(T("Drift alignment")) == null);
+            var adviceRead = new Core.Util.BackgroundRead<string>();
             Poll += () =>
             {
                 if (!page.Visible) return;
                 var d = get();
                 var gd = Dm.BuiltinGuider;
                 if (d.Measuring && !gd.InGuidingPhase) { d.Cancel(); live.Text = T("Guiding stopped, so the measurement was dropped."); }
-                try { where.Text = Dm.Telescope != null && Dm.Telescope.Connected ? d.PointingAdvice() : T("Connect the mount: drift alignment needs to know where it points."); }
-                catch (Exception ex) { where.Text = ex.Message; }
+                // where the mount points, read in the background: its driver may take its time to answer
+                var tel = Dm.Telescope;
+                if (tel != null && tel.Connected)
+                {
+                    adviceRead.Refresh(tel, () => d.PointingAdvice());
+                    string advice;
+                    var failed = adviceRead.Error(tel);
+                    if (failed != null) where.Text = failed.Message;
+                    else if (adviceRead.TryGet(tel, out advice)) where.Text = advice;
+                }
+                else where.Text = T("Connect the mount: drift alignment needs to know where it points.");
                 if (d.Measuring)
                 {
                     var c = d.Current;

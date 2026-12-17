@@ -119,16 +119,35 @@ namespace Sidralune.Views
                 if (d.ShowDialog(this) == DialogResult.OK) Load(d.FileName);
         }
 
-        /// <summary>Reads a guide log and shows its last session; says so when it is not one.</summary>
+        // the last log asked for: one read before it that comes later is not shown
+        private int _loadRun;
+
+        /// <summary>
+        /// Reads a guide log in the background (a night's log is several MB) and shows its last session; says so when it is
+        /// not one.
+        /// </summary>
         public void Load(string path)
         {
             if (path == null) return;
-            try { _log = GuideLogFile.Read(path); }
-            catch (Exception ex)
+            int run = ++_loadRun;
+            System.Threading.Tasks.Task.Run(() =>
             {
-                _log = null;
+                GuideLogFile log = null;
+                Exception error = null;
+                try { log = GuideLogFile.Read(path); }
+                catch (Exception ex) { error = ex; }
+                try { BeginInvoke(new Action(() => { if (run == _loadRun && !IsDisposed) ShowLog(path, log, error); })); }
+                catch (InvalidOperationException) { } // the window has closed
+            });
+        }
+
+        private void ShowLog(string path, GuideLogFile log, Exception error)
+        {
+            _log = log;
+            if (error != null)
+            {
                 Clear();
-                _about.Text = Path.GetFileName(path) + Environment.NewLine + ex.Message;
+                _about.Text = Path.GetFileName(path) + Environment.NewLine + error.Message;
                 return;
             }
             _loading = true;

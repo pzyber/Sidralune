@@ -914,6 +914,9 @@ namespace Sidralune.Views
 
             CalibrationAssistant ca = null;
             bool edited = false, proposing = false;
+            // the target proposed for where the mount points now, and the checks, read in the background: the mount's driver
+            // may take its time to answer
+            var proposalRead = new Core.Util.BackgroundRead<Tuple<double, double, List<string>>>();
             Func<CalibrationAssistant> assistant = () => ca ?? (ca = new CalibrationAssistant(Dm, Dm.BuiltinGuider));
             caHa.ValueChanged += (s, e) => { if (!proposing) edited = true; };
             caDec.ValueChanged += (s, e) => { if (!proposing) edited = true; };
@@ -958,22 +961,26 @@ namespace Sidralune.Views
                 caReturn.Enabled = !phd2 && !busy && mount && ca != null && !double.IsNaN(ca.StartRa) && cameraFree;
                 caSuggest.Enabled = caHa.Enabled = caDec.Enabled = !phd2;
                 if (!mount) { caWhere.Text = T("Connect a telescope: the assistant slews it."); caChecks.Text = ""; return; }
-                try
+                var a = assistant();
+                double lat = Dm.Site.LatitudeDeg;
+                proposalRead.Refresh(tel, () =>
                 {
-                    var a = assistant();
-                    if (!edited && !job.Busy)
-                    {
-                        a.Propose();
-                        proposing = true;
-                        try { caHa.Value = Math.Max(caHa.Minimum, Math.Min(caHa.Maximum, (decimal)a.TargetHaHours)); caDec.Value = Math.Max(caDec.Minimum, Math.Min(caDec.Maximum, (decimal)a.TargetDecDeg)); }
-                        finally { proposing = false; }
-                    }
-                    double alt = CalibrationAssistant.Altitude((double)caHa.Value, (double)caDec.Value, Dm.Site.LatitudeDeg);
-                    caWhere.Text = ((double)caHa.Value >= 0 ? T("West of the meridian, {0:0}° up.", alt) : T("East of the meridian, {0:0}° up.", alt));
-                    var checks = a.Checks();
-                    caChecks.Text = string.Join(Environment.NewLine, checks.Select(c => "⚠ " + c));
+                    double ha, dec;
+                    CalibrationAssistant.ProposeFor(Core.Mathematics.AstroMath.NormalizeHours(tel.SiderealTime - tel.RightAscension), lat, out ha, out dec);
+                    return Tuple.Create(ha, dec, a.Checks());
+                });
+                Tuple<double, double, List<string>> proposal;
+                if (proposalRead.TryGet(tel, out proposal) && !edited && !job.Busy)
+                {
+                    proposing = true;
+                    try { caHa.Value = Math.Max(caHa.Minimum, Math.Min(caHa.Maximum, (decimal)proposal.Item1)); caDec.Value = Math.Max(caDec.Minimum, Math.Min(caDec.Maximum, (decimal)proposal.Item2)); }
+                    finally { proposing = false; }
                 }
-                catch (Exception ex) { caChecks.Text = ex.Message; }
+                double alt = CalibrationAssistant.Altitude((double)caHa.Value, (double)caDec.Value, lat);
+                caWhere.Text = ((double)caHa.Value >= 0 ? T("West of the meridian, {0:0}° up.", alt) : T("East of the meridian, {0:0}° up.", alt));
+                var failed = proposalRead.Error(tel);
+                if (failed != null) caChecks.Text = failed.Message;
+                else if (proposal != null) caChecks.Text = string.Join(Environment.NewLine, proposal.Item3.Select(c => "⚠ " + c));
             };
             return page;
         }
@@ -1082,6 +1089,7 @@ namespace Sidralune.Views
             hideCover();
             job.Changed += () => { if (!job.Busy) hideCover(); };
 
+            var darksRead = new Core.Util.BackgroundRead<string>();
             poll = () =>
             {
                 var g = Dm.BuiltinGuider;
@@ -1094,18 +1102,26 @@ namespace Sidralune.Views
                 progress.Text = job.Busy && !double.IsNaN(job.Current.Progress) ? T("{0}: {1:0} %", job.Name, job.Current.Progress * 100) : "";
                 stop.Visible = job.Busy;
                 if (!camera) { status.Text = T("Connect a guide camera to build or use dark frames."); return; }
-                var setup = g.SetupNow();
-                if (setup == null) { status.Text = ""; return; }
-                g.Darks.Load(setup.Camera);
-                var lib = g.Darks.Library;
-                var map = g.Darks.Map;
-                string libText = lib == null || lib.Exposures.Count == 0 ? T("Dark library: none yet.")
-                    : T("Dark library: {0} s, {1} frames each, {2:yyyy-MM-dd}.", string.Join(", ", lib.Exposures.Select(x => x.ToString("0.0#"))), lib.FramesEach, lib.When.ToLocalTime())
-                      + " " + (g.Darks.LibraryFits(setup) ? T("It fits the guide camera.") : T("It doesn't fit the guide camera as set up now; build it again."));
-                string mapText = map == null ? T("Bad-pixel map: none yet.")
-                    : T("Bad-pixel map: {0} hot and {1} cold pixels, {2:yyyy-MM-dd}.", map.Hot, map.Cold, map.When.ToLocalTime())
-                      + " " + (g.Darks.MapFits(setup) ? T("It fits the guide camera.") : T("It doesn't fit the guide camera as set up now; build it again."));
-                status.Text = libText + Environment.NewLine + mapText;
+                // the guide camera as set up now and the library's files, read in the background: the camera's driver may
+                // take its time to answer
+                var cam = Dm.GuideCamera;
+                darksRead.Refresh(cam, () =>
+                {
+                    var setup = g.SetupNow();
+                    if (setup == null) return "";
+                    g.Darks.Load(setup.Camera);
+                    var lib = g.Darks.Library;
+                    var map = g.Darks.Map;
+                    string libText = lib == null || lib.Exposures.Count == 0 ? T("Dark library: none yet.")
+                        : T("Dark library: {0} s, {1} frames each, {2:yyyy-MM-dd}.", string.Join(", ", lib.Exposures.Select(x => x.ToString("0.0#"))), lib.FramesEach, lib.When.ToLocalTime())
+                          + " " + (g.Darks.LibraryFits(setup) ? T("It fits the guide camera.") : T("It doesn't fit the guide camera as set up now; build it again."));
+                    string mapText = map == null ? T("Bad-pixel map: none yet.")
+                        : T("Bad-pixel map: {0} hot and {1} cold pixels, {2:yyyy-MM-dd}.", map.Hot, map.Cold, map.When.ToLocalTime())
+                          + " " + (g.Darks.MapFits(setup) ? T("It fits the guide camera.") : T("It doesn't fit the guide camera as set up now; build it again."));
+                    return libText + Environment.NewLine + mapText;
+                });
+                string said;
+                if (darksRead.TryGet(cam, out said)) status.Text = said;
             };
             return page;
         }
@@ -1244,9 +1260,14 @@ namespace Sidralune.Views
             }
 
             // the comet list, the rates and the settings as they are
+            // sorted again only when the comet data has changed, not every second
+            object cometsListed = null; int cometsCount = -1;
             Action loadCometList = () =>
             {
-                var names = MinorBodyStore.Instance.Comets.Select(c => c.Name).Where(n => !string.IsNullOrEmpty(n)).Distinct().OrderBy(n => n).ToList();
+                var all = MinorBodyStore.Instance.Comets;
+                if (ReferenceEquals(all, cometsListed) && all.Count == cometsCount) return;
+                cometsListed = all; cometsCount = all.Count;
+                var names = all.Select(c => c.Name).Where(n => !string.IsNullOrEmpty(n)).Distinct().OrderBy(n => n).ToList();
                 if (names.Count == comet.Items.Count) return;
                 comet.Items.Clear();
                 foreach (var n in names) comet.Items.Add(n);

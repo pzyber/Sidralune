@@ -44,6 +44,17 @@ namespace Sidralune.Views
             return device;
         }
 
+        /// <summary>
+        /// Sends a command to a device in the background, after those sent to it before (DeviceCommands), so a slow driver
+        /// does not hold up the window; a failure is said.
+        /// </summary>
+        private static void Send(object device, Action command) =>
+            DeviceCommands.Send(device, command, ex => MainForm.Instance.Post(() => MainForm.Instance.Toast(ex.Message, Icons.Warning)));
+
+        /// <summary>Stops the mount ahead of what still waits for it (a move, a tracking change); a stop that could not be sent is said.</summary>
+        private static void StopMount(ITelescope tel) =>
+            DeviceCommands.Stop(tel, () => tel.AbortSlew(), ex => MainForm.Instance.Post(() => MainForm.Instance.Toast(ex.Message, Icons.Warning, Theme.Current.Danger)));
+
         /// <summary>For handlers that do not catch: show the same message as a toast and return false.</summary>
         private static bool Have(object device, string missing)
         {
@@ -662,8 +673,13 @@ namespace Sidralune.Views
             var setT = cool.Row(T("Set point (°C)"), Ui.Num(-10, -60, 30, 1));
             var coolOn = cool.Row(T("Cooler"), new CheckBox { Text = T("On") });
             var coolStatus = cool.Row(T("Status"), new Label { Tag = "dim" });
-            setT.ValueChanged += (s, e) => { if (Dm.Camera != null && Dm.Camera.CanSetTemperature) Dm.Camera.SetTemperature = (double)setT.Value; };
-            coolOn.CheckedChanged += (s, e) => { if (Dm.Camera != null && Dm.Camera.CanSetTemperature) { Dm.Camera.SetTemperature = (double)setT.Value; Dm.Camera.CoolerOn = coolOn.Checked; } };
+            // sent in the background, in order: a camera driver may take its time
+            setT.ValueChanged += (s, e) => { var c = Dm.Camera; double to = (double)setT.Value; if (c != null) Send(c, () => { if (c.CanSetTemperature) c.SetTemperature = to; }); };
+            coolOn.CheckedChanged += (s, e) =>
+            {
+                var c = Dm.Camera; double to = (double)setT.Value; bool on = coolOn.Checked;
+                if (c != null) Send(c, () => { if (c.CanSetTemperature) { c.SetTemperature = to; c.CoolerOn = on; } });
+            };
             var coolCard = new Collapsible(T("Cooling"), cool);
 
             // planetary tab: video of short exposures back to back into a SER file, with its own camera settings
@@ -868,8 +884,19 @@ namespace Sidralune.Views
             Func<string, int, double, FlatButton> padBtn = (icon, axis, sign) =>
             {
                 var b = new FlatButton { Icon = icon, Dock = DockStyle.Fill, Margin = new Padding(2) };
-                b.MouseDown += (s, e) => { try { Dm.Telescope?.MoveAxis(axis, sign * rateVal()); } catch (Exception ex) { MainForm.Instance.Toast(ex.Message, Icons.Warning); } };
-                b.MouseUp += (s, e) => { try { Dm.Telescope?.MoveAxis(axis, 0); } catch { } };
+                // sent in the background, in order, so letting go never overtakes the press; a stop that could not be sent is
+                // said, once the move had gone out
+                var moved = new System.Runtime.CompilerServices.StrongBox<bool>();
+                b.MouseDown += (s, e) =>
+                {
+                    var tel = Dm.Telescope; double r = sign * rateVal();
+                    if (tel != null) Send(tel, () => { moved.Value = false; tel.MoveAxis(axis, r); moved.Value = true; });
+                };
+                b.MouseUp += (s, e) =>
+                {
+                    var tel = Dm.Telescope;
+                    if (tel != null) DeviceCommands.Send(tel, () => tel.MoveAxis(axis, 0), ex => { if (moved.Value) MainForm.Instance.Post(() => MainForm.Instance.Toast(ex.Message, Icons.Warning, Theme.Current.Danger)); });
+                };
                 return b;
             };
             pad.Controls.Add(padBtn(Icons.Up, 1, 1), 1, 0);
@@ -877,7 +904,7 @@ namespace Sidralune.Views
             // the mount's Stop is available whenever a telescope is connected, not only while it reports a slew: a slew may be
             // started by another program, drivers do not always report one, and a stop must never wait for the next poll
             var stopBtn = new FlatButton { Icon = Icons.Stop, Dock = DockStyle.Fill, Kind = ButtonKind.Danger, Margin = new Padding(2), Enabled = false, ToolTipText = T("Stop the mount") };
-            stopBtn.Click += (s, e) => { try { Dm.Telescope?.AbortSlew(); } catch { } };
+            stopBtn.Click += (s, e) => { var tel = Dm.Telescope; if (tel != null) StopMount(tel); };
             Action syncMountStop = () => { var tel = Dm.Telescope; bool on = false; try { on = tel != null && tel.Connected; } catch { } stopBtn.Enabled = on; };
             Dm.DevicesChanged += (s, e) => MainForm.Instance.Post(syncMountStop);
             syncMountStop();
@@ -894,35 +921,44 @@ namespace Sidralune.Views
             CameraButton(centre); // plate solves
             Availability.When(centre, () => PolarBusyReason() == null);
             mbtn(T("Park"), Icons.Lock, () => { var tel = Need(Dm.Telescope, NoTelescope); Tasks.Run(T("Parking"), t => tel.Park()); });
-            mbtn(T("Unpark"), Icons.Play, () => Need(Dm.Telescope, NoTelescope).Unpark());
+            mbtn(T("Unpark"), Icons.Play, () => { var tel = Need(Dm.Telescope, NoTelescope); Send(tel, () => tel.Unpark()); });
             var track = new FlatButton(T("Tracking"), Icons.Clock) { Toggle = true, Checked = true }; track.AutoSizeToText();
-            track.CheckedChanged += (s, e) => { try { if (Dm.Telescope != null) Dm.Telescope.Tracking = track.Checked; } catch { } };
+            track.CheckedChanged += (s, e) => { var tel = Dm.Telescope; bool on = track.Checked; if (tel != null) Send(tel, () => tel.Tracking = on); };
             mb.Controls.Add(track);
             mount.Full(mb);
             right.Controls.Add(new Collapsible(T("Focuser"), BuildFocuser()));
             right.Controls.Add(new Collapsible(T("Mount"), mount));
 
+            // the mount, the camera's cooling and the filter names are read in the background and shown when they have come:
+            // a driver may take its time to answer
+            var mountRead = new Core.Util.BackgroundRead<string>();
+            var coolingRead = new Core.Util.BackgroundRead<string>();
+            var namesRead = new Core.Util.BackgroundRead<string[]>();
             Poll += () =>
             {
                 syncMountStop(); // a lost connection shows here
+                string said;
                 var tel = Dm.Telescope;
                 if (tel != null && tel.Connected)
                 {
-                    try
-                    {
-                        pos.Text = string.Format("α {0}  δ {1}\r\n", AstroMath.FormatHms(tel.RightAscension, 0), AstroMath.FormatDms(tel.Declination, 0)) +
-                            T("Alt {0:0.0}°  Az {1:0.0}°  {2}", tel.Altitude, tel.Azimuth, tel.SideOfPier) + (tel.Slewing ? " · " + T("slewing") : tel.AtPark ? " · " + T("parked") : "");
-                    }
-                    catch { }
+                    mountRead.Refresh(tel, () => string.Format("α {0}  δ {1}\r\n", AstroMath.FormatHms(tel.RightAscension, 0), AstroMath.FormatDms(tel.Declination, 0)) +
+                        T("Alt {0:0.0}°  Az {1:0.0}°  {2}", tel.Altitude, tel.Azimuth, tel.SideOfPier) + (tel.Slewing ? " · " + T("slewing") : tel.AtPark ? " · " + T("parked") : ""));
+                    if (mountRead.TryGet(tel, out said)) pos.Text = said;
                 }
                 else pos.Text = T("No telescope connected");
                 var c = Dm.Camera;
                 if (c != null && c.Connected)
                 {
-                    try { coolStatus.Text = T("{0:0.0} °C · power {1:0}%", c.CcdTemperature, c.CoolerPower); } catch { }
+                    coolingRead.Refresh(c, () => T("{0:0.0} °C · power {1:0}%", c.CcdTemperature, c.CoolerPower));
+                    if (coolingRead.TryGet(c, out said)) coolStatus.Text = said;
                 }
                 var fw = Dm.FilterWheel;
-                if (fw != null && fw.Connected && filter.Items.Count == 0) { try { filter.Items.AddRange(fw.Names); vFilter.Items.AddRange(fw.Names); } catch { } }
+                if (fw != null && fw.Connected && filter.Items.Count == 0)
+                {
+                    namesRead.Refresh(fw, () => fw.Names);
+                    string[] names;
+                    if (namesRead.TryGet(fw, out names) && names != null) { filter.Items.AddRange(names); vFilter.Items.AddRange(names); }
+                }
             };
 
             panel.Controls.Add(_viewer);
@@ -969,8 +1005,9 @@ namespace Sidralune.Views
             var pos = g.Row(T("Position"), new Label { Tag = "dim" });
             var step = g.Row(T("Step"), Ui.Num(100, 1, 10000));
             var mv = new FlowLayoutPanel { Height = 38 };
-            var inn = new FlatButton(Tc("focuser", "In"), Icons.Left, (s, e) => { if (Dm.Focuser != null) Dm.Focuser.Move(Dm.Focuser.Position - (int)step.Value); }); inn.AutoSizeToText();
-            var outb = new FlatButton(Tc("focuser", "Out"), Icons.Right, (s, e) => { if (Dm.Focuser != null) Dm.Focuser.Move(Dm.Focuser.Position + (int)step.Value); }); outb.AutoSizeToText();
+            // sent in the background, in order: a focuser driver may take its time
+            var inn = new FlatButton(Tc("focuser", "In"), Icons.Left, (s, e) => { var f = Dm.Focuser; int by = (int)step.Value; if (f != null) Send(f, () => f.Move(f.Position - by)); }); inn.AutoSizeToText();
+            var outb = new FlatButton(Tc("focuser", "Out"), Icons.Right, (s, e) => { var f = Dm.Focuser; int by = (int)step.Value; if (f != null) Send(f, () => f.Move(f.Position + by)); }); outb.AutoSizeToText();
             mv.Controls.Add(inn); mv.Controls.Add(outb);
             g.Full(mv);
             var afExp = g.Row(T("AF exposure"), Ui.Num(3, 0, 120, 1));
@@ -1006,7 +1043,16 @@ namespace Sidralune.Views
             g.Full(af);
             CameraButton(af);
             g.Full(plot);
-            Poll += () => { var f = Dm.Focuser; pos.Text = f != null && f.Connected ? f.Position + (f.IsMoving ? " " + T("(moving)") : "") + "  " + (double.IsNaN(f.Temperature) ? "" : f.Temperature.ToString("0.0") + " °C") : T("No focuser"); };
+            // read in the background: a focuser driver may take its time to answer
+            var focuserRead = new Core.Util.BackgroundRead<string>();
+            Poll += () =>
+            {
+                var f = Dm.Focuser;
+                if (f == null || !f.Connected) { pos.Text = T("No focuser"); return; }
+                focuserRead.Refresh(f, () => { double t = f.Temperature; return f.Position + (f.IsMoving ? " " + T("(moving)") : "") + "  " + (double.IsNaN(t) ? "" : t.ToString("0.0") + " °C"); });
+                string said;
+                if (focuserRead.TryGet(f, out said)) pos.Text = said;
+            };
             return g;
         }
 
@@ -1214,16 +1260,25 @@ namespace Sidralune.Views
             var bar = new FlowLayoutPanel { Height = 80 };
             Action<string, string, Action> btn = (t, i, a) => { var b = new FlatButton(t, i, (s, e) => { try { a(); } catch (Exception ex) { MainForm.Instance.Toast(ex.Message, Icons.Warning); } }); b.AutoSizeToText(); bar.Controls.Add(b); };
             var slave = new FlatButton(T("Follow telescope"), Icons.Refresh) { Toggle = true }; slave.AutoSizeToText();
-            // following steps run in the background (see Work below): the buttons send their commands under the same lock,
-            // so a step never turns the dome after Slew or Park, and two commands never reach the dome at once
-            var domeLock = new object();
-            bool following = false; // what the steps go by; changed under domeLock
-            slave.CheckedChanged += (s, e) => { lock (domeLock) following = slave.Checked; };
-            btn(T("Open"), Icons.Up, () => { var d = Need(Dm.Dome, NoDome); lock (domeLock) d.OpenShutter(); });
-            btn(T("Close"), Icons.Down, () => { var d = Need(Dm.Dome, NoDome); lock (domeLock) d.CloseShutter(); });
+            // every command to the dome goes through its queue (DeviceCommands), the following steps' turns too: none holds up
+            // the window, two never reach the dome at once, and a turn queued before Slew or Park is not made after them
+            var following = new System.Runtime.CompilerServices.StrongBox<bool>(); // what the steps go by
+            slave.CheckedChanged += (s, e) => Volatile.Write(ref following.Value, slave.Checked);
+            btn(T("Open"), Icons.Up, () => { var d = Need(Dm.Dome, NoDome); Send(d, () => d.OpenShutter()); });
+            btn(T("Close"), Icons.Down, () => { var d = Need(Dm.Dome, NoDome); Send(d, () => d.CloseShutter()); });
             // moving the dome by hand ends following the telescope, which would turn it straight back
-            btn(T("Slew"), Icons.Target, () => { var d = Need(Dm.Dome, NoDome); slave.Checked = false; lock (domeLock) { following = false; d.SlewToAzimuth((double)az.Value); } });
-            btn(T("Park"), Icons.Lock, () => { var d = Need(Dm.Dome, NoDome); slave.Checked = false; lock (domeLock) { following = false; d.Park(); } });
+            btn(T("Slew"), Icons.Target, () =>
+            {
+                var d = Need(Dm.Dome, NoDome); double to = (double)az.Value;
+                slave.Checked = false; Volatile.Write(ref following.Value, false);
+                Send(d, () => d.SlewToAzimuth(to));
+            });
+            btn(T("Park"), Icons.Lock, () =>
+            {
+                var d = Need(Dm.Dome, NoDome);
+                slave.Checked = false; Volatile.Write(ref following.Value, false);
+                Send(d, () => d.Park());
+            });
             bar.Controls.Add(slave);
             dg.Full(bar);
             dome.Controls.Add(dg);
@@ -1245,21 +1300,53 @@ namespace Sidralune.Views
                     {
                         double a = tel.Azimuth;
                         if (Math.Abs(AstroMath.NormalizeDeg180(a - d.Azimuth)) > 3 && !d.Slewing)
-                            lock (domeLock) if (following) d.SlewToAzimuth(a);
+                        {
+                            // the turn waits its turn in the dome's queue, and the step ends once it has gone
+                            DeviceCommands.Send(d, () => { try { if (Volatile.Read(ref following.Value)) d.SlewToAzimuth(a); } finally { Interlocked.Exchange(ref stepping, 0); } });
+                            return;
+                        }
                     }
                     catch { }
-                    finally { Interlocked.Exchange(ref stepping, 0); }
+                    Interlocked.Exchange(ref stepping, 0);
                 });
             };
+            // the dome, the weather station and the safety monitor are read in the background and shown when they have come: a
+            // driver may take its time to answer
+            var domeRead = new Core.Util.BackgroundRead<string>();
+            var weatherRead = new Core.Util.BackgroundRead<Tuple<string, bool>>();
             Poll += () =>
             {
                 var d = Dm.Dome;
-                st.Text = d != null && d.Connected ? T("Shutter {0} · azimuth {1:0.0}°", d.Shutter, d.Azimuth) + (d.Slewing ? " · " + T("moving") : "") : T("No dome connected");
+                string said;
+                if (d != null && d.Connected)
+                {
+                    domeRead.Refresh(d, () => T("Shutter {0} · azimuth {1:0.0}°", d.Shutter, d.Azimuth) + (d.Slewing ? " · " + T("moving") : ""));
+                    if (domeRead.TryGet(d, out said)) st.Text = said;
+                }
+                else st.Text = T("No dome connected");
                 var w = Dm.Weather; var s = Dm.Safety;
-                wl.Text = (w != null ? string.Join("\r\n", T("Temperature {0:0.0} °C", w.Temperature), T("Humidity {0:0}%  ·  dew point {1:0.0} °C", w.Humidity, w.DewPoint), T("Cloud cover {0:0}%", w.CloudCover),
-                    T("Wind {0:0.0} m/s", w.WindSpeed), T("Rain rate {0:0.0} mm/h", w.RainRate), T("Sky quality {0:0.00} mag/arcsec²", w.SkyQuality), T("Sky temperature {0:0} °C", w.SkyTemperature)) + "\r\n" : T("No weather station connected") + "\r\n")
-                    + "\r\n" + T("Safety: {0}", s == null ? T("no monitor") : s.IsSafe ? T("SAFE") : T("UNSAFE"));
-                wl.ForeColor = s != null && !s.IsSafe ? Theme.Current.Danger : Theme.Current.Text;
+                // the text, and whether it is unsafe
+                Func<Tuple<string, bool>> weatherNow = () =>
+                {
+                    bool? safe = s == null ? (bool?)null : s.IsSafe;
+                    string text = (w != null ? string.Join("\r\n", T("Temperature {0:0.0} °C", w.Temperature), T("Humidity {0:0}%  ·  dew point {1:0.0} °C", w.Humidity, w.DewPoint), T("Cloud cover {0:0}%", w.CloudCover),
+                        T("Wind {0:0.0} m/s", w.WindSpeed), T("Rain rate {0:0.0} mm/h", w.RainRate), T("Sky quality {0:0.00} mag/arcsec²", w.SkyQuality), T("Sky temperature {0:0} °C", w.SkyTemperature)) + "\r\n" : T("No weather station connected") + "\r\n")
+                        + "\r\n" + T("Safety: {0}", safe == null ? T("no monitor") : safe.Value ? T("SAFE") : T("UNSAFE"));
+                    return Tuple.Create(text, safe == false);
+                };
+                Tuple<string, bool> weatherSaid;
+                if (w == null && s == null) weatherSaid = weatherNow();
+                else
+                {
+                    var both = Tuple.Create<object, object>(w, s);
+                    weatherRead.Refresh(both, weatherNow);
+                    if (!weatherRead.TryGet(both, out weatherSaid)) weatherSaid = null;
+                }
+                if (weatherSaid != null)
+                {
+                    wl.Text = weatherSaid.Item1;
+                    wl.ForeColor = weatherSaid.Item2 ? Theme.Current.Danger : Theme.Current.Text;
+                }
             };
             panel.RowStyles.Add(new RowStyle(SizeType.Percent, 50)); panel.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
             panel.Controls.Add(dome, 0, 0);
@@ -1276,35 +1363,55 @@ namespace Sidralune.Views
             var g = new FormGrid(160) { AutoScroll = true };
             var none = new Label { Text = T("No switch box connected."), AutoSize = true, Tag = "dim" };
             card.Controls.Add(g);
-            ISwitchDevice shown = null;
+            object shown = g; // the switch box the rows are for (none yet)
             var editors = new List<Tuple<int, Control, double>>();
+            // when a switch was last set here: a reading begun before that does not put it back
+            var setAt = new Dictionary<int, DateTime>();
             bool loading = false;
+            // the switch box is read in the background, its switches once and their states every second, and changes are
+            // sent in the background in order: a driver may take its time to answer
+            var switchesRead = new Core.Util.BackgroundRead<List<Tuple<string, double>>>();
+            var statesRead = new Core.Util.BackgroundRead<double[]>();
             Action build = () =>
             {
                 var sw = Dm.Switch;
-                if (sw == shown && g.Controls.Count > 0) return;
+                if (ReferenceEquals(sw, shown)) return;
+                List<Tuple<string, double>> switches = null;
+                if (sw != null)
+                {
+                    switchesRead.Refresh(sw, () =>
+                    {
+                        var list = new List<Tuple<string, double>>();
+                        int n = sw.Count;
+                        for (int k = 0; k < n; k++)
+                        {
+                            try { list.Add(Tuple.Create(sw.GetName(k), sw.GetMaxValue(k))); }
+                            catch { list.Add(null); } // left out
+                        }
+                        return list;
+                    });
+                    if (!switchesRead.TryGet(sw, out switches)) return; // shown once read
+                }
                 shown = sw;
-                editors.Clear();
+                editors.Clear(); setAt.Clear();
                 g.SuspendLayout();
                 g.Controls.Clear(); g.RowStyles.Clear(); g.RowCount = 0;
                 if (sw == null) { g.Full(none); g.ResumeLayout(); return; }
-                int n = 0;
-                try { n = sw.Count; } catch { }
-                for (int k = 0; k < n; k++)
+                for (int k = 0; k < switches.Count; k++)
                 {
                     int i = k;
-                    string name; double max;
-                    try { name = sw.GetName(i); max = sw.GetMaxValue(i); } catch { continue; }
+                    if (switches[k] == null) continue;
+                    string name = switches[k].Item1; double max = switches[k].Item2;
                     if (max <= 1)
                     {
                         var cb = g.Row(name, new CheckBox { Text = T("On") });
-                        cb.CheckedChanged += (s, e) => { if (!loading) Try(() => sw.SetSwitch(i, cb.Checked)); };
+                        cb.CheckedChanged += (s, e) => { if (loading) return; bool on = cb.Checked; setAt[i] = DateTime.UtcNow; Send(sw, () => sw.SetSwitch(i, on)); };
                         editors.Add(Tuple.Create(i, (Control)cb, max));
                     }
                     else
                     {
                         var num = g.Row(name, Ui.Num(0, 0, (decimal)max));
-                        num.ValueChanged += (s, e) => { if (!loading) Try(() => sw.SetValue(i, (double)num.Value)); };
+                        num.ValueChanged += (s, e) => { if (loading) return; double v = (double)num.Value; setAt[i] = DateTime.UtcNow; Send(sw, () => sw.SetValue(i, v)); };
                         editors.Add(Tuple.Create(i, (Control)num, max));
                     }
                 }
@@ -1317,20 +1424,27 @@ namespace Sidralune.Views
             {
                 build();
                 var sw = Dm.Switch;
-                if (sw == null) return;
+                if (sw == null || !ReferenceEquals(sw, shown) || editors.Count == 0) return;
+                var which = editors.Select(ed => Tuple.Create(ed.Item1, ed.Item3)).ToList();
+                statesRead.Refresh(sw, () => which.Select(x => x.Item2 <= 1 ? (sw.GetSwitch(x.Item1) ? 1.0 : 0.0) : sw.GetValue(x.Item1)).ToArray());
+                double[] states;
+                if (!statesRead.TryGet(sw, out states) || states.Length != editors.Count) return;
+                var readAt = statesRead.Started(sw);
                 loading = true;
                 try
                 {
-                    foreach (var ed in editors)
+                    for (int k = 0; k < editors.Count; k++)
                     {
-                        if (ed.Item2.Focused) continue;
+                        var ed = editors[k];
+                        DateTime at;
+                        // being typed in, or set here after the reading began
+                        if (ed.Item2.Focused || setAt.TryGetValue(ed.Item1, out at) && at >= readAt) continue;
                         var cb = ed.Item2 as CheckBox;
-                        if (cb != null) cb.Checked = sw.GetSwitch(ed.Item1);
+                        if (cb != null) cb.Checked = states[k] != 0;
                         var num = ed.Item2 as NumericUpDown;
-                        if (num != null) num.Value = Math.Max(num.Minimum, Math.Min(num.Maximum, (decimal)sw.GetValue(ed.Item1)));
+                        if (num != null) num.Value = Math.Max(num.Minimum, Math.Min(num.Maximum, (decimal)states[k]));
                     }
                 }
-                catch { }
                 finally { loading = false; }
             };
             return card;
@@ -1351,23 +1465,29 @@ namespace Sidralune.Views
             g.Full(Ui.Hint(T("For flat frames: close the cover over the telescope, light the panel, and take FLAT exposures. The sequencer has a Flat panel instruction for the same.")));
             card.Controls.Add(g);
             Func<ICoverCalibrator> panel = () => Need(Dm.Cover, T("No flat panel connected."));
-            open.Click += (s, e) => Try(() => panel().OpenCover());
-            close.Click += (s, e) => Try(() => panel().CloseCover());
-            on.Click += (s, e) => Try(() => { var c = panel(); c.CalibratorOn((int)Math.Min(c.MaxBrightness, brightness.Value)); });
-            off.Click += (s, e) => Try(() => panel().CalibratorOff());
+            // sent in the background, in order: a flat panel driver may take its time
+            open.Click += (s, e) => Try(() => { var c = panel(); Send(c, () => c.OpenCover()); });
+            close.Click += (s, e) => Try(() => { var c = panel(); Send(c, () => c.CloseCover()); });
+            on.Click += (s, e) => Try(() => { var c = panel(); int level = (int)brightness.Value; Send(c, () => c.CalibratorOn(Math.Min(c.MaxBrightness, level))); });
+            off.Click += (s, e) => Try(() => { var c = panel(); Send(c, () => c.CalibratorOff()); });
+            // read in the background and shown when it has come
+            var panelRead = new Core.Util.BackgroundRead<Tuple<string, int, int>>();
             Poll += () =>
             {
                 var c = Dm.Cover;
                 foreach (var b in new Control[] { open, close, on, off, brightness }) b.Enabled = c != null;
                 if (c == null) { state.Text = T("No flat panel connected."); return; }
-                try
+                panelRead.Refresh(c, () => Tuple.Create(c.CoverState, c.Brightness, c.MaxBrightness));
+                var failed = panelRead.Error(c);
+                Tuple<string, int, int> now;
+                if (failed != null) state.Text = failed.Message;
+                else if (panelRead.TryGet(c, out now))
                 {
-                    string cover = c.CoverState;
+                    string cover = now.Item1;
                     string coverText = cover == "Open" ? T("open") : cover == "Closed" ? T("closed") : cover == "Moving" ? T("moving") : cover;
-                    if (brightness.Maximum != Math.Max(1, c.MaxBrightness)) brightness.Maximum = Math.Max(1, c.MaxBrightness);
-                    state.Text = T("Cover {0} · light {1} of {2}", coverText, c.Brightness, c.MaxBrightness);
+                    if (brightness.Maximum != Math.Max(1, now.Item3)) brightness.Maximum = Math.Max(1, now.Item3);
+                    state.Text = T("Cover {0} · light {1} of {2}", coverText, now.Item2, now.Item3);
                 }
-                catch (Exception ex) { state.Text = ex.Message; }
             };
             return card;
         }
@@ -1377,7 +1497,7 @@ namespace Sidralune.Views
             yield return new AppCommand { Title = T("Observatory: open equipment"), Run = () => { MainForm.Instance.Navigate("observatory"); _tabs.Select(0); } };
             yield return new AppCommand { Title = T("Observatory: sequencer"), Run = () => { MainForm.Instance.Navigate("observatory"); _tabs.Select(3); } };
             yield return new AppCommand { Title = T("Observatory: polar alignment"), Run = () => { MainForm.Instance.Navigate("observatory"); _tabs.Select(4); } };
-            yield return new AppCommand { Title = T("Observatory: abort all"), Icon = Icons.Stop, Run = () => { _captureCts?.Cancel(); _cameraJob?.Cts.Cancel(); _sequencer.Stop(); try { Dm.Telescope?.AbortSlew(); } catch { } } };
+            yield return new AppCommand { Title = T("Observatory: abort all"), Icon = Icons.Stop, Run = () => { _captureCts?.Cancel(); _cameraJob?.Cts.Cancel(); _sequencer.Stop(); var tel = Dm.Telescope; if (tel != null) StopMount(tel); } };
         }
     }
 }

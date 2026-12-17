@@ -108,7 +108,13 @@ namespace Sidralune.Views
             {
                 if (_solve == null || !_solve.Success) return;
                 using (var d = new SaveFileDialog { Filter = "FITS|*.fits", FileName = Path.GetFileNameWithoutExtension(_img.SourcePath ?? "solved") + "_wcs.fits" })
-                    if (d.ShowDialog() == DialogResult.OK) { _solve.Wcs.WriteToHeader(_img.Header); FitsIO.Write(d.FileName, _img); }
+                    if (d.ShowDialog() == DialogResult.OK)
+                    {
+                        _solve.Wcs.WriteToHeader(_img.Header);
+                        // written in the background: a large image takes seconds
+                        var img = _img; string path = d.FileName;
+                        Tasks.Run(T("Save image"), t => FitsIO.Write(path, img));
+                    }
             }, ButtonKind.Normal);
             var sync = btn(T("Sync telescope to solution"), Icons.Observatory, () =>
             {
@@ -116,8 +122,12 @@ namespace Sidralune.Views
                 if (tel == null || _solve == null || !_solve.Success) { MainForm.Instance.Toast(T("Needs a solution and a connected telescope"), Icons.Info); return; }
                 double cra, cdec; _solve.Wcs.Centre(out cra, out cdec);
                 var app = new SkyContext(AppState.Site, AstroTime.Now).IcrsToApparent(cra * AstroMath.Deg2Rad, cdec * AstroMath.Deg2Rad);
-                DeviceManager.Instance.SyncTelescope(tel, app.RaHours, app.DecDeg);
-                MainForm.Instance.Toast(T("Telescope synced"));
+                // sent in the background, after what was sent to the mount before: its driver may take its time
+                DeviceCommands.Send(tel, () =>
+                {
+                    DeviceManager.Instance.SyncTelescope(tel, app.RaHours, app.DecDeg);
+                    MainForm.Instance.Post(() => MainForm.Instance.Toast(T("Telescope synced")));
+                }, ex => MainForm.Instance.Post(() => MainForm.Instance.Toast(ex.Message, Icons.Warning)));
             }, ButtonKind.Normal);
             btn(T("Show field in sky chart"), Icons.Sky, () =>
             {
