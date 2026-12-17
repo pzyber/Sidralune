@@ -452,6 +452,24 @@ namespace Sidralune.AppTests
                 tabs.Select(2);
                 CheckTrue("Each page is built once", built.Count == 3 && tabs.Page(2).Visible && !two.Visible);
                 CheckTrue("The pages are in the order of their tabs, whichever was built first", All(tabs).OfType<Panel>().Where(p => p.Name != "").Select(p => p.Name).SequenceEqual(new[] { "One", "Two", "Three" }));
+
+                // a page whose builder fails: the page shown and its tab stay, and a click on the tab tries again
+                int attempts = 0;
+                var other = new TabbedPanel { Dock = DockStyle.Fill };
+                other.AddPage("Fine", () => new Panel { Name = "Fine" });
+                other.AddPage("Fails once", () => { if (attempts++ == 0) throw new InvalidOperationException("not yet"); return new Panel { Name = "Second" }; });
+                other.AddPage("Asks for itself", () => other.Page(2));
+                host.Controls.Add(other);
+                other.BringToFront();
+                other.Header.SelectedIndex = 1;
+                CheckTrue("A page that fails to build: its tab is not left chosen, and the page shown stays", other.Header.SelectedIndex == 0 && !other.IsBuilt(1) && other.Page(0).Visible);
+                other.Header.SelectedIndex = 1;
+                CheckTrue("…and a click on its tab tries again", attempts == 2 && other.IsBuilt(1) && other.Page(1).Visible && !other.Page(0).Visible);
+                bool refused = false;
+                try { other.Page(2); } catch (InvalidOperationException) { refused = true; }
+                CheckTrue("A builder asking for its own page is refused, not run again and again", refused && !other.IsBuilt(2));
+                other.AddPage("Never", () => { throw new InvalidOperationException("never"); });
+                CheckTrue("Select says when its page could not be built, and when it is shown", !other.Select(3) && other.Header.SelectedIndex == 1 && other.Select(0) && other.Page(0).Visible);
                 host.Close(); host.Dispose();
             });
         }

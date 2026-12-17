@@ -46,6 +46,8 @@ namespace Sidralune.Devices.Automation
         public bool GuidingWanted;
         /// <summary>Drift correction for unguided light frames, kept through the sequence (its reference is the field's first frame).</summary>
         public DriftCorrector Drift;
+        /// <summary>The meridian flip trigger's state through the sequence.</summary>
+        public readonly MeridianFlipState Flip = new MeridianFlipState();
 
         /// <summary>
         /// Before a light frame, guiding as the sequence wants it: a lost star (a cloud) is waited for, and guiding that
@@ -745,18 +747,87 @@ namespace Sidralune.Devices.Automation
         }
     }
 
+    /// <summary>What the meridian flip trigger knows during a sequence.</summary>
+    public class MeridianFlipState
+    {
+        /// <summary>Each target's own state: a sequence going from one target to another keeps them apart.</summary>
+        public readonly Dictionary<SequenceTarget, TargetFlip> Targets = new Dictionary<SequenceTarget, TargetFlip>();
+        /// <summary>The log has said that the mount does not report its pier side.</summary>
+        public bool ToldUnknown;
+
+        public TargetFlip For(SequenceTarget t)
+        {
+            TargetFlip f;
+            if (!Targets.TryGetValue(t, out f)) Targets[t] = f = new TargetFlip();
+            return f;
+        }
+    }
+
+    /// <summary>A target's meridian flip: seen east of the meridian (for a mount that does not report its side), how many times it was slewed to again, and the time before which it is not again.</summary>
+    public class TargetFlip
+    {
+        public bool SeenEast;
+        public int Tries;
+        public DateTime NextTry;
+    }
+
     public class MeridianFlipTrigger : SequenceTrigger
     {
+        /// <summary>A flip that left the mount on the same side of the pier is tried again after this many minutes.</summary>
+        public const double RetryMinutes = 10;
+        /// <summary>A mount that does not report its pier side is slewed to its target this many times (it cannot be told whether it flipped).</summary>
+        public const int UnknownSideTries = 2;
         public double MinutesAfterMeridian { get; set; } = 5;
         public override string Title => Lang.T("Meridian flip {0} min after transit", MinutesAfterMeridian);
         public override async Task Check(SequenceContext ctx, SequenceItem current, CancellationToken ct)
         {
             var tel = ctx.Devices.Telescope;
-            if (tel == null || ctx.Target == null || !MeridianFlip.IsDue(tel, MinutesAfterMeridian)) return;
+            var flip = ctx.Flip;
+            if (tel == null || ctx.Target == null) return;
+            // the wait after a try is the target's: another target due meanwhile is flipped at once
+            var f = flip.For(ctx.Target);
+            if (DateTime.UtcNow < f.NextTry) return;
+            int tries = f.Tries;
+            var side = MeridianFlip.Side(tel);
+            double past = MeridianFlip.MinutesPastMeridian(tel, tel.RightAscension);
+            bool due;
+            if (side != PierSide.Unknown) due = side == PierSide.East && past >= MinutesAfterMeridian;
+            else
+            {
+                // a mount that does not say which side it is on: a target seen east of the meridian is slewed to again once
+                // it is past it, and once more later in case its own meridian limit is later (one first seen west of it
+                // was slewed to on the west side already)
+                if (!flip.ToldUnknown)
+                {
+                    ctx.Log(string.Format(System.Globalization.CultureInfo.InvariantCulture, "The mount does not report which side of the pier it is on: a target is slewed to again when it has crossed the meridian, and once more {0:0} min later, as it cannot be told whether it flipped. Set the trigger's minutes to at least the mount's own meridian limit", RetryMinutes));
+                    flip.ToldUnknown = true;
+                }
+                if (past < 0 && tries == 0) f.SeenEast = true;
+                due = f.SeenEast && tries < UnknownSideTries && past >= MinutesAfterMeridian;
+            }
+            if (!due) return;
+            // counted before the slew: a flip whose slew fails waits too, rather than being tried before every frame
+            f.Tries = tries + 1;
+            f.NextTry = DateTime.UtcNow.AddMinutes(RetryMinutes);
             ctx.Log("Performing meridian flip");
             var app = new SkyContext(ctx.Site, AstroTime.Now).IcrsToApparent(ctx.Target.RaDeg * AstroMath.Deg2Rad, ctx.Target.DecDeg * AstroMath.Deg2Rad);
             // re-centre before guiding resumes, as after unsafe conditions
             await MeridianFlip.Perform(tel, app.RaHours, app.DecDeg, ctx.Devices.Guider, ct, () => new CenterTarget().Run(ctx, ct));
+            f.NextTry = DateTime.UtcNow.AddMinutes(RetryMinutes);
+            if (side == PierSide.Unknown)
+            {
+                ctx.Log(f.Tries < UnknownSideTries
+                    ? string.Format(System.Globalization.CultureInfo.InvariantCulture, "Slewed to the target again; the mount does not say whether it flipped: once more in {0:0} min", RetryMinutes)
+                    : "Slewed to the target again for the last time");
+                return;
+            }
+            // some drivers tell the new side a moment after the slew
+            var now = MeridianFlip.Side(tel);
+            for (int k = 0; k < 10 && now == side; k++) { await Task.Delay(500, ct); now = MeridianFlip.Side(tel); }
+            if (now == side)
+                // the mount's own meridian limit is later: slewing again before each frame would only waste the night
+                ctx.Log(string.Format(System.Globalization.CultureInfo.InvariantCulture, "The mount stayed on the same side of the pier (its own meridian limit may be later): trying again in {0:0} min", RetryMinutes));
+            else ctx.Log("Meridian flip done");
         }
     }
 

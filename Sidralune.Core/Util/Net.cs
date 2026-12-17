@@ -127,6 +127,9 @@ namespace Sidralune.Core.Util
                         done += n;
                         if (progress != null) progress(done, total);
                     }
+                    // a connection closed part way can end the stream without an error: a cut-off file is not kept
+                    if (total >= 0 && done != total)
+                        throw new IOException(string.Format(System.Globalization.CultureInfo.InvariantCulture, "The download ended after {0} of {1} bytes", done, total));
                 }
             }
             catch
@@ -220,6 +223,8 @@ namespace Sidralune.Core.Util
                 try { text = Net.GetString(url(_places[k]), timeoutMs, ct); }
                 catch (WebException ex) when (!last && Net.Unavailable(ex) && !StopRequest.Or(ct).IsCancellationRequested)
                 {
+                    // the error's answer closed, so its connection is free again
+                    ex.Response?.Close();
                     Log.Warn("Net", Host(_places[k]) + " failed (" + ex.Message + "), trying " + next);
                     continue;
                 }

@@ -252,7 +252,7 @@ namespace Sidralune.Views
                 // a video split by Max frames per file opens at its first part; frames written as images open together
                 bool video = output[0].EndsWith(".ser", StringComparison.OrdinalIgnoreCase) || output[0].EndsWith(".avi", StringComparison.OrdinalIgnoreCase);
                 var files = output;
-                _tabs.Select(1);
+                if (!_tabs.Select(1)) return; // the page could not be built (said already)
                 // pre-processed: the dark is taken already
                 _openLuckyProcessed(() => video ? FrameSourceFactory.Open(files[0]) : FrameSourceFactory.Open(files), () =>
                 {
@@ -392,7 +392,7 @@ namespace Sidralune.Views
                         }
             }, ButtonKind.Normal);
             // the toolbar waits for the stack, this button for a deconvolution running in Sharpen & deconvolve as well
-            _sharpJob.Guard(btn(T("Sharpen →"), Icons.Right, () => { if (stacked()) { _tabs.Select(2); SetSharpenImage(result.Stacks[shown], resultPath); } }, ButtonKind.Subtle));
+            _sharpJob.Guard(btn(T("Sharpen →"), Icons.Right, () => { if (stacked() && _tabs.Select(2)) SetSharpenImage(result.Stacks[shown], resultPath); }, ButtonKind.Subtle));
             viewer.PaintOverlay += (g, map) =>
             {
                 if (result == null || viewer.Image != result.Reference && viewer.Image != stack) return;

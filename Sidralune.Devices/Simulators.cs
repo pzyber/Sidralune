@@ -95,6 +95,12 @@ namespace Sidralune.Devices.Simulators
         public double SlewRateDegPerSec = 4.0;
         /// <summary>Pointing model error (deg) injected for plate-solving/centering tests.</summary>
         public double PointingErrorRa = 0.0, PointingErrorDec = 0.0;
+        /// <summary>Off: the mount does not say which side of the pier it is on (SideOfPier is Unknown), as plain LX200 mounts.</summary>
+        public bool ReportsPierSide = true;
+        /// <summary>The mount's own meridian limit (minutes past the meridian): a slew from the east side to a target closer to the meridian keeps that side.</summary>
+        public double OwnFlipLimitMinutes;
+        /// <summary>The side the mount is on, whether or not it reports it (the simulated cameras' view turns with it).</summary>
+        public PierSide TrueSideOfPier { get { lock (_lock) return _pier; } }
 
         public const double SiderealDegPerSec = 15.0410686 / 3600;
         /// <summary>Guide rates (deg/s), 0.5× sidereal unless set.</summary>
@@ -294,7 +300,7 @@ namespace Sidralune.Devices.Simulators
         public TrackingRate TrackingRate { get; set; } = TrackingRate.Sidereal;
         public bool AtPark => _atPark;
         /// <summary>The side chosen at the last slew: a German mount keeps it while tracking through the meridian, until it flips.</summary>
-        public PierSide SideOfPier { get { lock (_lock) return _pier; } }
+        public PierSide SideOfPier { get { lock (_lock) return ReportsPierSide ? _pier : PierSide.Unknown; } }
 
         /// <summary>
         /// For tests: the mount on a side of the pier where it points, as a meridian flip back to the same coordinates
@@ -384,6 +390,8 @@ namespace Sidralune.Devices.Simulators
         public PierSide DestinationSideOfPier(double raHours, double decDeg)
         {
             double ha = AstroMath.NormalizeHours(Lst() - raHours);
+            // a mount with a later limit of its own stays on the east side for a target just past the meridian
+            if (_pier == PierSide.East && ha * 60 < OwnFlipLimitMinutes) return PierSide.East;
             return ha < 12 ? PierSide.West : PierSide.East; // west of meridian -> pier side west (counterweight east)
         }
     }
@@ -746,7 +754,7 @@ namespace Sidralune.Devices.Simulators
             _last = null;
             RaiseStateChanged();
             double ra0 = Mount != null ? Mount.TrueRa : 0, dec0 = Mount != null ? Mount.TrueDec : 0;
-            double rot = RotationDeg + (Mount != null && Mount.SideOfPier == PierSide.East ? 180 : 0) + (OnRotator && Rotator != null ? Rotator.Position : 0)
+            double rot = RotationDeg + (Mount != null && Mount.TrueSideOfPier == PierSide.East ? 180 : 0) + (OnRotator && Rotator != null ? Rotator.Position : 0)
                 + (Mount != null ? Mount.TrueRotationOffsetDeg : 0);
             Task.Run(async () =>
             {

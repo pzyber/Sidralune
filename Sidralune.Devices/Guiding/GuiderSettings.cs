@@ -138,11 +138,9 @@ namespace Sidralune.Devices.Guiding
             path = path ?? DefaultPath;
             try
             {
-                if (File.Exists(path))
-                {
-                    var s = Json.PopulateType(typeof(GuiderSettings), Json.Parse(File.ReadAllText(path))) as GuiderSettings;
-                    if (s != null) return s;
-                }
+                // a damaged file is put aside and its backup read
+                var s = SettingsFile.Read(path, t => Json.PopulateType(typeof(GuiderSettings), Json.Parse(t)) as GuiderSettings, "Guider");
+                if (s != null) return s;
             }
             catch (Exception ex) { Log.Warn("Guider", "Could not read the guider settings: " + ex.Message); }
             return new GuiderSettings();
@@ -150,7 +148,7 @@ namespace Sidralune.Devices.Guiding
 
         public void Save(string path = null)
         {
-            try { File.WriteAllText(path ?? DefaultPath, Json.Serialize(this, true)); }
+            try { SettingsFile.Write(path ?? DefaultPath, Json.Serialize(this, true)); }
             catch (Exception ex) { Log.Warn("Guider", "Could not save the guider settings: " + ex.Message); }
         }
     }

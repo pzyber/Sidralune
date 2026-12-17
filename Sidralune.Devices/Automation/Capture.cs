@@ -119,7 +119,14 @@ namespace Sidralune.Devices.Automation
             var cam = Devices.Camera;
             if (cam == null) throw new InvalidOperationException("No camera connected");
             if (!string.IsNullOrEmpty(r.Filter) && Devices.FilterWheel != null) await SetFilter(r.Filter, ct);
-            if (cam.MaxBin >= r.Bin) { cam.BinX = r.Bin; cam.BinY = r.Bin; }
+            // binning the camera cannot do: the most it can, the frame's size, the file name and the header following it
+            if (cam.MaxBin < r.Bin)
+            {
+                int most = Math.Max(1, cam.MaxBin);
+                Log.Info("Camera", string.Format(CultureInfo.InvariantCulture, "The camera bins at most {0}x{0}: binning {0}x{0} instead of {1}x{1}", most, r.Bin));
+                r.Bin = most;
+            }
+            cam.BinX = r.Bin; cam.BinY = r.Bin;
             if (r.SubFrame != null) { cam.StartX = r.SubFrame[0] / r.Bin; cam.StartY = r.SubFrame[1] / r.Bin; cam.NumX = r.SubFrame[2] / r.Bin; cam.NumY = r.SubFrame[3] / r.Bin; }
             else { cam.StartX = 0; cam.StartY = 0; cam.NumX = cam.SensorWidth / r.Bin; cam.NumY = cam.SensorHeight / r.Bin; }
             if (r.Gain >= 0 && cam.HasGain) cam.Gain = r.Gain;
@@ -173,6 +180,9 @@ namespace Sidralune.Devices.Automation
                 FrameCounter++;
                 res.Path = BuildPath(img, r, res.Hfr);
                 if (guiding != null && guiding.Bad) res.Path = Path.Combine(Path.GetDirectoryName(res.Path), Path.GetFileNameWithoutExtension(res.Path) + "_BADGUIDING" + Path.GetExtension(res.Path));
+                // a file pattern that names two frames alike (no $DATETIME, and the frame number starts again after a
+                // restart) does not let the second replace the first
+                res.Path = Unused(res.Path);
                 Directory.CreateDirectory(Path.GetDirectoryName(res.Path));
                 ImageFile.Save(res.Path, img, SaveFormat);
                 img.SourcePath = res.Path;
@@ -493,6 +503,18 @@ namespace Sidralune.Devices.Automation
             return Path.Combine(ImageFolder, p + ext);
         }
 
+        /// <summary>The path, or the first free one with " (2)", " (3)"… added, as for videos: a frame never replaces another.</summary>
+        internal static string Unused(string path)
+        {
+            if (!File.Exists(path)) return path;
+            string dir = Path.GetDirectoryName(path), name = Path.GetFileNameWithoutExtension(path), ext = Path.GetExtension(path);
+            for (int i = 2; ; i++)
+            {
+                string p = Path.Combine(dir, name + " (" + i + ")" + ext);
+                if (!File.Exists(p)) return p;
+            }
+        }
+
         private static string Safe(string s) => string.Concat(s.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c)).Replace(' ', '_');
     }
 
@@ -646,11 +668,13 @@ namespace Sidralune.Devices.Automation
             {
                 ct.ThrowIfCancellationRequested();
                 Status?.Invoke(Lang.T("Centering attempt {0}", attempt));
-                var cap = await Capture.Expose(new ExposureRequest { Seconds = Exposure, Bin = Bin, Save = false, FrameType = "SNAPSHOT" }, ct);
+                var req = new ExposureRequest { Seconds = Exposure, Bin = Bin, Save = false, FrameType = "SNAPSHOT" };
+                var cap = await Capture.Expose(req, ct);
                 var opt = Solve;
                 opt.HintRa = raJ2000Deg; opt.HintDec = decJ2000Deg;
                 var cam = Capture.Devices.Camera;
-                opt.ScaleHint = 206.265 * cam.PixelSizeX * Bin / Capture.Devices.FocalLengthMm;
+                // the binning the frame was taken at (the most the camera can, when that is less than asked)
+                opt.ScaleHint = 206.265 * cam.PixelSizeX * req.Bin / Capture.Devices.FocalLengthMm;
                 Capture.Devices.PrepareSolve(opt, cam);
                 var sr = await Task.Run(() => PlateSolver.Solve(cap.Image, opt, null, ct), ct);
                 if (!sr.Success) { Status?.Invoke(Lang.T("Plate solve failed: {0}", sr.Message)); continue; }
@@ -730,13 +754,15 @@ namespace Sidralune.Devices.Automation
                     double ra = AstroMath.NormalizeHours(tel.RightAscension + StepDeg / 15);
                     await Centering.Slew(tel, ra, tel.Declination, ct);
                 }
-                var cap = await Capture.Expose(new ExposureRequest { Seconds = Exposure, Bin = Bin, Save = false, FrameType = "SNAPSHOT" }, ct);
+                var req = new ExposureRequest { Seconds = Exposure, Bin = Bin, Save = false, FrameType = "SNAPSHOT" };
+                var cap = await Capture.Expose(req, ct);
                 var cam = Capture.Devices.Camera;
                 var opt = Solve;
                 var ctx = new SkyContext(site, AstroTime.Now);
                 var guess = ctx.ApparentToIcrs(tel.RightAscension * AstroMath.Hour2Rad, tel.Declination * AstroMath.Deg2Rad);
                 opt.HintRa = guess.RaHours * 15; opt.HintDec = guess.DecDeg; opt.SearchRadius = 10;
-                opt.ScaleHint = 206.265 * cam.PixelSizeX * Bin / Capture.Devices.FocalLengthMm;
+                // the binning the frame was taken at (the most the camera can, when that is less than asked)
+                opt.ScaleHint = 206.265 * cam.PixelSizeX * req.Bin / Capture.Devices.FocalLengthMm;
                 Capture.Devices.PrepareSolve(opt, cam);
                 var sr = await Task.Run(() => PlateSolver.Solve(cap.Image, opt, null, ct), ct);
                 if (!sr.Success) throw new InvalidOperationException(Lang.T("Plate solving failed at point {0}: {1}", k + 1, sr.Message));
@@ -827,6 +853,12 @@ namespace Sidralune.Devices.Automation
         public static double MinutesPastMeridian(ITelescope tel, double raHours) => AstroMath.NormalizeDeg180((tel.SiderealTime - raHours) * 15) * 4;
 
         public static bool IsDue(ITelescope tel, double minutesAfter = 5) => tel.SideOfPier == PierSide.East && MinutesPastMeridian(tel, tel.RightAscension) >= minutesAfter;
+
+        /// <summary>The side of the pier the mount says it is on, or Unknown when it does not say (or cannot be asked).</summary>
+        public static PierSide Side(ITelescope tel)
+        {
+            try { return tel.SideOfPier; } catch { return PierSide.Unknown; }
+        }
 
         /// <summary>
         /// Flip by re-slewing to the current target; the mount chooses the other pier side when past the meridian.

@@ -130,6 +130,62 @@ namespace Sidralune.Tests
             CheckTrue("Disconnected", !mount.Connected);
         }
 
+        [TestMethod]
+        public void TestLx200LowPrecision()
+        {
+            // an older LX200 mount that stays in low precision (HH:MM.T and sDD*MM) and does not say its pier side; commands
+            // sent from a thread in Windows' Swedish culture (decimal comma) still have a decimal point
+            int port;
+            var listener = Listen(out port);
+            var log = new List<string>();
+            var server = new Thread(() =>
+            {
+                using (var c = listener.AcceptTcpClient())
+                using (var ns = c.GetStream())
+                {
+                    var cmd = new StringBuilder();
+                    var buf = new byte[1];
+                    Action<string> reply = r => { var b = Encoding.ASCII.GetBytes(r); ns.Write(b, 0, b.Length); };
+                    while (true)
+                    {
+                        int n;
+                        try { n = ns.Read(buf, 0, 1); } catch { break; }
+                        if (n <= 0) break;
+                        cmd.Append((char)buf[0]);
+                        if (buf[0] != '#') continue;
+                        string s = cmd.ToString(); cmd.Clear();
+                        lock (log) log.Add(s);
+                        if (s == ":GR#") reply("05:34.5#");
+                        else if (s == ":GD#") reply("+22*00#");
+                        else if (s == ":GVP#") reply("Autostar#");
+                        else if (s.StartsWith(":Sr") || s.StartsWith(":Sd")) reply("1");
+                        else if (s == ":MS#") { if (log.Any(l => l.StartsWith(":Sd-8"))) reply("1Object below horizon#"); else reply("0"); }
+                        else if (s == ":GU#") reply("#");
+                    }
+                }
+            }) { IsBackground = true };
+            server.Start();
+            var mount = new Lx200Telescope(new DeviceInfo { Kind = DeviceKind.Telescope, Protocol = DeviceProtocol.Lx200, Address = "127.0.0.1:" + port });
+            var culture = Thread.CurrentThread.CurrentCulture;
+            try
+            {
+                mount.Connect();
+                CheckTrue("Stays in low precision, not OnStep", mount.Connected && !mount.IsOnStep && log.Contains(":U#"));
+                Check("Low-precision right ascension (h)", mount.RightAscension, 5 + 34.5 / 60, 1e-9);
+                Thread.CurrentThread.CurrentCulture = new System.Globalization.CultureInfo("sv-SE");
+                mount.SlewToCoordinatesAsync(6.5 + 12.34 / 60 / 60, 10.25);
+                CheckTrue("Slew commands in low precision with a decimal point", log.Contains(":Sr06:30.2#") && log.Contains(":Sd+10*15#"), string.Join(" ", log.Where(l => l.StartsWith(":S"))));
+                mount.SyncToCoordinates(5.9999, -0.004);
+                CheckTrue("59.99 minutes is the next hour, not 60.0; Dec rounded to the minute", log.Contains(":Sr06:00.0#") && log.Contains(":Sd-00*00#"), string.Join(" ", log.Where(l => l.StartsWith(":S"))));
+                string why = null;
+                try { mount.SlewToCoordinatesAsync(1, -85); } catch (InvalidOperationException ex) { why = ex.Message; }
+                CheckTrue("A refused goto says why, read with the refusal", why != null && why.EndsWith("Object below horizon"), why);
+                Check("Right ascension read again after the refusal (nothing left over)", mount.RightAscension, 5 + 34.5 / 60, 1e-9);
+                CheckTrue("The pier side is not known", mount.SideOfPier == PierSide.Unknown);
+            }
+            finally { Thread.CurrentThread.CurrentCulture = culture; mount.Disconnect(); listener.Stop(); }
+        }
+
         // ------------------------------------------------------------------ PHD2
 
         private class FakePhd2

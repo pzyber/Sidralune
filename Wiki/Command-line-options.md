@@ -30,7 +30,7 @@ Sidralune.exe --screenshot <file.png> [--view <key>] [--time <ISO 8601>] [--sim]
 | `--script <file.cs>` | Runs a C# script in the Scripts workspace before capturing (see below) | |
 | `--lang <code>` | The interface language for this run: `en`, a language code such as `sv`, `de`, `fr` or `pl` (see [Languages](Settings#languages)), or `qps` for the pseudo-language that shows untranslated text and tight layouts. It is not saved. Also works without `--screenshot` | The language in **Settings → Appearance** |
 
-In screenshot mode the window is created off-screen and not shown in the taskbar, catalogues are loaded synchronously, and your normal settings (sites, equipment) are used. The window is rendered and saved after the wait time, then Sidralune exits.
+In screenshot mode the window is created off-screen and not shown in the taskbar, catalogues are loaded synchronously, and your normal settings (sites, equipment) are used but not changed: nothing is saved. The window is rendered and saved after the wait time, then Sidralune exits.
 
 `--script` only takes effect together with `--screenshot`.
 
@@ -99,4 +99,4 @@ Combined with `--wait`, this makes repeatable screenshots of any workspace, and 
 
 - Paths with spaces must be quoted.
 - The exit code is 0 on success. Errors are written to the log in `%LOCALAPPDATA%\Sidralune\Logs`.
-- Screenshot mode uses and updates your normal settings: like a normal exit, closing the window remembers the last workspace and disconnects devices.
+- Screenshot mode uses your normal settings and leaves them as they are: the workspace shown is not remembered as the last one, and nothing else is saved. Devices connected with `--sim` are disconnected when it exits.

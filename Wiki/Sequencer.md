@@ -110,7 +110,7 @@ Triggers are checked between exposures. Tick the ones you want in the **Triggers
 | Trigger | When it fires | What it does |
 |---|---|---|
 | **Park and close when unsafe** | The safety monitor reports unsafe (rain, clouds, wind) | Stops guiding, parks the mount, closes the dome, waits until conditions are safe again (checking every 30 s), then reopens, unparks and continues |
-| **Meridian flip 5 min after transit** | A German equatorial mount on the east side of the pier is tracking a target that passed the meridian 5 minutes ago | Stops guiding, re-slews to the target so the mount flips to the west side, re-centres by plate solving and resumes guiding |
+| **Meridian flip 5 min after transit** | A German equatorial mount on the east side of the pier is tracking a target that passed the meridian 5 minutes ago | Stops guiding, re-slews to the target so the mount flips to the west side, re-centres by plate solving and resumes guiding. A mount that does not report its pier side is slewed to the target again after it crosses the meridian and once more 10 minutes later; a flip that leaves a mount reporting its side where it was is tried again every 10 minutes. See [Meridian flips](Observatory-and-devices#meridian-flips) |
 | **Autofocus when HFR rises 15%** | The median half-flux radius of the last 5 frames is 15% above the value measured at the last autofocus | Runs autofocus |
 
 The sequencing engine also provides **Autofocus after 1.5 °C change** (temperature-compensating refocus) and **Autofocus every 30 exposures**. They are available to [scripts](Scripting-and-data-analysis) through `Sidralune.Devices.Automation`.

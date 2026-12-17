@@ -123,7 +123,7 @@ namespace Sidralune.Views
 
         private new void Load()
         {
-            try { if (File.Exists(DataPath)) _data = (PlannerData)Json.PopulateType(typeof(PlannerData), Json.Parse(File.ReadAllText(DataPath))) ?? new PlannerData(); }
+            try { _data = SettingsFile.Read(DataPath, t => (PlannerData)Json.PopulateType(typeof(PlannerData), Json.Parse(t)), "Planner") ?? _data; }
             catch (Exception ex) { Log.Warn("Planner", ex.Message); }
             // lists saved before unknown values were read back correctly have sizes of 0 where the size is unknown (stars)
             foreach (var e in _data.Lists.SelectMany(l => l.Entries)) if (e.SizeArcmin <= 0) e.SizeArcmin = double.NaN;
@@ -138,7 +138,7 @@ namespace Sidralune.Views
             }
         }
 
-        private void Save() { try { File.WriteAllText(DataPath, Json.Serialize(_data, true)); } catch (Exception ex) { Log.Warn("Planner", ex.Message); } }
+        private void Save() { try { SettingsFile.Write(DataPath, Json.Serialize(_data, true)); } catch (Exception ex) { Log.Warn("Planner", ex.Message); } }
 
         private ObservingList Active => _data.Lists[Math.Max(0, Math.Min(_data.Active, _data.Lists.Count - 1))];
 

@@ -46,6 +46,7 @@ namespace Sidralune.AppTests
                 {
                     // as Program.Main does
                     Thread.CurrentThread.CurrentCulture = CultureInfo.InvariantCulture;
+                    CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
                     try { Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false); } catch (InvalidOperationException) { }
                     AppState.Load();
                     AppState.Settings.ImageFolder = Path.Combine(Root, "Images");

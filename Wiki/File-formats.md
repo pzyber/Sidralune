@@ -91,6 +91,7 @@ CSV files always use a full stop as the decimal separator and a comma as the fie
 | `settings.json` | Sites, equipment, observer details, preferences | `%LOCALAPPDATA%\Sidralune\Settings` |
 | `planner.json` | Observing lists and logbook | `%LOCALAPPDATA%\Sidralune\Settings` |
 | `guider.json` | The Sidralune guider's settings and its last calibration | `%LOCALAPPDATA%\Sidralune\Settings` |
+| `.bak`, `.damaged` | Beside each of the three files above: the version saved before (`.bak`), and a copy of a file that could not be read (`.damaged`) | `%LOCALAPPDATA%\Sidralune\Settings` |
 | `.sdstack` | Deep-sky stacking file lists | Wherever you save them |
 | `.json` sequence | Sequencer instruction trees | Wherever you save them |
 | `.cs` | C# scripts | `%LOCALAPPDATA%\Sidralune\Data\Scripts` by default |

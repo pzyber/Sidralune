@@ -20,6 +20,11 @@ namespace Sidralune
             Application.ThreadException += (s, e) => ReportCrash(e.Exception);
             AppDomain.CurrentDomain.UnhandledException += (s, e) => ReportCrash(e.ExceptionObject as Exception);
             Thread.CurrentThread.CurrentCulture = System.Globalization.CultureInfo.InvariantCulture;
+            // the threads started later too (background tasks, devices, the guider): numbers in commands to the devices,
+            // the logs and status texts have a decimal point whatever Windows' own language
+            System.Globalization.CultureInfo.DefaultThreadCurrentCulture = System.Globalization.CultureInfo.InvariantCulture;
+            // screenshot mode uses the settings and lists as they are, and leaves them so
+            if (ArgValue(args, "--screenshot") != null) Core.Util.SettingsFile.ReadOnly = true;
 
             AppState.Load();
             Lang.Use(ArgValue(args, "--lang") ?? AppState.Settings.Language);
