@@ -167,6 +167,34 @@ namespace Sidralune.UI
             };
         }
 
+        [DllImport("user32.dll")] private static extern IntPtr SendMessage(IntPtr hwnd, int msg, IntPtr w, IntPtr l);
+
+        /// <summary>
+        /// Shows a page in a container (<paramref name="change"/> makes it visible) without it being drawn bit by bit. On a page
+        /// shown for the first time Windows draws each control as its window is made, before the page is laid out (a control
+        /// at its first size and place for a moment) and before the theme covers its scroll bars (grey bars). The container
+        /// keeps what it showed until the page is laid out and its scroll bars are covered, and is then drawn once.
+        /// </summary>
+        public static void ShowAtOnce(Control container, Action change)
+        {
+            if (!container.IsHandleCreated || !IsWindowVisible(container.Handle)) { change(); return; }
+            SendMessage(container.Handle, 0x000B, IntPtr.Zero, IntPtr.Zero); // WM_SETREDRAW off
+            try { change(); }
+            finally
+            {
+                SendMessage(container.Handle, 0x000B, (IntPtr)1, IntPtr.Zero);
+                // the covers over the page's scroll bars are put on the form by messages of their own: drawn after those
+                ScrollOverlays.SyncAll();
+                container.BeginInvoke(new Action(() =>
+                {
+                    if (container.IsDisposed || !container.IsHandleCreated) return;
+                    ScrollOverlays.SyncAll();
+                    ScrollOverlays.PaintNow();
+                    RedrawWindow(container.Handle, IntPtr.Zero, IntPtr.Zero, 0x0001 | 0x0004 | 0x0400 | 0x0080 | 0x0100); // RDW_INVALIDATE | RDW_ERASE | RDW_FRAME | RDW_ALLCHILDREN | RDW_UPDATENOW
+                }));
+            }
+        }
+
         /// <summary>Use the Explorer dark theme for native scrollbars and common controls.</summary>
         public static void DarkNative(Control c)
         {
@@ -692,8 +720,22 @@ namespace Sidralune.UI
         private static void HookComboList(ComboBox cb)
         {
             ScrollPainter list = null;
+            // until it is first opened, the list's scroll bar is not set with every item put in it, but once, when it opens
+            IntPtr closed = IntPtr.Zero;
+            Action defer = () =>
+            {
+                var info = new COMBOBOXINFO { cbSize = Marshal.SizeOf(typeof(COMBOBOXINFO)) };
+                if (!GetComboBoxInfo(cb.Handle, ref info) || info.hwndList == IntPtr.Zero) return;
+                closed = info.hwndList;
+                SystemColorHook.DeferScrollBar(closed);
+            };
+            Action opened = () => { if (closed != IntPtr.Zero) SystemColorHook.SetDeferredScrollBar(closed); closed = IntPtr.Zero; };
+            if (cb.IsHandleCreated) defer();
+            cb.HandleCreated += (s, e) => defer();
+            cb.HandleDestroyed += (s, e) => { if (closed != IntPtr.Zero) SystemColorHook.ForgetScrollBar(closed); closed = IntPtr.Zero; };
             cb.DropDown += (s, e) =>
             {
+                opened();
                 try
                 {
                     var info = new COMBOBOXINFO { cbSize = Marshal.SizeOf(typeof(COMBOBOXINFO)) };
@@ -1124,7 +1166,14 @@ namespace Sidralune.UI
                 {
                     // owner-draw so the closed box and the list follow the palette everywhere
                     cb.DrawMode = DrawMode.OwnerDrawFixed;
-                    cb.ItemHeight = Math.Max(cb.ItemHeight, 18);
+                    // setting it makes the window if there is none yet: left until there is
+                    if (cb.IsHandleCreated) cb.ItemHeight = Math.Max(cb.ItemHeight, 18);
+                    else
+                    {
+                        EventHandler made = null;
+                        made = (s, e) => { cb.HandleCreated -= made; cb.ItemHeight = Math.Max(cb.ItemHeight, 18); };
+                        cb.HandleCreated += made;
+                    }
                     cb.DrawItem += (s, e) =>
                     {
                         var pal = Current;

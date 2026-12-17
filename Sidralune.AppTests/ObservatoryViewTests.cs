@@ -1,4 +1,5 @@
-using System;
+﻿using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Windows.Forms;
@@ -7,6 +8,7 @@ using Sidralune.Core.Mathematics;
 using Sidralune.Devices;
 using Sidralune.Devices.Automation;
 using Sidralune.Devices.Guiding;
+using Sidralune.Devices.Native;
 using Sidralune.Devices.Simulators;
 using Sidralune.Tests;
 using Sidralune.UI;
@@ -77,6 +79,88 @@ namespace Sidralune.AppTests
                 CheckTrue("A busy maker is not searched, and its camera stays, unmarked", asked != null && asked.SequenceEqual(new[] { "asi" }) && combo.Items.Contains(zwo) && !zwo.Missing,
                     string.Join(", ", combo.Items.OfType<DeviceInfo>().Select(d => d.Name)));
             });
+        }
+
+        // a maker whose SDK takes until Go is set to search, and finds the cameras in Found
+        private class SlowProvider : INativeCameraProvider
+        {
+            public readonly ManualResetEventSlim Go = new ManualResetEventSlim();
+            public string[] Found = new string[0];
+            public int Searches;
+            public string Name => "Slow";
+            public string Prefix => "slow";
+            public bool Initialize(string vendorFolder) => true;
+            public bool Available => true;
+            public string Problem => null;
+            public string Version => null;
+            public List<DeviceInfo> Find(DeviceKind kind)
+            {
+                Interlocked.Increment(ref Searches);
+                Go.Wait(30000);
+                return Found.Select(n => Camera(kind, n)).ToList();
+            }
+            public ICamera Create(DeviceInfo info) { throw new NotSupportedException(); }
+            public static DeviceInfo Camera(DeviceKind kind, string name) => new DeviceInfo { Kind = kind, Protocol = DeviceProtocol.Native, Name = name, Address = "slow:" + name + "#1" };
+        }
+
+        [TestMethod]
+        public void TestCamerasSearchedInTheBackground()
+        {
+            // a maker's SDK can take seconds to load and search: the Equipment page does it in the background, not making
+            // the window wait, and the camera rows get what it found when it is done
+            var slow = new SlowProvider { Found = new[] { "Plugged in" } };
+            var profile = OnUi(() => AppState.Profile);
+            var kept = OnUi(() => profile.Devices.ToList());
+            ObservatoryView fresh = null;
+            try
+            {
+                OnUi(() => Dm.DisconnectAll());
+                NativeDrivers.UseProviders(new INativeCameraProvider[] { slow });
+                OnUi(() =>
+                {
+                    profile.Remember(SlowProvider.Camera(DeviceKind.Camera, "Plugged in"));
+                    profile.Remember(SlowProvider.Camera(DeviceKind.GuideCamera, "Pulled out"));
+                });
+                fresh = OnUi(() => new ObservatoryView { Size = new System.Drawing.Size(1500, 900) });
+                Func<string, ComboBox> row = title => OnUi(() =>
+                {
+                    // the equipment table's row, listing devices (the profile card has a Camera row too, of camera models)
+                    var l = All(fresh).OfType<Label>().First(x => x.Text == title && x.Parent is TableLayoutPanel &&
+                        (((TableLayoutPanel)x.Parent).GetControlFromPosition(1, ((TableLayoutPanel)x.Parent).GetRow(x)) as ComboBox)?.Items.OfType<DeviceInfo>().Any() == true);
+                    var t = (TableLayoutPanel)l.Parent;
+                    return (ComboBox)t.GetControlFromPosition(1, t.GetRow(l));
+                });
+                var camera = row("Camera");
+                var guide = row("Guide camera");
+                Func<ComboBox, List<DeviceInfo>> natives = c => OnUi(() => c.Items.OfType<DeviceInfo>().Where(d => d.Protocol == DeviceProtocol.Native).ToList());
+                CheckTrue("The page is built while the SDK is still searching", WaitFor(() => slow.Searches == 1) && !slow.Go.IsSet);
+                CheckTrue("Meanwhile the remembered cameras are offered and chosen, not marked as not found",
+                    OnUi(() => ((DeviceInfo)camera.SelectedItem).Name == "Plugged in" && ((DeviceInfo)guide.SelectedItem).Name == "Pulled out") && natives(camera).Concat(natives(guide)).All(d => !d.Missing),
+                    OnUi(() => camera.Text + " / " + guide.Text));
+                // opening a list while the first search runs does not start another, which would make the window wait for the SDK
+                OnUi(() => Call(camera, "OnDropDown", EventArgs.Empty));
+                CheckTrue("Opening a camera list during the search searches no more", slow.Searches == 1, slow.Searches + " searches");
+                slow.Go.Set();
+                CheckTrue("When it is done, the guide camera row gets the camera found", WaitFor(() => natives(guide).Any(d => d.Name == "Plugged in")),
+                    string.Join(", ", natives(guide).Select(d => d.Name)));
+                CheckTrue("The camera row keeps the remembered camera, found, once and unmarked",
+                    natives(camera).Count(d => d.Name == "Plugged in") == 1 && !natives(camera).First(d => d.Name == "Plugged in").Missing && OnUi(() => ((DeviceInfo)camera.SelectedItem).Name == "Plugged in"),
+                    string.Join(", ", natives(camera).Select(d => d.Name + (d.Missing ? " (missing)" : ""))));
+                // (the text the box draws for it: a box not yet shown, without a window, keeps the text it had until it is)
+                CheckTrue("A remembered camera the search did not find is now marked, and stays chosen",
+                    OnUi(() => ((DeviceInfo)guide.SelectedItem).Name == "Pulled out" && ((DeviceInfo)guide.SelectedItem).Missing && guide.GetItemText(guide.SelectedItem).EndsWith("not found")), OnUi(() => guide.GetItemText(guide.SelectedItem)));
+                CheckTrue("Both rows came from one search", slow.Searches == 1, slow.Searches + " searches");
+            }
+            finally
+            {
+                slow.Go.Set();
+                NativeDrivers.UseProviders(null);
+                OnUi(() =>
+                {
+                    profile.Devices.Clear(); profile.Devices.AddRange(kept);
+                    if (fresh != null) fresh.Dispose();
+                });
+            }
         }
 
         [TestMethod]

@@ -139,6 +139,31 @@ namespace Sidralune.Views
             finally { combo.EndUpdate(); }
         }
 
+        // the first search of the makers' camera SDKs has ended: until then a remembered camera is not marked as not found
+        private bool _nativeSearched;
+
+        /// <summary>
+        /// The first search of the makers' camera SDKs, in the background: loading them takes seconds, in which the window
+        /// would not answer. The camera rows get what was found once it ends.
+        /// </summary>
+        private void SearchNative(Dictionary<DeviceKind, ComboBox> combos)
+        {
+            // as when a list is opened, a maker with a camera connected is not searched
+            var busy = new HashSet<string>(Dm.All.Where(d => d.Info != null && d.Info.Protocol == DeviceProtocol.Native && d.Connected)
+                .Select(d => Devices.Native.NativeDrivers.PrefixOf(d.Info.Address)), StringComparer.OrdinalIgnoreCase);
+            Task.Run(() =>
+            {
+                var found = Devices.Native.NativeDrivers.Discover(DeviceKind.Camera, busy);
+                MainForm.Instance.Post(() =>
+                {
+                    if (IsDisposed) return;
+                    _nativeSearched = true;
+                    foreach (var kind in new[] { DeviceKind.Camera, DeviceKind.GuideCamera })
+                        RescanNative(combos[kind], kind, (k, skip) => found.Select(d => new DeviceInfo { Kind = k, Protocol = d.Protocol, Name = d.Name, Address = d.Address, Description = d.Description }).ToList(), busy);
+                });
+            }).ContinueWith(t => Core.Util.Log.Warn("Devices", t.Exception.InnerException.Message), TaskContinuationOptions.OnlyOnFaulted);
+        }
+
         private Control BuildEquipment()
         {
             var panel = new Panel { Dock = DockStyle.Fill, AutoScroll = true };
@@ -156,11 +181,11 @@ namespace Sidralune.Views
                 int r = table.RowCount++;
                 table.RowStyles.Add(new RowStyle(SizeType.Absolute, 40));
                 var combo = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Dock = DockStyle.Fill, Margin = new Padding(4, 6, 4, 4) };
-                foreach (var d in Dm.Discover(kind, false)) combo.Items.Add(d);
+                foreach (var d in Dm.Discover(kind, false, false)) combo.Items.Add(d);
                 if (combo.Items.Count > 0) combo.SelectedIndex = 0;
                 combos[kind] = combo;
                 // cameras plugged in or out since: searched for again each time the list opens
-                if (kind == DeviceKind.Camera || kind == DeviceKind.GuideCamera) combo.DropDown += (s, e) => RescanNative(combo, kind);
+                if (kind == DeviceKind.Camera || kind == DeviceKind.GuideCamera) combo.DropDown += (s, e) => { if (_nativeSearched) RescanNative(combo, kind); };
                 // sized for the longer label so switching between Connect and Disconnect never re-lays out the table
                 var connect = new FlatButton(T("Disconnect"), Icons.Connect) { Margin = new Padding(4, 4, 4, 4) }; connect.AutoSizeToText();
                 int connectWidth = connect.Width;
@@ -298,11 +323,12 @@ namespace Sidralune.Views
                     if (r == null) continue;
                     var item = kv.Value.Items.OfType<DeviceInfo>().FirstOrDefault(d => d.Protocol == r.Protocol && d.Address == r.Address);
                     // a camera driven through its maker's SDK that the search did not find is not plugged in: still offered, as the rig's, marked
-                    if (item == null) { item = new DeviceInfo { Kind = kv.Key, Protocol = r.Protocol, Name = r.Name, Address = r.Address, Description = r.Description, Missing = r.Protocol == DeviceProtocol.Native }; kv.Value.Items.Add(item); }
+                    if (item == null) { item = new DeviceInfo { Kind = kv.Key, Protocol = r.Protocol, Name = r.Name, Address = r.Address, Description = r.Description, Missing = r.Protocol == DeviceProtocol.Native && _nativeSearched }; kv.Value.Items.Add(item); }
                     kv.Value.SelectedItem = item;
                 }
             };
             selectRemembered();
+            SearchNative(combos);
             AppState.ProfileChanged += (s, e) => MainForm.Instance.Post(selectRemembered);
             Dm.DevicesChanged += (s, e) => MainForm.Instance.Post(Availability.Sync);
             Control profileRow;

@@ -38,6 +38,7 @@ namespace Sidralune.UI
         [UnmanagedFunctionPointer(CallingConvention.Winapi)] private delegate int AnimateWindowFn(IntPtr hwnd, int time, int flags);
         [DllImport("user32.dll", EntryPoint = "AnimateWindow")] private static extern int RealAnimateWindow(IntPtr hwnd, int time, int flags);
         [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
+        [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr hwnd);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassName(IntPtr hwnd, System.Text.StringBuilder name, int max);
 
         [UnmanagedFunctionPointer(CallingConvention.Winapi)] private delegate int SetScrollInfoFn(IntPtr hwnd, int bar, IntPtr info, int redraw);
@@ -70,8 +71,57 @@ namespace Sidralune.UI
 
         private static void Repaint(IntPtr hwnd) { try { RepaintScrollBar(hwnd); } catch { } }
 
+        [StructLayout(LayoutKind.Sequential)] private struct ScrollInfo { public int Size, Mask, Min, Max, Page, Pos, TrackPos; }
+        private const int SIF_RANGE = 1, SIF_PAGE = 2, SIF_POS = 4, SIF_DISABLENOSCROLL = 8;
+        // closed drop-down lists and the vertical bar each is to get when it opens (UI thread only, as the lists are)
+        private static readonly Dictionary<IntPtr, ScrollInfo> Deferred = new Dictionary<IntPtr, ScrollInfo>();
+
+        /// <summary>Until SetDeferredScrollBar, this closed list's scroll bar is remembered instead of set (with thousands of items, that takes most of the time filling it).</summary>
+        internal static void DeferScrollBar(IntPtr list)
+        {
+            Install();
+            Deferred[list] = new ScrollInfo { Size = Marshal.SizeOf(typeof(ScrollInfo)) };
+        }
+
+        internal static void ForgetScrollBar(IntPtr list) { Deferred.Remove(list); }
+
+        internal static void SetDeferredScrollBar(IntPtr list)
+        {
+            ScrollInfo s;
+            if (!Deferred.TryGetValue(list, out s)) return;
+            Deferred.Remove(list);
+            if (s.Mask == 0) return;
+            var p = Marshal.AllocHGlobal(s.Size);
+            try { Marshal.StructureToPtr(s, p, false); RealSetScrollInfo(list, 1, p, 0); }
+            finally { Marshal.FreeHGlobal(p); }
+        }
+
+        // remembers what the list sets; false for one that is not deferred (or the horizontal bar)
+        private static bool Defers(IntPtr hwnd, int bar, IntPtr info, out int pos)
+        {
+            pos = 0;
+            ScrollInfo s;
+            if (bar != 1 || info == IntPtr.Zero || Deferred.Count == 0 || !Deferred.TryGetValue(hwnd, out s)) return false;
+            if (IsWindowVisible(hwnd)) { SetDeferredScrollBar(hwnd); return false; }
+            var n = (ScrollInfo)Marshal.PtrToStructure(info, typeof(ScrollInfo));
+            if ((n.Mask & SIF_RANGE) != 0) { s.Min = n.Min; s.Max = n.Max; }
+            if ((n.Mask & SIF_PAGE) != 0) s.Page = n.Page;
+            if ((n.Mask & SIF_POS) != 0) s.Pos = n.Pos;
+            s.Mask |= n.Mask & (SIF_RANGE | SIF_PAGE | SIF_POS | SIF_DISABLENOSCROLL);
+            // as Windows does: at most the last full page, and the list takes the answer as its place
+            s.Pos = Math.Max(s.Min, Math.Min(s.Pos, s.Max - Math.Max(s.Page - 1, 0)));
+            Deferred[hwnd] = s;
+            pos = s.Pos;
+            return true;
+        }
+
         private static int HookedSetScrollInfo(IntPtr hwnd, int bar, IntPtr info, int redraw)
         {
+            int held;
+            try { if (Defers(hwnd, bar, info, out held)) return held; } catch { }
+            // filling a drop-down list sets its bar with every item, and drawing it each time, although the list is not on
+            // the screen, took most of the time a tab with long lists takes to open; it is drawn when the list is shown
+            if (redraw != 0 && !IsWindowVisible(hwnd)) redraw = 0;
             if (redraw == 0 || !Painted(hwnd)) return RealSetScrollInfo(hwnd, bar, info, redraw);
             int r = RealSetScrollInfo(hwnd, bar, info, 0);
             Repaint(hwnd);

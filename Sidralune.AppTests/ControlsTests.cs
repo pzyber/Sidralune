@@ -281,6 +281,149 @@ namespace Sidralune.AppTests
             });
         }
 
+        private class CountingThemed : Panel, IThemed
+        {
+            public int Count;
+            public void ApplyTheme(Palette p) => Count++;
+        }
+
+        [TestMethod]
+        public void TestStyledOnceInsideSections()
+        {
+            OnUi(() =>
+            {
+                // a control in a section in a card in a section: styled once, not once more for each level around it
+                var inner = new CountingThemed();
+                var label = new Label { Text = "Deep" };
+                inner.Controls.Add(label);
+                var card = new Card("Card");
+                card.Controls.Add(new Collapsible("Inner", inner));
+                var outer = new Collapsible("Outer", card);
+                Theme.Apply(outer);
+                CheckTrue("A control nested in sections and cards is styled once", inner.Count == 1, inner.Count + " times");
+                var alone = new Label { Text = "Alone" };
+                Theme.Apply(alone);
+                CheckTrue("…and styled all the same", label.ForeColor == alone.ForeColor && label.Font.Equals(alone.Font), label.ForeColor + " / " + alone.ForeColor);
+                outer.Dispose(); alone.Dispose();
+            });
+        }
+
+        [TestMethod]
+        public void TestComboStyledBeforeItHasAWindow()
+        {
+            OnUi(() =>
+            {
+                // styling a drop-down list makes no window for it: that is left until it is shown, and made once
+                var host = new Form { Size = new Size(300, 200), StartPosition = FormStartPosition.Manual, Location = new Point(-2000, 0), ShowInTaskbar = false };
+                var cb = Ui.Combo("a", "b", "c");
+                Theme.Apply(cb);
+                CheckTrue("Styling a drop-down list makes no window for it", !cb.IsHandleCreated);
+                host.Controls.Add(cb);
+                host.Show();
+                CheckTrue("Shown, it is drawn by the theme with its rows' height", cb.IsHandleCreated && cb.DrawMode == DrawMode.OwnerDrawFixed && cb.ItemHeight >= 18, cb.DrawMode + ", " + cb.ItemHeight);
+                host.Close(); host.Dispose();
+            });
+        }
+
+        [TestMethod]
+        public void TestListsFilledWhileClosed()
+        {
+            // a styled list does not set its scroll bar for every item put in it while closed (with thousands, that was most
+            // of the time a page took to open), but when it opens: as a list Windows draws by itself would have it
+            Form form = null;
+            try
+            {
+                var fills = new Action<ComboBox>[]
+                {
+                    c => c.SelectedIndex = 200,
+                    c => c.SelectedIndex = 399,
+                    c => { c.SelectedIndex = 300; while (c.Items.Count > 4) c.Items.RemoveAt(4); },
+                    c => { c.Items.Clear(); c.Items.AddRange(new object[] { "a", "b" }); },
+                    c => { c.Items.Clear(); for (int k = 0; k < 60; k++) c.Items.Add("New " + k); c.SelectedIndex = 59; },
+                };
+                var plain = new ComboBox[fills.Length];
+                var styled = new ComboBox[fills.Length];
+                OnUi(() =>
+                {
+                    // on the screen, as lists open there
+                    form = new Form { StartPosition = FormStartPosition.Manual, Location = new Point(40, 40), Size = new Size(520, 300), ShowInTaskbar = false };
+                    var panel = new Panel { Dock = DockStyle.Fill };
+                    for (int i = 0; i < fills.Length; i++)
+                    {
+                        styled[i] = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Location = new Point(10, 10 + i * 30), Width = 200 };
+                        plain[i] = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Location = new Point(260, 10 + i * 30), Width = 200 };
+                        panel.Controls.Add(styled[i]);
+                    }
+                    Theme.Apply(panel);
+                    // the plain ones, not styled, as Windows keeps them; given the styled ones' row height
+                    foreach (var c in plain) { c.DrawMode = DrawMode.OwnerDrawFixed; panel.Controls.Add(c); }
+                    form.Controls.Add(panel);
+                    form.Show(App);
+                    foreach (var c in plain) c.ItemHeight = styled[0].ItemHeight;
+                    for (int i = 0; i < fills.Length; i++)
+                        foreach (var c in new[] { styled[i], plain[i] })
+                        {
+                            for (int k = 0; k < 400; k++) c.Items.Add("Item " + k);
+                            fills[i](c);
+                        }
+                });
+                Func<ComboBox, string> opened = c =>
+                {
+                    OnUi(() => c.DroppedDown = true);
+                    Settle(150);
+                    var seen = OnUi(() =>
+                    {
+                        var info = new COMBOBOXINFO { cbSize = Marshal.SizeOf(typeof(COMBOBOXINFO)) };
+                        GetComboBoxInfo(c.Handle, ref info);
+                        var s = new SCROLLINFO { cbSize = Marshal.SizeOf(typeof(SCROLLINFO)), fMask = 0x17 }; // SIF_ALL
+                        GetScrollInfo(info.hwndList, 1, ref s);
+                        return string.Format("range {0}–{1}, page {2}, at {3}, top item {4}, bar {5}", s.nMin, s.nMax, s.nPage, s.nPos,
+                            SendMessage(info.hwndList, 0x018E, IntPtr.Zero, IntPtr.Zero), (GetWindowLong(info.hwndList, -16) & 0x00200000) != 0); // LB_GETTOPINDEX, WS_VSCROLL
+                    });
+                    OnUi(() => c.DroppedDown = false);
+                    Settle(50);
+                    return seen;
+                };
+                var names = new[] { "Filled, an item in the middle chosen", "An item at the end chosen", "Items taken out", "Emptied and filled anew", "Fewer items, the last chosen" };
+                for (int i = 0; i < fills.Length; i++)
+                {
+                    string want = opened(plain[i]), got = opened(styled[i]);
+                    CheckTrue(names[i] + ": the list opens where it should, with its scroll bar", got == want, got + " instead of " + want);
+                    string again = opened(styled[i]);
+                    CheckTrue(names[i] + ": …and the same when opened again", again == want, again);
+                }
+                // once opened, items put in it set the bar as they come
+                OnUi(() => { for (int k = 0; k < 50; k++) { styled[2].Items.Add("More " + k); plain[2].Items.Add("More " + k); } styled[2].SelectedIndex = plain[2].SelectedIndex = 40; });
+                string more = opened(styled[2]), moreWant = opened(plain[2]);
+                CheckTrue("Items added after it was opened", more == moreWant, more + " instead of " + moreWant);
+            }
+            finally { OnUi(() => { if (form != null) { form.Close(); form.Dispose(); } }); }
+        }
+
+        [TestMethod]
+        public void TestFormGridFilledBeforeItIsOnAPage()
+        {
+            OnUi(() =>
+            {
+                // the rows are put in before the grid is on a page, as each page is built: the label column fits them once it is
+                var host = new Form { Size = new Size(600, 400), StartPosition = FormStartPosition.Manual, Location = new Point(-2000, 0), ShowInTaskbar = false };
+                var grid = new FormGrid(100);
+                grid.Row("Name", new TextBox());
+                var longLabel = "A label a good deal longer than the column";
+                grid.Row(longLabel, new TextBox());
+                host.Controls.Add(grid);
+                host.Show();
+                var label = (Label)grid.GetControlFromPosition(0, 1);
+                int need = Math.Min(TextRenderer.MeasureText(longLabel, label.Font).Width + label.Margin.Horizontal + 2, grid.MaxLabelWidth);
+                CheckTrue("The label column widens for a long label", (int)grid.ColumnStyles[0].Width == need && need > 100, grid.ColumnStyles[0].Width + " instead of " + need);
+                // and follows a label given a new text
+                label.Text = "Short";
+                grid.PerformLayout();
+                CheckTrue("…and narrows again when the label gets a short text", (int)grid.ColumnStyles[0].Width == 100, grid.ColumnStyles[0].Width.ToString());
+                host.Close(); host.Dispose();
+            });
+        }
+
         [TestMethod]
         public void TestTimeFieldSliderAndPill()
         {
@@ -349,6 +492,8 @@ namespace Sidralune.AppTests
         [DllImport("user32.dll")] private static extern bool GetComboBoxInfo(IntPtr hwnd, ref COMBOBOXINFO info);
         [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr hwnd);
         [DllImport("dwmapi.dll")] private static extern int DwmGetWindowAttribute(IntPtr hwnd, int attr, out int value, int size);
+        [DllImport("user32.dll")] private static extern bool GetScrollInfo(IntPtr hwnd, int bar, ref SCROLLINFO info);
+        [StructLayout(LayoutKind.Sequential)] private struct SCROLLINFO { public int cbSize, fMask, nMin, nMax, nPage, nPos, nTrackPos; }
         [DllImport("user32.dll")] private static extern bool GetScrollBarInfo(IntPtr hwnd, int idObject, ref SCROLLBARINFO info);
         [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr hwnd, out RECT r);
         [DllImport("user32.dll")] private static extern IntPtr GetWindowDC(IntPtr hwnd);
