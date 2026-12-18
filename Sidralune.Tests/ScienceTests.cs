@@ -298,6 +298,13 @@ namespace Sidralune.Tests
             Info(string.Format("autocal: {0} lines identified, rms {1:0.000} Å", ident.Count, rms));
             CheckTrue("Auto calibration identifies lines", ident.Count >= 12);
             Check("Dispersion at pixel 900", LinAlg.PolyEval(c, 900), disp(900), 0.3);
+            // too few lines to tell a right match from a chance one: no calibration, instead of a wrong one
+            var rnd = new Random(5);
+            Func<double[], double[]> frame = at => Enumerable.Range(0, 1000).Select(i => 100 + 3 * (rnd.NextDouble() + rnd.NextDouble() + rnd.NextDouble() - 1.5)
+                + at.Sum(p => 5000 * Math.Exp(-(i - p) * (i - p) / 4))).ToArray();
+            CheckTrue("A lamp frame without lines gives no calibration", SpectroTools.AutoCalibrate(frame(new double[0]), lines, 5800, 2, 2, out rms, out ident) == null && ident.Count == 0);
+            CheckTrue("…nor does one with two lines", SpectroTools.AutoCalibrate(frame(new[] { 200.0, 500 }), lines, 5800, 2, 2, out rms, out ident) == null);
+            CheckTrue("…nor a blank frame", SpectroTools.AutoCalibrate(new double[1000], lines, 5800, 2, 2, out rms, out ident) == null);
             // radial velocity of Hα absorption shifted by +30 km/s
             var s = new Spectrum(2000);
             for (int i = 0; i < 2000; i++) { s.Wavelength[i] = 6400 + 0.2 * i; s.Flux[i] = 1 - 0.6 * Math.Exp(-0.5 * Math.Pow((s.Wavelength[i] - 6562.81 * (1 + 30 / 299792.458)) / 1.5, 2)); }

@@ -77,8 +77,6 @@ namespace Sidralune.Science.Photometry
             var yy = y.Select(v => v - mean).ToArray();
             double t0 = t.Min();
             var p = new double[f.Length];
-            var bestT0 = new double[f.Length];
-            var bestDur = new double[f.Length];
             Parallel.For(0, f.Length, new ParallelOptions { CancellationToken = ct }, () => new double[2][] { new double[bins], new double[bins] }, (k, st, buf) =>
             {
                 double P = 1 / f[k];
@@ -91,7 +89,7 @@ namespace Sidralune.Science.Photometry
                     int b = Math.Min(bins - 1, (int)(ph * bins));
                     bs[b] += yy[i]; bc[b] += 1;
                 }
-                double best = 0, bt = 0, bd = 0;
+                double best = 0;
                 foreach (var dur in durations)
                 {
                     int q = Math.Max(1, (int)Math.Round(dur / P * bins));
@@ -102,10 +100,10 @@ namespace Sidralune.Science.Photometry
                         for (int j = 0; j < q; j++) { int b = (start + j) % bins; s += bs[b]; r += bc[b]; }
                         if (r < 3 || r > n - 3) continue;
                         double sr = s * s / (r * (n - r)) * n; // signal residue (dip -> s negative)
-                        if (s < 0 && sr > best) { best = sr; bt = (start + q / 2.0) / bins; bd = dur; }
+                        if (s < 0 && sr > best) best = sr;
                     }
                 }
-                p[k] = best; bestT0[k] = t0 + bt * P; bestDur[k] = bd;
+                p[k] = best;
                 return buf;
             }, buf => { });
             var res = new Periodogram { Frequencies = f, Power = p, Method = "Box Least Squares" };
@@ -350,6 +348,7 @@ namespace Sidralune.Science.Photometry
             return o;
         }
 
+        /// <summary>True for each outlier: a value more than kappa robust standard deviations from the median.</summary>
         public static bool[] SigmaClip(IList<double> y, double kappa = 4)
         {
             double med = Stats.Median(y), mad = Stats.Mad(y, med) * Stats.MadToSigma;

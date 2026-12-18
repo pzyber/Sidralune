@@ -465,6 +465,75 @@ namespace Sidralune.Tests
             CheckTrue("Line lists and lamps", LineLists.Stellar.Any(l => l.Name.Contains("α") || l.Name.Contains("H")) && LineLists.Lamps.ContainsKey("Neon") && LineLists.Lamps["Neon"].Length > 10);
         }
 
+        // a server's error page is no answer: not "no stars", and neither kept nor read again from the cache
+        private static void TestVizierAnswers()
+        {
+            const string info = "#\n#INFO\tservice_protocol=ASU\t  IVOID of the protocol\n#INFO\t-c=056.850000+24.070000,rd=0.01\t\n";
+            const string table = info + "\nRA_ICRS\tDE_ICRS\tGmag\r\ndeg\tdeg\tmag\r\n---------------\t---------------\t---------\r\n057.31607718840\t+22.95746767974\t13.959776\r\n";
+            // what the CfA's mirror sent with its database down
+            const string down = "Content-Type: text/html\nDocumentRef: VOTx224127\n{\\html {\\head\n#Title:\tVOTable Error {\\body  The database is not currently reachable.\n****\n**** -- no connection\n";
+            CheckTrue("VizieR: a table, and a cone without stars, are good answers", !VizierProvider.VizierError(table) && !VizierProvider.VizierError(info));
+            CheckTrue("VizieR: a failed query is not", VizierProvider.VizierError(info + "#INFO\tError=No catalogue found\n"));
+            CheckTrue("VizieR: an error page is not", VizierProvider.VizierError(down) && VizierProvider.VizierError(info + down)
+                && VizierProvider.VizierError("<!doctype html>\n<title>Page unavailable</title>") && VizierProvider.VizierError(""));
+
+            // the first place answers with the error page, the second with a star
+            int asked = 0;
+            string second = table;
+            var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+            listener.Start();
+            string at = "http://127.0.0.1:" + ((System.Net.IPEndPoint)listener.LocalEndpoint).Port;
+            System.Threading.Tasks.Task.Run(() =>
+            {
+                while (true)
+                {
+                    System.Net.Sockets.TcpClient c;
+                    try { c = listener.AcceptTcpClient(); } catch { return; } // stopped
+                    using (c)
+                    using (var s = c.GetStream())
+                    {
+                        var buf = new byte[4096];
+                        string path = System.Text.Encoding.ASCII.GetString(buf, 0, s.Read(buf, 0, buf.Length)).Split(' ')[1];
+                        System.Threading.Interlocked.Increment(ref asked);
+                        var body = System.Text.Encoding.ASCII.GetBytes(path.StartsWith("/one/") ? down : second);
+                        var head = System.Text.Encoding.ASCII.GetBytes("HTTP/1.1 200 OK\r\nContent-Length: " + body.Length + "\r\nConnection: close\r\n\r\n");
+                        s.Write(head, 0, head.Length);
+                        s.Write(body, 0, body.Length);
+                    }
+                }
+            });
+            var places = (string[])typeof(ServiceMirrors).GetField("_places", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(VizierProvider.Servers);
+            var real = (string[])places.Clone();
+            string old = AppPaths.Root;
+            try
+            {
+                AppPaths.Root = Folder("vizier-error-page");
+                for (int i = 0; i < places.Length; i++) places[i] = at + "/one";
+                var viz = new VizierProvider();
+                bool threw = false;
+                try { viz.Cone(57.3, 22.9, 0.5, 15, 10); } catch (System.Net.WebException) { threw = true; }
+                CheckTrue("With an error page from every place the search fails, and nothing is cached", threw && asked == places.Length && Directory.GetFiles(AppPaths.Cache).Length == 0, asked + " asked");
+
+                places[places.Length - 1] = at + "/two";
+                CheckTrue("A mirror is asked when a place sends its error page", viz.Cone(57.3, 22.9, 0.5, 15, 10).Count == 1);
+                string cache = Directory.GetFiles(AppPaths.Cache).Single();
+                asked = 0;
+                CheckTrue("…and its answer is read from the cache the next time", viz.Cone(57.3, 22.9, 0.5, 15, 10).Count == 1 && asked == 0);
+                File.WriteAllText(cache, down);
+                CheckTrue("An error page left in the cache is asked for again and replaced", viz.Cone(57.3, 22.9, 0.5, 15, 10).Count == 1 && asked > 0 && File.ReadAllText(cache) == table);
+
+                second = info;
+                asked = 0;
+                CheckTrue("A field without stars is cached too", viz.Cone(10, 10, 0.5, 15, 10).Count == 0 && viz.Cone(10, 10, 0.5, 15, 10).Count == 0 && asked == 1, asked + " asked");
+            }
+            finally
+            {
+                AppPaths.Root = old;
+                Array.Copy(real, places, real.Length);
+                listener.Stop();
+            }
+        }
+
         [TestMethod]
         public void TestCatalogProviders()
         {
@@ -492,6 +561,8 @@ namespace Sidralune.Tests
                 }
             }
             finally { AppPaths.Root = old; }
+
+            TestVizierAnswers();
 
             var table = DataTable.FromCsv("main_id,ra,dec\n\"M 31\",10.68,41.27\nVega,279.23,38.78\n\n");
             CheckTrue("Data table from CSV", table.Columns.Count == 3 && table.Rows.Count == 2 && table.Get(0, "MAIN_ID") == "M 31" && Math.Abs(table.GetDouble(1, "ra") - 279.23) < 1e-9 && table.Get(0, "nope") == null);

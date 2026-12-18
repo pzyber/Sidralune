@@ -134,6 +134,7 @@ namespace Sidralune.Core.Catalogs
                 case ObjectType.StarCloud: return Lang.T("Star cloud");
                 case ObjectType.DoubleStar: return Lang.T("Double star");
                 case ObjectType.Quasar: return Lang.T("Quasar");
+                case ObjectType.Nova: return Lang.T("Nova");
                 case ObjectType.Star: return Lang.T("Star");
                 case ObjectType.VariableStar: return Lang.T("Variable star");
                 case ObjectType.Unknown: return Lang.T("Unknown");

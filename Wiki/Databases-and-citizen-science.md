@@ -38,7 +38,7 @@ Double-click a row to show it in the Sky chart, centred and selected. Select row
 Examples:
 
 - all galaxies in Virgo brighter than magnitude 11: catalogue Deep-sky objects, type Galaxy, Const. `Vir`, Mag ≤ 11,
-- large nebulae for a short focal length: type EmissionNebula, Size ≥ 30,
+- large nebulae for a short focal length: type Emission nebula, Size ≥ 30,
 - bright red stars: catalogue Stars, sort by B−V.
 
 ## Online databases

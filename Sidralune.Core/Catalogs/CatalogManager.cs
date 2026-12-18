@@ -304,6 +304,15 @@ namespace Sidralune.Core.Catalogs
             return s.Replace("  ", " ");
         }
 
+        /// <summary>The types the objects of the local catalogues have: what <see cref="ParseTypeCode"/> gives, in the enum's order.</summary>
+        public static readonly ObjectType[] CatalogTypes =
+        {
+            ObjectType.Unknown, ObjectType.Star, ObjectType.DoubleStar, ObjectType.Galaxy, ObjectType.GalaxyPair, ObjectType.GalaxyGroup,
+            ObjectType.GlobularCluster, ObjectType.OpenCluster, ObjectType.ClusterNebula, ObjectType.EmissionNebula, ObjectType.ReflectionNebula,
+            ObjectType.PlanetaryNebula, ObjectType.SupernovaRemnant, ObjectType.DarkNebula, ObjectType.HIIRegion, ObjectType.Asterism,
+            ObjectType.StarCloud, ObjectType.Nova, ObjectType.Other
+        };
+
         public static ObjectType ParseTypeCode(string code)
         {
             switch (code.Trim())

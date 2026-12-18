@@ -105,11 +105,11 @@ namespace Sidralune.Science.Astrometry
             string cat = Spec(out ra, out de, out mag, out extra);
             string key = string.Format(CultureInfo.InvariantCulture, "{0}_{1:0.000}_{2:0.000}_{3:0.000}_{4:0.0}_{5}", Source, raDeg, decDeg, radiusDeg, magLimit, maxStars);
             string cache = Path.Combine(AppPaths.Cache, "vizier_" + key.Replace('/', '_').Replace('-', 'm') + ".tsv");
-            string text;
-            if (File.Exists(cache)) text = File.ReadAllText(cache);
-            else
+            string text = File.Exists(cache) ? File.ReadAllText(cache) : null;
+            // asked again when the answer kept is a failed query's, saved before those were told apart
+            if (text == null || VizierError(text))
             {
-                // a place without the catalogue answers with an error line and no stars: asked elsewhere, and never cached
+                // a place without the catalogue, or with its database down, answers without stars: asked elsewhere, and never cached
                 text = Servers.GetString(server => string.Format(CultureInfo.InvariantCulture,
                     "{0}/viz-bin/asu-tsv?-source={1}&-c={2:0.000000}%20{3:+0.000000;-0.000000}&-c.rd={4:0.0000}&-out={5},{6},{7},{8}&-sort={7}&-out.max={9}&{7}=%3C{10:0.0}",
                     server, cat, raDeg, decDeg, radiusDeg, ra, de, mag, extra, maxStars, magLimit), 90000, t => !VizierError(t));
@@ -118,8 +118,19 @@ namespace Sidralune.Science.Astrometry
             return ParseTsv(text, ra, de, mag);
         }
 
-        /// <summary>VizieR's answer says the query failed ("#INFO Error=", e.g. a catalogue the server has not got).</summary>
-        public static bool VizierError(string text) => text.Split('\n').Any(l => l.StartsWith("#INFO") && l.Contains("Error="));
+        /// <summary>
+        /// VizieR's answer says the query failed ("#INFO Error=", e.g. a catalogue the server has not got), or is no answer at
+        /// all but an error page (a server whose database is down). A good answer has a table, or when no star is in the
+        /// cone, VizieR's "#INFO service_protocol=" line without one.
+        /// </summary>
+        public static bool VizierError(string text)
+        {
+            var lines = text.Split('\n');
+            if (lines.Any(l => l.StartsWith("#INFO") && l.Contains("Error=") || l.StartsWith("#Title:") && l.Contains("VOTable Error"))) return true;
+            // the row of dashes between a table's header and its stars
+            if (lines.Any(l => l.StartsWith("---") && l.Trim().All(c => c == '-' || c == '\t'))) return false;
+            return !lines.Any(l => l.StartsWith("#INFO") && l.Contains("service_protocol="));
+        }
 
         private List<RefStar> ParseTsv(string text, string raCol, string decCol, string magCol)
         {

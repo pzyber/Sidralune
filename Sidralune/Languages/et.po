@@ -107,6 +107,10 @@ msgstr "Kaksiktäht"
 msgid "Quasar"
 msgstr "Kvasar"
 
+#: Sidralune.Core/Catalogs/CatalogObjects.cs
+msgid "Nova"
+msgstr "Noova"
+
 #: Sidralune.Core/Catalogs/CatalogObjects.cs Sidralune/MainForm.cs Sidralune/Views/DatabaseView.cs Sidralune/Views/PlannerView.cs Sidralune/Views/SkyView.cs
 msgid "Star"
 msgstr "Täht"
@@ -9453,7 +9457,7 @@ msgstr "Vali loendist eemaldatavad objektid"
 msgid "Only objects you added (Add elements…, JPL SBDB) can be removed; the others come from the downloaded catalogues"
 msgstr "Eemaldada saab ainult sinu lisatud objekte (Lisa elemendid…, JPL SBDB); teised pärinevad allalaaditud kataloogidest"
 
-#: Sidralune/Views/SolarSystemView.cs
+#: Sidralune/Views/PhotometryView.cs Sidralune/Views/SolarSystemView.cs
 msgid "Removed {0}"
 msgstr "Eemaldati {0}"
 

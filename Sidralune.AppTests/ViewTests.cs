@@ -16,6 +16,42 @@ namespace Sidralune.AppTests
     public class ViewTests : TestBase
     {
         [TestMethod]
+        public void TestSigmaClipCurve()
+        {
+            var photometry = OnUi(() => new Views.PhotometryView());
+            try
+            {
+                var t = Enumerable.Range(0, 51).Select(i => (double)i).ToArray();
+                var y = t.Select(v => 1 + 0.001 * Math.Sin(v * 1.7)).ToArray();
+                y[20] = 1.2;
+                OnUi(() => { Call(photometry, "UseCurve", "Test curve", t, y, null, true); Call(photometry, "SigmaClipCurve"); });
+                var left = OnUi(() => Field<List<double>>(photometry, "_t").ToList());
+                CheckTrue("Sigma clip removes the outlier and keeps the rest", left.SequenceEqual(t.Where(v => v != 20)), left.Count + " points left");
+                CheckTrue("…and says how many it removed", WaitFor(() => Toasts().Contains("Sigma clip: Removed 1")), string.Join(" | ", Toasts()));
+                OnUi(() => Call(photometry, "SigmaClipCurve"));
+                CheckTrue("A curve without outliers stays whole", OnUi(() => Field<List<double>>(photometry, "_t").Count) == 50);
+            }
+            finally { OnUi(() => photometry.Dispose()); }
+        }
+
+        [TestMethod]
+        public void TestDatabaseTypes()
+        {
+            var databases = View<Views.DatabaseView>("databases");
+            var combo = OnUi(() => Find<ComboBox>(databases, c => c.Items.Count > 5 && Equals(c.Items[0], "Any type")));
+            var offered = OnUi(() => combo.Items.Cast<object>().Skip(1).Select(o => (string)o).ToList());
+            var types = Core.Catalogs.CatalogManager.CatalogTypes;
+            CheckTrue("The types offered have names of their own", offered.Count == types.Length && offered.Distinct().Count() == types.Length && offered.Contains("Nova") && !offered.Any(o => o.Contains("Nebula") || o == "RadioSource"),
+                string.Join(", ", offered));
+            var found = Core.Catalogs.CatalogManager.Instance.DeepSky.All().Select(d => d.Type).Distinct().Except(types).ToList();
+            CheckTrue("Every type in the catalogues can be chosen", found.Count == 0, string.Join(", ", found));
+            OnUi(() => { combo.SelectedIndex = 1 + Array.IndexOf(types, Core.Catalogs.ObjectType.GlobularCluster); Button(databases, "Search").PerformClick(); });
+            var shown = OnUi(() => Find<DataGridView>(databases, g => g.Columns.Count > 1).Rows.Cast<DataGridViewRow>().Select(r => r.Cells[1].Value as string).Distinct().ToList());
+            CheckTrue("The results give the type by its name", shown.SequenceEqual(new[] { "Globular cluster" }), string.Join(", ", shown));
+            OnUi(() => combo.SelectedIndex = 0);
+        }
+
+        [TestMethod]
         public void TestEveryViewOpens()
         {
             var views = AllViews;

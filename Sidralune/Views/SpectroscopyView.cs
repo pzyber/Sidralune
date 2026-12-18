@@ -76,8 +76,9 @@ namespace Sidralune.Views
                 if (_lamp == null || _trace == null) throw new InvalidOperationException(T("Extract the science spectrum and open a lamp frame first"));
                 _lampSpec = SpectroTools.Extract(_lamp, _trace, (double)half.Value, (double)gap.Value, (double)skyW.Value, false);
                 double rms; List<double[]> ids;
-                _dispersion = SpectroTools.AutoCalibrate(_lampSpec.Flux, LineLists.Lamps[(string)lampList.SelectedItem], (double)start.Value, (double)disp.Value, (int)degree.Value, out rms, out ids);
-                if (_dispersion == null) throw new InvalidOperationException(T("Could not identify enough lamp lines; check the approximate start and dispersion"));
+                var found = SpectroTools.AutoCalibrate(_lampSpec.Flux, LineLists.Lamps[(string)lampList.SelectedItem], (double)start.Value, (double)disp.Value, (int)degree.Value, out rms, out ids);
+                if (found == null) throw new InvalidOperationException(T("Could not identify enough lamp lines; check the approximate start and dispersion"));
+                _dispersion = found;
                 SpectroTools.ApplyDispersion(_extracted, _dispersion);
                 SpectroTools.ApplyDispersion(_lampSpec, _dispersion);
                 _redOut.Text = T("Dispersion solution (degree {0}), {1} lines, rms {2:0.000} Å", _dispersion.Length - 1, ids.Count, rms) + "\r\n"

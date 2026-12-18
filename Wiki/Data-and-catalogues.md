@@ -99,7 +99,7 @@ These are only contacted when you use a feature that needs them:
 | nova.astrometry.net | Online plate solving (needs a free API key) |
 | CelesTrak | Fresh satellite elements |
 
-When CDS cannot be reached, Sesame, SIMBAD and the VizieR star searches for plate solving, colour calibration and occultations go to its mirrors at the CfA (Harvard) and IDIA (South Africa) instead. Until Sidralune is started again they keep using the mirror that answered. VizieR's TAP service (the ADQL queries) has no mirror.
+When CDS cannot be reached, Sesame, SIMBAD and the VizieR star searches for plate solving, colour calibration and occultations go to its mirrors at the CfA (Harvard) and IDIA (South Africa) instead. Until Sidralune is started again they keep using the mirror that answered. The same happens when a VizieR server answers with an error page, for example because its database is down; such a page is never kept in the cache. VizieR's TAP service (the ADQL queries) has no mirror.
 
 Gaia DR3 fields downloaded for plate solving are cached in `%LOCALAPPDATA%\Sidralune\Cache`, so solving the same field again works offline.
 

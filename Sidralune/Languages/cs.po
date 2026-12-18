@@ -111,6 +111,10 @@ msgstr "Dvojhvězda"
 msgid "Quasar"
 msgstr "Kvasar"
 
+#: Sidralune.Core/Catalogs/CatalogObjects.cs
+msgid "Nova"
+msgstr "Nova"
+
 #: Sidralune.Core/Catalogs/CatalogObjects.cs Sidralune/MainForm.cs Sidralune/Views/DatabaseView.cs Sidralune/Views/PlannerView.cs Sidralune/Views/SkyView.cs
 msgid "Star"
 msgstr "Hvězda"
@@ -9485,7 +9489,7 @@ msgstr "Vyberte v seznamu objekty k odebrání"
 msgid "Only objects you added (Add elements…, JPL SBDB) can be removed; the others come from the downloaded catalogues"
 msgstr "Odebrat lze jen objekty, které jste přidali (Přidat elementy…, JPL SBDB); ostatní pocházejí ze stažených katalogů"
 
-#: Sidralune/Views/SolarSystemView.cs
+#: Sidralune/Views/PhotometryView.cs Sidralune/Views/SolarSystemView.cs
 msgid "Removed {0}"
 msgstr "Odebráno {0}"
 

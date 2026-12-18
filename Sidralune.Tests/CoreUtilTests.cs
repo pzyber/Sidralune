@@ -302,7 +302,8 @@ namespace Sidralune.Tests
                         requests.AddOrUpdate(path, 1, (k, v) => v + 1);
                         string place = path.Split('/')[1], what = path.Split('/')[2];
                         string status = place == "a" ? (what == "bad" ? "400 Bad Request" : "404 Not Found") : "200 OK";
-                        string text = status != "200 OK" ? status : place == "c" && what == "cat" ? "#\n#INFO\tError=Table or Catalog not found: cat\t\n" : place + ":" + what;
+                        string text = status != "200 OK" ? status : place == "c" && what == "cat" ? "#\n#INFO\tError=Table or Catalog not found: cat\t\n"
+                            : what == "cat" ? "#INFO\tservice_protocol=ASU\t\n" + place + ":" + what : place + ":" + what;
                         var body = Encoding.ASCII.GetBytes(text);
                         var head = Encoding.ASCII.GetBytes("HTTP/1.1 " + status + "\r\nContent-Length: " + body.Length + "\r\nConnection: close\r\n\r\n");
                         s.Write(head, 0, head.Length);
@@ -335,8 +336,8 @@ namespace Sidralune.Tests
                 Func<string, bool> stars = t => !Sidralune.Science.Astrometry.VizierProvider.VizierError(t);
                 var catalogues = new ServiceMirrors(c1, d);
                 got = catalogues.GetString(p => p + "/cat", 5000, stars);
-                CheckTrue("A place without the catalogue is passed over", got == "d:cat" && asked("/c/cat") == 1, got);
-                CheckTrue("VizieR's warnings are not errors", !Sidralune.Science.Astrometry.VizierProvider.VizierError("#INFO\tWarning=Output truncated\nRAJ2000\tDEJ2000"));
+                CheckTrue("A place without the catalogue is passed over", got.EndsWith("\nd:cat") && asked("/c/cat") == 1, got);
+                CheckTrue("VizieR's warnings are not errors", !Sidralune.Science.Astrometry.VizierProvider.VizierError("#INFO\tservice_protocol=ASU\t\n#INFO\tWarning=Output truncated\nRAJ2000\tDEJ2000"));
 
                 // nowhere to be had: the last place's failure is reported
                 threw = false;

@@ -107,6 +107,10 @@ msgstr "Kettőscsillag"
 msgid "Quasar"
 msgstr "Kvazár"
 
+#: Sidralune.Core/Catalogs/CatalogObjects.cs
+msgid "Nova"
+msgstr "Nóva"
+
 #: Sidralune.Core/Catalogs/CatalogObjects.cs Sidralune/MainForm.cs Sidralune/Views/DatabaseView.cs Sidralune/Views/PlannerView.cs Sidralune/Views/SkyView.cs
 msgid "Star"
 msgstr "Csillag"
@@ -9453,7 +9457,7 @@ msgstr "Jelölje ki a listában az eltávolítandó objektumokat"
 msgid "Only objects you added (Add elements…, JPL SBDB) can be removed; the others come from the downloaded catalogues"
 msgstr "Csak az Ön által hozzáadott objektumok (Elemek hozzáadása…, JPL SBDB) távolíthatók el; a többiek a letöltött katalógusokból származnak"
 
-#: Sidralune/Views/SolarSystemView.cs
+#: Sidralune/Views/PhotometryView.cs Sidralune/Views/SolarSystemView.cs
 msgid "Removed {0}"
 msgstr "Eltávolítva: {0}"
 

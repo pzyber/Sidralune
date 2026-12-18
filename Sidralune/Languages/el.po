@@ -107,6 +107,10 @@ msgstr "Διπλός αστέρας"
 msgid "Quasar"
 msgstr "Κβάζαρ"
 
+#: Sidralune.Core/Catalogs/CatalogObjects.cs
+msgid "Nova"
+msgstr "Καινοφανής"
+
 #: Sidralune.Core/Catalogs/CatalogObjects.cs Sidralune/MainForm.cs Sidralune/Views/DatabaseView.cs Sidralune/Views/PlannerView.cs Sidralune/Views/SkyView.cs
 msgid "Star"
 msgstr "Αστέρας"
@@ -9453,7 +9457,7 @@ msgstr "Επιλέξτε στη λίστα τα αντικείμενα προς 
 msgid "Only objects you added (Add elements…, JPL SBDB) can be removed; the others come from the downloaded catalogues"
 msgstr "Μόνο τα αντικείμενα που προσθέσατε (Προσθήκη στοιχείων…, JPL SBDB) μπορούν να αφαιρεθούν· τα άλλα προέρχονται από τους ληφθέντες καταλόγους"
 
-#: Sidralune/Views/SolarSystemView.cs
+#: Sidralune/Views/PhotometryView.cs Sidralune/Views/SolarSystemView.cs
 msgid "Removed {0}"
 msgstr "Αφαιρέθηκε το {0}"
 

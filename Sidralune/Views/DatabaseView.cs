@@ -38,8 +38,8 @@ namespace Sidralune.Views
         {
             var panel = new Panel { Dock = DockStyle.Fill };
             var kind = Ui.Combo(T("Deep-sky objects"), T("Stars"), T("Named stars"), T("Constellations"));
-            // the types by their names in the interface language; the choice is read by its place in the list
-            var types = Enum.GetValues(typeof(ObjectType)).Cast<ObjectType>().ToArray();
+            // the types the catalogues have, by their names in the interface language; the choice is read by its place in the list
+            var types = CatalogManager.CatalogTypes;
             var type = Ui.Combo(new object[] { T("Any type") }.Concat(types.Select(t => (object)DeepSkyObject.TypeLabel(t))).ToArray());
             var con = new TextBox { Width = 60 };
             var mag = Ui.Num(12, -2, 20, 1, 0.5m);
@@ -65,7 +65,7 @@ namespace Sidralune.Views
                     var res = CatalogManager.Instance.DeepSky.All().Where(d => common(d) && (smin == 0 || d.MajorAxis >= smin)).OrderBy(d => double.IsNaN(d.Mag) ? 99 : d.Mag).Take(5000).ToList();
                     foreach (var d in res)
                     {
-                        int k = grid.Rows.Add(d.ShownName, d.Type, d.Constellation, AstroMath.FormatHms(d.RaHours, 0, true), AstroMath.FormatDms(d.DecDeg, 0, true, true), F(d.Mag, "0.0"),
+                        int k = grid.Rows.Add(d.ShownName, DeepSkyObject.TypeLabel(d.Type), d.Constellation, AstroMath.FormatHms(d.RaHours, 0, true), AstroMath.FormatDms(d.DecDeg, 0, true, true), F(d.Mag, "0.0"),
                             double.IsNaN(d.MajorAxis) ? "" : F(d.MajorAxis, "0.0") + (double.IsNaN(d.MinorAxis) ? "" : "×" + F(d.MinorAxis, "0.0")), F(d.SurfaceBrightness, "0.0"),
                             F(ctx.IcrsToHorizontal(d.Ra, d.Dec).AltDeg, "0"), string.Join(", ", d.AltNames.Take(3)));
                         grid.Rows[k].Tag = d;
