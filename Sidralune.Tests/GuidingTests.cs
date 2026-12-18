@@ -202,6 +202,35 @@ namespace Sidralune.Tests
         }
 
         [TestMethod]
+        public void TestSimulatedFrameAtThePole()
+        {
+            // where a simulated mount starts: the frame keeps its angle there, as it does anywhere else
+            CatalogManager.Instance.LoadBuiltIn();
+            var cam = new CameraSimulator { HotPixels = 0, FocalLengthMm = 500 };
+            cam.SetSensor(640, 480, 3.75);
+            var render = typeof(CameraSimulator).GetMethod("Render", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            var start = typeof(CameraSimulator).GetField("_start", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            foreach (double dec in new[] { 90.0, -90.0 })
+            {
+                double most = 0, beside = 0, x0 = 0, y0 = 0;
+                for (int k = 0; k <= 12; k++)
+                {
+                    // the time and the RA go on a little from frame to frame; the last frame is just beside the pole
+                    start.SetValue(cam, new DateTime(2026, 12, 19, 0, 0, 0, DateTimeKind.Utc).AddSeconds(1.3 * k));
+                    var d = ((AstroImage)render.Invoke(cam, new object[] { 0.2, true, 5.3 + 1e-6 * k, k < 12 ? dec : dec - Math.Sign(dec) * 1e-4, 30.0 })).Data[0];
+                    // the brightest star of the first frame, looked for at the same place in the others
+                    if (k == 0) { int at = Array.IndexOf(d, d.Max()); x0 = at % 640; y0 = at / 640; }
+                    var star = GuideStars.Measure(d, 640, 480, x0, y0, 15);
+                    if (k == 0 && star != null) { x0 = star.X; y0 = star.Y; }
+                    double moved = star == null ? double.PositiveInfinity : Math.Sqrt((star.X - x0) * (star.X - x0) + (star.Y - y0) * (star.Y - y0));
+                    if (k < 12) most = Math.Max(most, moved); else beside = moved;
+                }
+                CheckTrue("The stars stay where they are from frame to frame at Dec " + dec.ToString("0"), most <= 0.5, most.ToString("0.00") + " px");
+                CheckTrue("…and the frame is turned as it is beside the pole", beside <= 1, beside.ToString("0.00") + " px");
+            }
+        }
+
+        [TestMethod]
         public void TestGuidingSimulators()
         {
             var dm = GuideObservatory("guide-sims");
