@@ -115,6 +115,10 @@ msgstr "Dvojna zvezda"
 msgid "Quasar"
 msgstr "Kvazar"
 
+#: Sidralune.Core/Catalogs/CatalogObjects.cs
+msgid "Nova"
+msgstr "Nova"
+
 #: Sidralune.Core/Catalogs/CatalogObjects.cs Sidralune/MainForm.cs Sidralune/Views/DatabaseView.cs Sidralune/Views/PlannerView.cs Sidralune/Views/SkyView.cs
 msgid "Star"
 msgstr "Zvezda"
@@ -9517,7 +9521,7 @@ msgstr "Na seznamu izberite objekte za odstranitev"
 msgid "Only objects you added (Add elements…, JPL SBDB) can be removed; the others come from the downloaded catalogues"
 msgstr "Odstraniti je mogoče samo objekte, ki ste jih dodali (Dodaj elemente…, JPL SBDB); drugi izvirajo iz prenesenih katalogov"
 
-#: Sidralune/Views/SolarSystemView.cs
+#: Sidralune/Views/PhotometryView.cs Sidralune/Views/SolarSystemView.cs
 msgid "Removed {0}"
 msgstr "Odstranjen {0}"
 

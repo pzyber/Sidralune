@@ -107,6 +107,10 @@ msgstr "Estrella doble"
 msgid "Quasar"
 msgstr "Cuásar"
 
+#: Sidralune.Core/Catalogs/CatalogObjects.cs
+msgid "Nova"
+msgstr "Nova"
+
 #: Sidralune.Core/Catalogs/CatalogObjects.cs Sidralune/MainForm.cs Sidralune/Views/DatabaseView.cs Sidralune/Views/PlannerView.cs Sidralune/Views/SkyView.cs
 msgid "Star"
 msgstr "Estrella"
@@ -9453,7 +9457,7 @@ msgstr "Seleccione en la lista los objetos que quiere quitar"
 msgid "Only objects you added (Add elements…, JPL SBDB) can be removed; the others come from the downloaded catalogues"
 msgstr "Solo se pueden quitar los objetos que ha añadido (Añadir elementos…, JPL SBDB); los demás proceden de los catálogos descargados"
 
-#: Sidralune/Views/SolarSystemView.cs
+#: Sidralune/Views/PhotometryView.cs Sidralune/Views/SolarSystemView.cs
 msgid "Removed {0}"
 msgstr "Quitado {0}"
 

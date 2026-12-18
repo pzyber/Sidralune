@@ -107,6 +107,10 @@ msgstr "Dubbelster"
 msgid "Quasar"
 msgstr "Quasar"
 
+#: Sidralune.Core/Catalogs/CatalogObjects.cs
+msgid "Nova"
+msgstr "Nova"
+
 #: Sidralune.Core/Catalogs/CatalogObjects.cs Sidralune/MainForm.cs Sidralune/Views/DatabaseView.cs Sidralune/Views/PlannerView.cs Sidralune/Views/SkyView.cs
 msgid "Star"
 msgstr "Ster"
@@ -9453,7 +9457,7 @@ msgstr "Selecteer de te verwijderen objecten in de lijst"
 msgid "Only objects you added (Add elements…, JPL SBDB) can be removed; the others come from the downloaded catalogues"
 msgstr "Alleen objecten die je zelf hebt toegevoegd (Elementen toevoegen…, JPL SBDB) kunnen worden verwijderd; de andere komen uit de gedownloade catalogi"
 
-#: Sidralune/Views/SolarSystemView.cs
+#: Sidralune/Views/PhotometryView.cs Sidralune/Views/SolarSystemView.cs
 msgid "Removed {0}"
 msgstr "{0} verwijderd"
 

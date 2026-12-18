@@ -111,6 +111,10 @@ msgstr "Dubultzvaigzne"
 msgid "Quasar"
 msgstr "Kvazārs"
 
+#: Sidralune.Core/Catalogs/CatalogObjects.cs
+msgid "Nova"
+msgstr "Nova"
+
 #: Sidralune.Core/Catalogs/CatalogObjects.cs Sidralune/MainForm.cs Sidralune/Views/DatabaseView.cs Sidralune/Views/PlannerView.cs Sidralune/Views/SkyView.cs
 msgid "Star"
 msgstr "Zvaigzne"
@@ -9485,7 +9489,7 @@ msgstr "Sarakstā izvēlieties noņemamos objektus"
 msgid "Only objects you added (Add elements…, JPL SBDB) can be removed; the others come from the downloaded catalogues"
 msgstr "Noņemt var tikai jūsu pievienotos objektus (Pievienot elementus…, JPL SBDB); pārējie nāk no lejupielādētajiem katalogiem"
 
-#: Sidralune/Views/SolarSystemView.cs
+#: Sidralune/Views/PhotometryView.cs Sidralune/Views/SolarSystemView.cs
 msgid "Removed {0}"
 msgstr "Noņemts {0}"
 

@@ -491,12 +491,12 @@ namespace Sidralune.Views
         private void SigmaClipCurve()
         {
             if (_t.Count < 10) return;
-            var keep = LightCurveTools.SigmaClip(AnalysisY(), 4);
-            int removed = keep.Count(k => !k);
+            var outlier = LightCurveTools.SigmaClip(AnalysisY(), 4);
+            int removed = outlier.Count(o => o);
             var t = new List<double>(); var y = new List<double>(); var e = new List<double>();
-            for (int i = 0; i < keep.Length; i++) if (keep[i]) { t.Add(_t[i]); y.Add(_y[i]); e.Add(_e[i]); }
+            for (int i = 0; i < outlier.Length; i++) if (!outlier[i]) { t.Add(_t[i]); y.Add(_y[i]); e.Add(_e[i]); }
             UseCurve(_curveName, t, y, e, _isFlux);
-            MainForm.Instance.Toast(removed + " outliers removed");
+            MainForm.Instance.Toast(T("Sigma clip") + ": " + T("Removed {0}", removed));
         }
 
         private void TimeMinimum()

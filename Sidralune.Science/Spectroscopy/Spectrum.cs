@@ -330,7 +330,7 @@ namespace Sidralune.Science.Spectroscopy
             var peaks = new List<double>();
             for (int i = 2; i < n - 2; i++)
             {
-                if (res[i] < sigma * noise || res[i] < res[i - 1] || res[i] < res[i + 1]) continue;
+                if (res[i] <= 0 || res[i] < sigma * noise || res[i] < res[i - 1] || res[i] < res[i + 1]) continue;
                 double l = res[i - 1], c = res[i], r = res[i + 1];
                 double den = l - 2 * c + r;
                 double p = i + (Math.Abs(den) > 1e-12 ? 0.5 * (l - r) / den : 0);
@@ -350,7 +350,8 @@ namespace Sidralune.Science.Spectroscopy
 
         /// <summary>
         /// Automatic line identification: given an approximate linear dispersion (Å/px) and λ at pixel 0, match lamp peaks
-        /// to the line list by searching offsets/scales, then refine with a polynomial.
+        /// to the line list by searching offsets/scales, then refine with a polynomial. Null when fewer than degree + 2 lines
+        /// are identified: too few to tell a right match from a chance one.
         /// </summary>
         public static double[] AutoCalibrate(double[] lampFlux, double[] lineList, double approxStart, double approxDispersion, int degree, out double rms, out List<double[]> identified)
         {
@@ -376,7 +377,7 @@ namespace Sidralune.Science.Spectroscopy
                 double best = lineList.OrderBy(l => Math.Abs(l - wl)).First();
                 if (Math.Abs(best - wl) < 2 * Math.Abs(bd)) identified.Add(new[] { p, best });
             }
-            if (identified.Count < degree + 2) return new[] { bs, bd };
+            if (identified.Count < degree + 2) return null;
             var c = FitDispersion(identified.Select(i => i[0]).ToList(), identified.Select(i => i[1]).ToList(), degree, out rms);
             // reject >3σ residuals and refit
             double r0 = rms;
@@ -567,7 +568,7 @@ namespace Sidralune.Science.Spectroscopy
         public static string EstimateSpectralClass(Spectrum normalized)
         {
             Func<double, double> ewAt = wl => { var m = MeasureLine(normalized, wl - 15, wl + 15, wl); return m != null ? m.EquivalentWidth : 0; };
-            double hb = ewAt(4861.33), hg = ewAt(4340.47), heI = ewAt(4471.48), heII = ewAt(4685.7), caK = ewAt(3933.66), mgb = ewAt(5172.7), na = ewAt(5892), tio = 1 - normalized.At(7054) / Math.Max(1e-6, normalized.At(7040));
+            double hb = ewAt(4861.33), heI = ewAt(4471.48), heII = ewAt(4685.7), caK = ewAt(3933.66), mgb = ewAt(5172.7), na = ewAt(5892), tio = 1 - normalized.At(7054) / Math.Max(1e-6, normalized.At(7040));
             if (heII > 0.3) return "O";
             if (heI > 0.4 && hb > 2) return "B";
             if (hb > 6) return "A";

@@ -111,6 +111,10 @@ msgstr "Stea dublă"
 msgid "Quasar"
 msgstr "Quasar"
 
+#: Sidralune.Core/Catalogs/CatalogObjects.cs
+msgid "Nova"
+msgstr "Novă"
+
 #: Sidralune.Core/Catalogs/CatalogObjects.cs Sidralune/MainForm.cs Sidralune/Views/DatabaseView.cs Sidralune/Views/PlannerView.cs Sidralune/Views/SkyView.cs
 msgid "Star"
 msgstr "Stea"
@@ -9485,7 +9489,7 @@ msgstr "Selectați în listă obiectele de eliminat"
 msgid "Only objects you added (Add elements…, JPL SBDB) can be removed; the others come from the downloaded catalogues"
 msgstr "Pot fi eliminate doar obiectele adăugate de dvs. (Adaugă elemente…, JPL SBDB); celelalte provin din cataloagele descărcate"
 
-#: Sidralune/Views/SolarSystemView.cs
+#: Sidralune/Views/PhotometryView.cs Sidralune/Views/SolarSystemView.cs
 msgid "Removed {0}"
 msgstr "A fost eliminat {0}"
 

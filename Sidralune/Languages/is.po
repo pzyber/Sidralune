@@ -107,6 +107,10 @@ msgstr "Tvístirni"
 msgid "Quasar"
 msgstr "Dulstirni"
 
+#: Sidralune.Core/Catalogs/CatalogObjects.cs
+msgid "Nova"
+msgstr "Nýstirni"
+
 #: Sidralune.Core/Catalogs/CatalogObjects.cs Sidralune/MainForm.cs Sidralune/Views/DatabaseView.cs Sidralune/Views/PlannerView.cs Sidralune/Views/SkyView.cs
 msgid "Star"
 msgstr "Stjarna"
@@ -9453,7 +9457,7 @@ msgstr "Veldu fyrirbærin sem á að fjarlægja í listanum"
 msgid "Only objects you added (Add elements…, JPL SBDB) can be removed; the others come from the downloaded catalogues"
 msgstr "Aðeins fyrirbæri sem þú bættir við (Bæta við stikum…, JPL SBDB) má fjarlægja; hin koma úr sóttu skránum"
 
-#: Sidralune/Views/SolarSystemView.cs
+#: Sidralune/Views/PhotometryView.cs Sidralune/Views/SolarSystemView.cs
 msgid "Removed {0}"
 msgstr "Fjarlægði {0}"
 

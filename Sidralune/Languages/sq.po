@@ -107,6 +107,10 @@ msgstr "Yll i dyfishtë"
 msgid "Quasar"
 msgstr "Kuazar"
 
+#: Sidralune.Core/Catalogs/CatalogObjects.cs
+msgid "Nova"
+msgstr "Nova"
+
 #: Sidralune.Core/Catalogs/CatalogObjects.cs Sidralune/MainForm.cs Sidralune/Views/DatabaseView.cs Sidralune/Views/PlannerView.cs Sidralune/Views/SkyView.cs
 msgid "Star"
 msgstr "Yll"
@@ -9453,7 +9457,7 @@ msgstr "Përzgjidhni në listë objektet për t'u hequr"
 msgid "Only objects you added (Add elements…, JPL SBDB) can be removed; the others come from the downloaded catalogues"
 msgstr "Mund të hiqen vetëm objektet që keni shtuar (Shto elemente…, JPL SBDB); të tjerat vijnë nga katalogët e shkarkuar"
 
-#: Sidralune/Views/SolarSystemView.cs
+#: Sidralune/Views/PhotometryView.cs Sidralune/Views/SolarSystemView.cs
 msgid "Removed {0}"
 msgstr "U hoq {0}"
 

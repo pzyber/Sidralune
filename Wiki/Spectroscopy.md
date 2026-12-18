@@ -49,7 +49,7 @@ Calibrate the frames first (darks, flats, bias) in [Deep sky](Deep-sky-stacking)
 
 If you have no lamp frame, **Linear calibration from start/dispersion** applies a simple linear scale from **Approx. start** and **Approx. Å / pixel**. With a slitless grating, find the dispersion from two known lines (for example Hα at 6562.8 Å and Hβ at 4861.3 Å in an A-type star) and the zero-order image position.
 
-A good lamp calibration has an RMS below a tenth of the dispersion. If automatic identification fails, check the approximate start and dispersion: they need to be within roughly 10% for the line pattern to be recognised.
+A good lamp calibration has an RMS below a tenth of the dispersion. If automatic identification fails, check the approximate start and dispersion: they need to be within roughly 10% for the line pattern to be recognised. At least two more lines than the polynomial degree must be identified (five for degree 3); with fewer, Sidralune says so and leaves the calibration as it was. For a lamp with few lines in your range, lower **Polynomial degree**.
 
 ## Analyse spectrum
 

@@ -803,12 +803,16 @@ namespace Sidralune.Devices.Simulators
                 // the mount reports JNow (apparent) coordinates; catalog stars are ICRS
                 var site = Mount != null ? Mount.Site : new Observer();
                 var sky = new SkyContext(site, AstroTime.FromDateTime(_start));
-                var icrs = sky.ApparentToIcrs(raH * AstroMath.Hour2Rad, decD * AstroMath.Deg2Rad);
+                // at the pole itself no direction is north, and the frame's angle would jump with rounding: a hair beside it
+                // (0.04″) the mount's RA gives it
+                var icrs = sky.ApparentToIcrs(raH * AstroMath.Hour2Rad, AstroMath.Clamp(decD, -90 + 1e-5, 90 - 1e-5) * AstroMath.Deg2Rad);
                 // the camera's angle is from the north of date, which precession has turned away from the catalog's north
-                // (by degrees near the pole): the camera keeps its angle to the mount as RA turns
-                var pole = sky.ApparentToIcrs(0, Math.PI / 2);
+                // (by degrees near the pole): the camera keeps its angle to the mount as RA turns. Taken from the nearer
+                // pole (north is away from the south one): aberration moves the far one by up to 40″ from opposite it
+                int near = decD < 0 ? -1 : 1;
+                var pole = sky.ApparentToIcrs(0, near * Math.PI / 2);
                 double dpa = pole.Ra - icrs.Ra;
-                rotDeg += Math.Atan2(Math.Sin(dpa) * Math.Cos(pole.Dec), Math.Cos(icrs.Dec) * Math.Sin(pole.Dec) - Math.Sin(icrs.Dec) * Math.Cos(pole.Dec) * Math.Cos(dpa)) * AstroMath.Rad2Deg;
+                rotDeg += Math.Atan2(near * Math.Sin(dpa) * Math.Cos(pole.Dec), near * (Math.Cos(icrs.Dec) * Math.Sin(pole.Dec) - Math.Sin(icrs.Dec) * Math.Cos(pole.Dec) * Math.Cos(dpa))) * AstroMath.Rad2Deg;
                 // tangent-plane rendering of catalog stars; the optical axis is at the centre of the whole sensor, and
                 // the frame read out starts at StartX, StartY
                 double ra0 = icrs.Ra, de0 = icrs.Dec;
