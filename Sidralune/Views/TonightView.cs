@@ -33,7 +33,7 @@ namespace Sidralune.Views
         private readonly Label _nightText = new Label { Dock = DockStyle.Fill, Font = Theme.UiFont };
         private readonly Card _moon = new Card(T("Moon"));
         private readonly MoonGlyph _moonGlyph = new MoonGlyph { Width = 96, Height = 96, Dock = DockStyle.Left };
-        private readonly Label _moonText = new Label { Dock = DockStyle.Fill, Padding = new Padding(12, 0, 0, 0) };
+        private readonly Label _moonText = new Label { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, Padding = new Padding(12, 0, 0, 0) };
         private readonly Card _planets = new Card(T("Planets"));
         private readonly DataGridView _planetGrid = Ui.Grid();
         private readonly Card _targets = new Card(T("Best deep-sky targets tonight"));
