@@ -256,6 +256,42 @@ namespace Sidralune.AppTests
         }
 
         [TestMethod]
+        public void TestRailIconsCentred()
+        {
+            // the workspaces' icons are in the middle of the rail, over their titles, in a tall window and in one so low that
+            // the titles are hidden
+            var icons = OnUi(() => Field<NavRail>(App, "_rail").Items.Select(i => i.Icon).ToList());
+            foreach (int itemHeight in new[] { 56, 48, 34 })
+                foreach (var icon in icons)
+                {
+                    string off = OnUi(() =>
+                    {
+                        using (var rail = new NavRail { Size = new Size(84, itemHeight + 16) })
+                        using (var bmp = new Bitmap(rail.Width, rail.Height))
+                        {
+                            rail.Items.Add(new NavItem { Key = "a", Title = "", Icon = icon });
+                            rail.DrawToBitmap(bmp, new Rectangle(Point.Empty, rail.Size));
+                            // where the highlight goes behind the icon: 28 px high, in the middle of a low item
+                            int top = 8 + (itemHeight >= 48 ? 6 : (itemHeight - 28) / 2), bottom = top + 28;
+                            var face = bmp.GetPixel(2, 2);
+                            int x0 = int.MaxValue, x1 = -1, y0 = int.MaxValue, y1 = -1;
+                            for (int y = 0; y < rail.Height; y++)
+                                for (int x = 0; x < rail.Width - 1; x++) // the last column is the rail's border
+                                {
+                                    var c = bmp.GetPixel(x, y);
+                                    if (Math.Abs(c.R - face.R) + Math.Abs(c.G - face.G) + Math.Abs(c.B - face.B) < 90) continue;
+                                    x0 = Math.Min(x0, x); x1 = Math.Max(x1, x); y0 = Math.Min(y0, y); y1 = Math.Max(y1, y);
+                                }
+                            if (x1 < 0) return "no icon drawn";
+                            int dx = x0 - (rail.Width - 1 - x1), dy = (y0 - top) - (bottom - 1 - y1);
+                            return Math.Abs(dx) <= 1 && Math.Abs(dy) <= 1 ? null : string.Format("{0:+0.0;-0.0} px across, {1:+0.0;-0.0} px down", dx / 2.0, dy / 2.0);
+                        }
+                    });
+                    CheckTrue(string.Format("Rail icon U+{0:X4} centred in an item {1} px high", (int)icon[0], itemHeight), off == null, off);
+                }
+        }
+
+        [TestMethod]
         public void TestLayoutControls()
         {
             OnUi(() =>

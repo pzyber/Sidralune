@@ -148,7 +148,7 @@ namespace Sidralune.UI
         /// <summary>
         /// Where a glyph's ink is when drawn at (0, 0) without padding, at the DPI of g: found once by drawing it, then kept.
         /// </summary>
-        private static Rectangle InkOf(string glyph, Font font, Graphics g)
+        internal static Rectangle InkOf(string glyph, Font font, Graphics g)
         {
             string key = glyph + "|" + font.Name + "|" + font.SizeInPoints + "|" + g.DpiX + "|" + g.DpiY;
             lock (_inks)
@@ -302,8 +302,9 @@ namespace Sidralune.UI
                     using (var path = FlatButton.Rounded(pill, 14))
                     using (var b = new SolidBrush(sel ? p.AccentSoft : p.SurfaceHover)) g.FillPath(b, path);
                 var fg = sel ? p.Accent : (hov ? p.Text : p.TextDim);
-                var isz = TextRenderer.MeasureText(it.Icon, Theme.IconFontLarge);
-                TextRenderer.DrawText(g, it.Icon, Theme.IconFontLarge, new Point(pill.X + (pill.Width - isz.Width) / 2 + 1, pill.Y + (pill.Height - isz.Height) / 2 + 1), fg, TextFormatFlags.NoPadding);
+                // the glyph's own ink in the middle of the pill, as on buttons with only an icon
+                var ink = FlatButton.InkOf(it.Icon, Theme.IconFontLarge, g);
+                TextRenderer.DrawText(g, it.Icon, Theme.IconFontLarge, new Point(pill.X + (pill.Width - ink.Width) / 2 - ink.X, pill.Y + (pill.Height - ink.Height) / 2 - ink.Y), fg, TextFormatFlags.NoPadding);
                 if (ItemH >= 48) TextRenderer.DrawText(g, it.Title, Theme.SmallFont, new Rectangle(r.X - 2, pill.Bottom + 1, r.Width + 4, 16), sel ? p.Text : p.TextDim, TextFormatFlags.HorizontalCenter | TextFormatFlags.EndEllipsis);
             }
             if (Focused && ShowFocusCues && Selected != null)
