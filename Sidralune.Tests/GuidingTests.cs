@@ -201,6 +201,25 @@ namespace Sidralune.Tests
             return dm;
         }
 
+        /// <summary>A meridian flip turns the image half round but does not mirror it, so the mount need not be asked.</summary>
+        [TestMethod]
+        public void TestMirroredWhateverThePier()
+        {
+            foreach (double dec in new[] { 100.0, -80.0 })
+                foreach (bool reverses in new[] { false, true })
+                {
+                    var cal = new GuideCalibration { RaAngleDeg = 10, DecAngleDeg = dec, PierSide = PierSide.East, WestSign = 1, NorthSign = reverses ? 1 : -1 };
+                    var mirrored = new[] { PierSide.Unknown, PierSide.East, PierSide.West }.Select(p =>
+                    {
+                        double e1, n1, e2, n2;
+                        cal.ImageToSky(1, 0, 1, p, reverses, out e1, out n1);
+                        cal.ImageToSky(0, 1, 1, p, reverses, out e2, out n2);
+                        return e1 * n2 - e2 * n1 < 0;
+                    }).ToList();
+                    CheckTrue("Mirrored or not, on either side of the pier", mirrored.Distinct().Count() == 1, dec + " " + reverses + ": " + string.Join(" ", mirrored));
+                }
+        }
+
         [TestMethod]
         public void TestSimulatedFrameAtThePole()
         {
@@ -1244,7 +1263,8 @@ namespace Sidralune.Tests
                 g.Solved += counted;
                 try
                 {
-                    g.StopGuiding();
+                    // as the window stops it: the mount is read in the background, and the start waits for it
+                    g.StopGuidingNow();
                     g.StartGuiding(false, ct).Wait();
                     CheckTrue("Started again where it stopped, it guides without solving again", g.IsGuiding && solves == 0 && g.StarOnSkyKnown, solves + " " + g.KeptSolveCheck);
                     // the kept solve is checked against a fresh frame: a drift while stopped is taken into it

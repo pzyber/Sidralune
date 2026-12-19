@@ -250,7 +250,7 @@ namespace Sidralune.AppTests
                 var nums = OnUi(() => All(lockCard).OfType<NumericUpDown>().Take(2).ToList());
                 double nx = Math.Round(g.LockX + 2, 2), ny = Math.Round(g.LockY + 1, 2);
                 OnUi(() => { side.Select(3); nums[0].Value = (decimal)nx; nums[1].Value = (decimal)ny; Button(lockCard, "Set").PerformClick(); });
-                CheckTrue("Set moves the lock position", Math.Abs(g.LockX - nx) < 1e-9 && Math.Abs(g.LockY - ny) < 1e-9, g.LockX + ", " + g.LockY);
+                CheckTrue("Set moves the lock position", WaitFor(() => Math.Abs(g.LockX - nx) < 1e-9 && Math.Abs(g.LockY - ny) < 1e-9), g.LockX + ", " + g.LockY);
                 CheckTrue("…and the stars are guided there", WaitFor(() => Math.Abs(g.Star.X - nx) < 0.7 && Math.Abs(g.Star.Y - ny) < 0.7, 15000), g.Star.ToString());
 
                 // the Guiding Assistant, briefly, without the backlash test
@@ -610,14 +610,16 @@ namespace Sidralune.AppTests
         /// <summary>A mount that takes 1 s to answer each question and 1.5 s to unpark, as a slow driver or link does.</summary>
         private class SlowTelescope : DeviceBase, ITelescope
         {
-            public readonly TelescopeSimulator Inner = new TelescopeSimulator { Tracking = true };
+            public TelescopeSimulator Inner = new TelescopeSimulator { Tracking = true };
+            /// <summary>It answers at once, and only notes where it is read (ReadByWindow).</summary>
+            public volatile bool Quick;
             public volatile bool Unparked, Stopped, StoppedAfterUnpark;
             public SlowTelescope() { Info = new DeviceInfo { Kind = DeviceKind.Telescope, Protocol = DeviceProtocol.Simulator, Name = "Slow mount" }; Connected = true; }
             public override void Connect() { Connected = true; }
             public override void Disconnect() { Connected = false; }
             /// <summary>Where the window's thread read the mount itself, which holds it up (null: nowhere).</summary>
             public volatile string ReadByWindow;
-            private T Slow<T>(T v) { if (!App.InvokeRequired) ReadByWindow = Environment.StackTrace; Thread.Sleep(1000); return v; }
+            private T Slow<T>(T v) { if (!App.InvokeRequired) ReadByWindow = Environment.StackTrace; if (!Quick) Thread.Sleep(1000); return v; }
             public double RightAscension => Slow(Inner.RightAscension);
             public double Declination => Slow(Inner.Declination);
             public double Altitude => Slow(Inner.Altitude);
@@ -696,6 +698,118 @@ namespace Sidralune.AppTests
             {
                 slot.SetValue(Dm, null);
                 OnUi(() => App.Navigate("observatory"));
+            }
+        }
+
+        /// <summary>Guiding and the polar alignment pages ask the mount where it points, but never on the window's thread.</summary>
+        [TestMethod]
+        public void TestGuidingNeverReadsTheMountOnTheWindow()
+        {
+            var view = ViewWithEveryTab<ObservatoryView>("observatory");
+            var slot = typeof(DeviceManager).GetProperty("Telescope");
+            var g = Dm.BuiltinGuider;
+            var method = Field<ComboBox>(view, "_polarMethod");
+            Func<string, Collapsible> tool = title => OnUi(() => All(view).OfType<Collapsible>().First(c => c.Title == title));
+            Func<string, Card> card = title => OnUi(() => All(view).OfType<Card>().First(c => c.Title == title));
+            Action<Control, string> click = (parent, text) =>
+            {
+                CheckTrue(text + " can be clicked", WaitFor(() => Button(parent, text).Enabled, 15000));
+                OnUi(() => Button(parent, text).PerformClick());
+            };
+            var mount = new SlowTelescope { Quick = true };
+            Action<string> unread = what => { CheckTrue(what + ": the window does not read the mount itself", mount.ReadByWindow == null, mount.ReadByWindow); mount.ReadByWindow = null; };
+            try
+            {
+                OnUi(() => Dm.DisconnectAll());
+                OpenTab(view, "Equipment");
+                OnUi(() => Button(view, "Connect simulated observatory").PerformClick());
+                CheckTrue("The simulated observatory connects", WaitFor(() => Dm.GuideCamera != null && Dm.Telescope is TelescopeSimulator && Dm.Camera != null && Button(view, "Connect simulated observatory").Enabled, 15000));
+                var tel = (TelescopeSimulator)Dm.Telescope;
+                tel.SlewRateDegPerSec = 90;
+                tel.GuideRateRa = tel.GuideRateDec = 2 * TelescopeSimulator.SiderealDegPerSec;
+                Centering.Slew(tel, tel.SiderealTime - 0.5, 30, CancellationToken.None).Wait();
+                mount.Inner = tel;
+                slot.SetValue(Dm, mount);
+                g.Settings.ExposureSeconds = 0.2; g.Settings.FocalLengthMm = 500;
+                g.SettlePixels = 3; g.SettleSeconds = 2;
+                g.ClearCalibration();
+
+                OpenTab(view, "Guiding");
+                var bar = OnUi(() => Button(view, "Start guiding").Parent);
+                var viewer = OnUi(() => Find<ImageViewer>(view, v => v.EmptyText.StartsWith("Connect a guide camera in Observatory")));
+                click(bar, "Calibrate & guide");
+                CheckTrue("It calibrates and guides", WaitFor(() => g.IsGuiding && Button(bar, "Start guiding").Enabled, 90000), g.State);
+                unread("Calibrate & guide");
+                var lockCard = tool("Lock position"); var cometCard = tool("Comet tracking");
+                click(cometCard, "Start training");
+                CheckTrue("Comet training starts", WaitFor(() => g.CometTraining));
+                double x = g.LockX, y = g.LockY;
+                click(lockCard, "North");
+                CheckTrue("North moves the lock position", WaitFor(() => Math.Abs(g.LockX - x) + Math.Abs(g.LockY - y) > 0.01));
+                var nums = OnUi(() => All(lockCard).OfType<NumericUpDown>().Take(2).ToList());
+                OnUi(() => { nums[0].Value = (decimal)Math.Round(x, 2); nums[1].Value = (decimal)Math.Round(y, 2); });
+                click(lockCard, "Set");
+                CheckTrue("Set puts it back", WaitFor(() => Math.Abs(g.LockX - x) + Math.Abs(g.LockY - y) < 0.02));
+                unread("Moving the lock position");
+
+                // Stop on a mount that takes a second for each answer
+                mount.Quick = false;
+                var watch = System.Diagnostics.Stopwatch.StartNew();
+                OnUi(() => Button(bar, "Stop").PerformClick());
+                CheckTrue("Stop does not wait for a slow mount", watch.ElapsedMilliseconds < 700 && !g.IsRunning, watch.ElapsedMilliseconds + " ms, " + g.State);
+                mount.Quick = true;
+                unread("Stop");
+                click(bar, "Loop");
+                CheckTrue("Loop takes frames again", WaitFor(() => g.State == SidraluneGuider.Looping, 10000), g.State);
+                click(bar, "Select star");
+                CheckTrue("Select star chooses one", WaitFor(() => g.Star != null, 10000), g.State);
+                var star = g.Star;
+                OnUi(() => Field<Action<double, double, MouseEventArgs>>(viewer, "ImageClick")(star.X, star.Y, new MouseEventArgs(MouseButtons.Left, 1, 0, 0, 0)));
+                CheckTrue("A click on a star chooses it", WaitFor(() => g.Star != null && g.Star != star, 5000));
+                unread("Choosing a star");
+                click(bar, "Start guiding");
+                CheckTrue("Guiding starts", WaitFor(() => g.IsGuiding && Button(bar, "Start guiding").Enabled, 60000), g.State);
+
+                OpenTab(view, "Polar alignment");
+                OnUi(() => method.SelectedIndex = 1);
+                var drift = card("Drift alignment");
+                click(drift, "Start measuring");
+                CheckTrue("Drift alignment measures", WaitFor(() => All(drift).OfType<Label>().Any(l => l.Text.StartsWith("Measuring…")), 15000));
+                click(drift, "Stop");
+                unread("Drift alignment");
+                OnUi(() => Button(bar, "Stop").PerformClick());
+
+                // near the pole, with the guide camera and its calibration
+                Centering.Slew(tel, tel.SiderealTime - 0.5, 85, CancellationToken.None).Wait();
+                OnUi(() => method.SelectedIndex = 3);
+                var polar = card("Polar drift alignment");
+                OnUi(() => Dm.Disconnect(DeviceKind.Camera)); // the page then uses the guide camera
+                CheckTrue("The calibration says whether the image is mirrored", WaitFor(() => All(polar).OfType<Label>().Any(l => l.Text == "From the guider's calibration.")));
+                Thread.Sleep(2500); // the mount's place at the pole is read, and the page updated a few times
+                click(polar, "Follow a star");
+                CheckTrue("Polar drift alignment follows a star", WaitFor(() => g.IsRunning && All(polar).OfType<Label>().Any(l => l.Text.StartsWith("Following the star…")), 15000));
+                click(polar, "Stop");
+                OnUi(() => Button(polar, "Stop").PerformClick()); // with a result, the first only shows the target (else greyed out)
+                CheckTrue("…and Stop ends the frames it started", WaitFor(() => !g.IsRunning, 5000));
+                unread("Polar drift alignment");
+
+                // a mount whose place has not been read yet is asked first, without holding up the window
+                var fresh = new SlowTelescope { Inner = tel };
+                OnUi(() => method.SelectedIndex = 2);
+                watch.Restart();
+                OnUi(() => { slot.SetValue(Dm, fresh); Button(card("Drift alignment"), "Start measuring").PerformClick(); });
+                CheckTrue("A start that must ask the mount first does not hold up the window", watch.ElapsedMilliseconds < 700 && fresh.ReadByWindow == null, watch.ElapsedMilliseconds + " ms " + fresh.ReadByWindow);
+                CheckTrue("…and goes on once it has answered", WaitFor(() => Toasts().Any(t => t.StartsWith("Point the mount nearer the celestial equator first"))));
+            }
+            finally
+            {
+                mount.Quick = true;
+                OnUi(() => { g.StopGuidingNow(); method.SelectedIndex = 0; });
+                slot.SetValue(Dm, null);
+                Dm.DisconnectAll();
+                g.ClearCalibration();
+                g.SettlePixels = 1.5; g.SettleSeconds = 10;
+                OpenTab(view, "Equipment");
             }
         }
 

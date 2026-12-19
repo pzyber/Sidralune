@@ -124,7 +124,7 @@ namespace Sidralune.Views
             };
             var loop = btn(T("Loop"), Icons.Refresh, () => own().Loop());
             loop.ToolTipText = T("Take guide frames and follow the star, without guiding");
-            var select = btn(T("Select star"), Icons.Star, () => { var g = own(); g.Loop(); g.SelectStar(); });
+            var select = btn(T("Select star"), Icons.Star, () => { var g = own(); g.Loop(); Send(g, () => g.SelectStar()); });
             select.ToolTipText = T("Choose the best guide star, or click a star in the frame");
             var guideJob = new JobSlot();
             // a polar alignment needs the mount to itself: guiding, calibrating and dithering wait until it ends
@@ -140,7 +140,7 @@ namespace Sidralune.Views
             // while the guide camera takes dark frames (or a single frame) the Sidralune guider cannot loop or guide
             foreach (var b in new[] { start, calibrate, dither }) Availability.When(b, () => Dm.Phd2Connected || !Dm.BuiltinGuider.CameraInUse);
             foreach (var b in new[] { loop, select }) Availability.When(b, () => !Dm.Phd2Connected && !Dm.BuiltinGuider.CameraInUse);
-            var guideStop = btn(T("Stop"), Icons.Stop, () => { guideJob.Cancel(); guider().StopGuiding(); });
+            var guideStop = btn(T("Stop"), Icons.Stop, () => { guideJob.Cancel(); var g = guider(); var sg = g as SidraluneGuider; if (sg != null) sg.StopGuidingNow(); else g.StopGuiding(); });
             guideStop.Kind = ButtonKind.Danger;
             // Stop is available while the guider is doing something (PHD2 is idle in "Stopped" and "Selected"; the
             // Sidralune guider is busy whenever it takes frames) or a guiding command runs
@@ -204,15 +204,17 @@ namespace Sidralune.Views
             // a left click chooses the star; a right click offers that or the lock position there
             double menuX = double.NaN, menuY = double.NaN;
             var frameMenu = new ContextMenuStrip { Renderer = new DarkToolStripRenderer() };
-            frameMenu.Items.Add(T("Select star here"), null, (s, e) => Try(() => { own().SelectStar(menuX, menuY); viewer.Invalidate(); }));
-            frameMenu.Items.Add(T("Set lock position here"), null, (s, e) => Try(() => { own().SetLockPosition(menuX, menuY); viewer.Invalidate(); }));
+            // choosing a star and moving the lock position ask the mount where it points: sent in the background, in order
+            Action<SidraluneGuider, Action> send = (g, command) => Send(g, () => { command(); MainForm.Instance.Post(viewer.Invalidate); });
+            frameMenu.Items.Add(T("Select star here"), null, (s, e) => Try(() => { var g = own(); double x = menuX, y = menuY; send(g, () => g.SelectStar(x, y)); }));
+            frameMenu.Items.Add(T("Set lock position here"), null, (s, e) => Try(() => { var g = own(); double x = menuX, y = menuY; send(g, () => g.SetLockPosition(x, y)); }));
             viewer.ImageClick += (x, y, e) =>
             {
                 var g = builtin();
                 if (g == null || Dm.Phd2Connected) return;
                 if (e.Button == MouseButtons.Right) { menuX = x; menuY = y; frameMenu.Show(Cursor.Position); return; }
                 if (e.Button != MouseButtons.Left) return;
-                Try(() => { g.SelectStar(x, y); viewer.Invalidate(); });
+                send(g, () => g.SelectStar(x, y));
             };
             var view = new Panel { Dock = DockStyle.Fill };
             view.Controls.Add(viewer);
@@ -1195,14 +1197,15 @@ namespace Sidralune.Views
             bool loading = false;
             Action loadComet = null;
             Action<Action<GuiderSettings>> save = set => { if (loading) return; var g = Dm.BuiltinGuider; set(g.Settings); g.SaveSettings(); };
-            setLock.Click += (s, e) => Try(() => Dm.BuiltinGuider.SetLockPosition((double)lockX.Value, (double)lockY.Value));
+            // moving the lock position asks the mount for its side of the pier: sent in the background, in order
+            setLock.Click += (s, e) => { var g = Dm.BuiltinGuider; double x = (double)lockX.Value, y = (double)lockY.Value; Send(g, () => g.SetLockPosition(x, y)); };
             sticky.CheckedChanged += (s, e) => save(st => st.StickyLock = sticky.Checked);
             nudge.ValueChanged += (s, e) => save(st => st.NudgeArcsec = (double)nudge.Value);
             foreach (var p in new[] { new KeyValuePair<FlatButton, GuideDirection>(north, GuideDirection.North), new KeyValuePair<FlatButton, GuideDirection>(south, GuideDirection.South),
                                       new KeyValuePair<FlatButton, GuideDirection>(east, GuideDirection.East), new KeyValuePair<FlatButton, GuideDirection>(west, GuideDirection.West) })
             {
                 var dir = p.Value;
-                p.Key.Click += (s, e) => Try(() => Dm.BuiltinGuider.NudgeLock(dir));
+                p.Key.Click += (s, e) => { var g = Dm.BuiltinGuider; Send(g, () => g.NudgeLock(dir)); };
             }
             source.SelectedIndexChanged += (s, e) => save(st => st.CometSource = sources[Math.Max(0, source.SelectedIndex)]);
             cometRa.ValueChanged += (s, e) => save(st => st.CometRaArcsecPerHour = (double)cometRa.Value);
@@ -1215,8 +1218,9 @@ namespace Sidralune.Views
                 try { g.FollowComet(follow.Checked); }
                 catch (Exception ex) { MainForm.Instance.Toast(ex.Message, Icons.Warning); loading = true; follow.Checked = false; loading = false; }
             };
-            trainStart.Click += (s, e) => Try(() => Dm.BuiltinGuider.StartCometTraining());
-            trainStop.Click += (s, e) => Try(() => { Dm.BuiltinGuider.StopCometTraining(); loadComet(); });
+            // after the moves sent before: they count in the training
+            trainStart.Click += (s, e) => { var g = Dm.BuiltinGuider; Send(g, () => g.StartCometTraining()); };
+            trainStop.Click += (s, e) => { var g = Dm.BuiltinGuider; Send(g, () => { g.StopCometTraining(); MainForm.Instance.Post(loadComet); }); };
             foreach (var p in new[] { new KeyValuePair<FlatButton, GuideDirection>(mNorth, GuideDirection.North), new KeyValuePair<FlatButton, GuideDirection>(mSouth, GuideDirection.South),
                                       new KeyValuePair<FlatButton, GuideDirection>(mEast, GuideDirection.East), new KeyValuePair<FlatButton, GuideDirection>(mWest, GuideDirection.West) })
             {

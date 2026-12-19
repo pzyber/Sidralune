@@ -4,6 +4,7 @@ using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Linq;
 using System.Threading;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 using Sidralune.Devices;
 using Sidralune.Devices.Automation;
@@ -90,7 +91,7 @@ namespace Sidralune.Views
             _polarRunning.Add(() => running() ? T("Polar alignment") : null);
             stop.Click += (s, e) => { if (running()) _cameraJob.Cts.Cancel(); };
             Poll += () => stop.Enabled = running();
-            go.Click += (s, e) =>
+            go.Click += (s, e) => WhenPointingRead(() =>
             {
                 if (!Have(Dm.Telescope, NoTelescope) || !Have(Dm.Camera, NoCamera) || !CanUseCamera() || !MountFree(T("Polar alignment")) || !PointingFits(false)) return;
                 var pa = new PolarAlignment { Capture = _capture, StepDeg = (double)step.Value, Exposure = (double)exp.Value };
@@ -100,7 +101,7 @@ namespace Sidralune.Views
                     var r = pa.Run(t.Cts.Token).GetAwaiter().GetResult();
                     MainForm.Instance.Post(() => res.Text = AlignmentText(r));
                 }, movesMount: true);
-            };
+            });
             g.Full(Ui.Hint(T("Point the mount near the celestial equator/meridian with clear sky to the west or east. Sidralune rotates the RA axis three times, plate-solves each frame, finds the mount's rotation axis and reports how far it is from the refracted celestial pole. Works without a view of Polaris.")));
             g.Full(ButtonRow(go, stop));
             CameraButton(go);
@@ -113,24 +114,38 @@ namespace Sidralune.Views
         private static string AlignmentText(PolarAlignmentResult r) =>
             T("Altitude error {0:+0.0;-0.0}'   Azimuth error {1:+0.0;-0.0}'", r.AltErrorArcmin, r.AzErrorArcmin) + "\r\n" + T("Total {0:0.0}'", r.TotalErrorArcmin) + "\r\n" + r.Advice;
 
+        private bool _askingPointing;
+
+        /// <summary>
+        /// Starts a method once the mount has said where it points (PointingFits): at once when that has been read. A mount
+        /// just connected is asked in the background first, for 2 s at most; further clicks meanwhile do nothing.
+        /// </summary>
+        private void WhenPointingRead(Action start)
+        {
+            var tel = Dm.Telescope;
+            double dec;
+            if (tel == null || !tel.Connected || _mountDec.TryGet(tel, out dec)) { start(); return; }
+            if (_askingPointing) return;
+            _askingPointing = true;
+            _mountDec.Refresh(tel, () => tel.Declination);
+            var until = DateTime.UtcNow.AddSeconds(2);
+            Task.Run(async () =>
+            {
+                double read;
+                while (!_mountDec.TryGet(tel, out read) && _mountDec.Error(tel) == null && DateTime.UtcNow < until) await Task.Delay(20);
+                MainForm.Instance.Post(() => { _askingPointing = false; start(); });
+            });
+        }
+
         /// <summary>
         /// Whether the mount points where a method needs it (near the celestial pole, or away from it), saying where to point
-        /// when not. Without a mount, or one that does not say, there is nothing to check.
+        /// when not. Without a mount, or one that has not said (WhenPointingRead), there is nothing to check.
         /// </summary>
         private bool PointingFits(bool nearPole)
         {
             var tel = Dm.Telescope;
             double dec;
-            if (tel == null || !tel.Connected) return true;
-            if (!_mountDec.TryGet(tel, out dec))
-            {
-                // not read yet (just connected): asked now, and waited for 2 s at most
-                _mountDec.Refresh(tel, () => tel.Declination);
-                var until = DateTime.UtcNow.AddSeconds(2);
-                while (!_mountDec.TryGet(tel, out dec) && _mountDec.Error(tel) == null && DateTime.UtcNow < until) Thread.Sleep(20);
-                if (!_mountDec.TryGet(tel, out dec)) return true;
-            }
-            if (double.IsNaN(dec)) return true;
+            if (tel == null || !tel.Connected || !_mountDec.TryGet(tel, out dec) || double.IsNaN(dec)) return true;
             dec = Math.Abs(dec);
             if (nearPole && dec < 70) { MainForm.Instance.Toast(T("Point the mount within 20° of the celestial pole first."), Icons.Info); return false; }
             if (!nearPole && dec > 60) { MainForm.Instance.Toast(T("Point the mount nearer the celestial equator first (Dec within ±60°)."), Icons.Info); return false; }
@@ -364,17 +379,22 @@ namespace Sidralune.Views
                          + (d.Last != null && d.Last.Advice != null ? "\r\n" + d.Last.Advice : "");
             };
             bool startedGuiding = false;
-            start.Click += (s, e) =>
+            start.Click += (s, e) => WhenPointingRead(() =>
             {
                 if (!MountFree(T("Drift alignment")) || !GuideCameraFree(true) || !Have(Dm.Telescope, NoTelescope) || !PointingFits(false)) return;
                 var gd = Dm.BuiltinGuider;
                 // guiding first, when it is not on yet
                 startedGuiding = !gd.InGuidingPhase;
+                var d = get();
                 job.Run(T("Drift alignment"), t =>
                 {
                     if (!gd.InGuidingPhase) gd.StartGuiding(false, t.Cts.Token).GetAwaiter().GetResult();
-                }, () => { Try(() => get().Start()); Availability.Sync(); });
-            };
+                    t.Cts.Token.ThrowIfCancellationRequested();
+                    // asks the mount where it points
+                    d.Start();
+                    if (t.Cts.IsCancellationRequested) d.Cancel();
+                }, () => Availability.Sync());
+            });
             // Stop follows what is going on: while guiding starts, it cancels that (and guiding, when this page started
             // it); while measuring, it ends the measurement and shows the error, and guiding goes on for the next one
             stop.Click += (s, e) => Try(() =>
@@ -382,7 +402,7 @@ namespace Sidralune.Views
                 if (job.Busy)
                 {
                     job.Cancel();
-                    if (startedGuiding) { startedGuiding = false; Dm.BuiltinGuider.StopGuiding(); }
+                    if (startedGuiding) { startedGuiding = false; Dm.BuiltinGuider.StopGuidingNow(); }
                     live.Text = "";
                     return;
                 }
@@ -500,7 +520,7 @@ namespace Sidralune.Views
                 viewer.Invalidate();
                 Availability.Sync();
             };
-            go.Click += (s, e) =>
+            go.Click += (s, e) => WhenPointingRead(() =>
             {
                 // the camera first, then the mount
                 if (!PolarSourceFree(src)) return;
@@ -521,7 +541,7 @@ namespace Sidralune.Views
                     job.Run(T("Static polar alignment"), t => a.AddFrame(t.Cts.Token).GetAwaiter().GetResult(),
                         () => status.Text = T("Turn RA about {0:0}° west, then click Next frame.", stepUsed));
                 }
-            };
+            });
             next.Click += (s, e) =>
             {
                 if (!BeginPolarFrames(src)) return;
@@ -611,7 +631,7 @@ namespace Sidralune.Views
                 using (var pen = new Pen(p.Success, 1.5f)) { Circle(gr, pen, target, 12); DrawTag(gr, T("Target"), target, p.Success); }
                 if (following) using (var pen = new Pen(p.Success, 1f) { DashStyle = DashStyle.Dot }) gr.DrawLine(pen, star, target);
             });
-            start.Click += (s, e) =>
+            start.Click += (s, e) => WhenPointingRead(() =>
             {
                 if (!PointingFits(true) || !BeginPolarFrames(src)) return;
                 // the settings are read now: changing them while it runs is for the next alignment
@@ -622,7 +642,7 @@ namespace Sidralune.Views
                 try { shown = null; res.Text = ""; get().Start(); }
                 catch (Exception ex) { end(null); MainForm.Instance.Toast(ex.Message, Icons.Warning); }
                 Availability.Sync();
-            };
+            });
             // Stop follows what is going on: while measuring, it ends the measurement and shows the target (the star is
             // still followed, to move it into its circle); after that, it stops following and the frames
             stop.Click += (s, e) =>
