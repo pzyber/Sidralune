@@ -30,6 +30,12 @@ namespace Sidralune.AppTests
                 CheckTrue("…and says how many it removed", WaitFor(() => Toasts().Contains("Sigma clip: Removed 1")), string.Join(" | ", Toasts()));
                 OnUi(() => Call(photometry, "SigmaClipCurve"));
                 CheckTrue("A curve without outliers stays whole", OnUi(() => Field<List<double>>(photometry, "_t").Count) == 50);
+                OnUi(() => Call(photometry, "DemoCurve"));
+                double faintest = OnUi(() => Field<List<double>>(photometry, "_y").Max());
+                OnUi(() => { typeof(Views.PhotometryView).GetField("_period", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(photometry, 0.83725); Call(photometry, "SigmaClipCurve"); });
+                CheckTrue("The eclipses of the demo binary stay", OnUi(() => Field<List<double>>(photometry, "_y").Max()) == faintest && OnUi(() => Field<List<double>>(photometry, "_t").Count) >= 538,
+                    OnUi(() => Field<List<double>>(photometry, "_t").Count) + " of 540 points left");
+                CheckTrue("…and so does the period", OnUi(() => Field<double>(photometry, "_period")) == 0.83725);
             }
             finally { OnUi(() => photometry.Dispose()); }
         }

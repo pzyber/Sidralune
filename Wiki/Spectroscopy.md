@@ -104,7 +104,7 @@ The response is the smoothed ratio of observed to reference flux. It is applied 
 
 - a blackbody temperature fitted to the whole spectrum (meaningful only for response-corrected spectra),
 - the wavelength of peak flux and the corresponding Wien temperature,
-- an estimated spectral class (O, B, A, F, G, K or M) from the equivalent widths of key features: He II and He I, Hβ and Hγ, Ca II K, Mg b, Na D and the TiO band near 7054 Å. It is a quick guide to the temperature class, not a full classification.
+- an estimated spectral class (O, B, A, F, G, K or M) from the equivalent widths of key features: He II and He I, Hβ, Ca II K, Mg b, Na D and the TiO band near 7054 Å. It is a quick guide to the temperature class, not a full classification.
 
 ### Saving
 

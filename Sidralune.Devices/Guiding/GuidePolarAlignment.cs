@@ -290,10 +290,10 @@ namespace Sidralune.Devices.Guiding
             if (!Guider.IsRunning) { Guider.Loop(); StartedLoop = true; }
         }
 
-        /// <summary>Stops the loop when it was started here.</summary>
+        /// <summary>Stops the loop when it was started here (from the window: the mount is not waited for).</summary>
         public void StopIfStarted()
         {
-            if (StartedLoop && !Guider.InGuidingPhase && !Guider.IsCalibrating) Guider.StopGuiding();
+            if (StartedLoop && !Guider.InGuidingPhase && !Guider.IsCalibrating) Guider.StopGuidingNow();
             StartedLoop = false;
         }
     }
@@ -605,16 +605,17 @@ namespace Sidralune.Devices.Guiding
         /// <summary>With the guide camera.</summary>
         public PolarDriftAlignment(SidraluneGuider g, DeviceManager dm) : this(new GuiderFrames(g), dm) { }
 
-        /// <summary>Whether the guider's calibration says the image is mirrored (null without a calibration).</summary>
+        /// <summary>
+        /// Whether the guider's calibration says the image is mirrored (null without a calibration). The mount is not
+        /// asked: a meridian flip turns the image half round, which does not mirror it.
+        /// </summary>
         public static bool? MirroredFromCalibration(SidraluneGuider g)
         {
             var cal = g.Calibration;
             if (cal == null) return null;
-            var tel = g.Devices.Telescope;
-            var pier = tel != null && tel.Connected ? tel.SideOfPier : PierSide.Unknown;
             double e1, n1, e2, n2;
-            cal.ImageToSky(1, 0, 1, pier, g.Settings.MountReversesDecAfterFlip, out e1, out n1);
-            cal.ImageToSky(0, 1, 1, pier, g.Settings.MountReversesDecAfterFlip, out e2, out n2);
+            cal.ImageToSky(1, 0, 1, PierSide.Unknown, g.Settings.MountReversesDecAfterFlip, out e1, out n1);
+            cal.ImageToSky(0, 1, 1, PierSide.Unknown, g.Settings.MountReversesDecAfterFlip, out e2, out n2);
             return e1 * n2 - e2 * n1 < 0;
         }
 

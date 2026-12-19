@@ -129,6 +129,8 @@ namespace Sidralune.Devices.Guiding
         // where the mount pointed and the rotator stood when frames last stopped: the solve is kept for the next start if
         // neither has moved since
         private bool _stopNoted;
+        // the mount being asked for it in the background (StopGuidingNow), and the check at the next start
+        private volatile Task _noting, _skyChecked;
         private double _stopRa = double.NaN, _stopDec = double.NaN, _stopRotator = double.NaN;
         private double _starRa = double.NaN, _starDec = double.NaN;
         // when the guide star was lost, and when a solve may next look for it
@@ -235,13 +237,18 @@ namespace Sidralune.Devices.Guiding
         /// rotator stood, so a start at the same place (around autofocus, a program stopping and starting guiding) does
         /// not take a frame and solve again.
         /// </summary>
-        private void KeepSkyAtStop()
+        private void KeepSkyAtStop(bool inBackground = false)
         {
             _checkStar = false;
             _reacquire = false;
             _starRa = _starDec = double.NaN;
-            double ra = MountRa(), dec = MountDeclination(), rot = RotatorAngle();
-            lock (_skyLock) { _stopRa = ra; _stopDec = dec; _stopRotator = rot; _stopNoted = true; }
+            Action note = () =>
+            {
+                double ra = MountRa(), dec = MountDeclination(), rot = RotatorAngle();
+                lock (_skyLock) { _stopRa = ra; _stopDec = dec; _stopRotator = rot; _stopNoted = true; }
+            };
+            if (inBackground) _noting = Task.Factory.StartNew(note, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+            else note();
         }
 
         /// <summary>
@@ -251,6 +258,8 @@ namespace Sidralune.Devices.Guiding
         /// </summary>
         private void CheckSkyAfterStop()
         {
+            var noting = _noting;
+            if (noting != null) try { noting.Wait(); } catch (AggregateException) { }
             SkyField sky;
             double stopRa, stopDec, stopRot, tried;
             lock (_skyLock)
@@ -465,6 +474,13 @@ namespace Sidralune.Devices.Guiding
         /// </summary>
         private async Task SolveBeforeGuiding(CancellationToken ct)
         {
+            // the loop just started first asks whether the mount moved since the stop
+            var skyChecked = _skyChecked;
+            if (skyChecked != null && !skyChecked.IsCompleted)
+            {
+                await Task.WhenAny(skyChecked, Task.Delay(Timeout.Infinite, ct));
+                ct.ThrowIfCancellationRequested();
+            }
             SkyStillHere();
             if (!Settings.SolveGuideFrames) return;
             bool kept;

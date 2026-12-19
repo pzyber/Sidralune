@@ -348,11 +348,69 @@ namespace Sidralune.Science.Photometry
             return o;
         }
 
-        /// <summary>True for each outlier: a value more than kappa robust standard deviations from the median.</summary>
-        public static bool[] SigmaClip(IList<double> y, double kappa = 4)
+        private const int ClipNeighbours = 6;
+
+        /// <summary>
+        /// True for each outlier: a value more than kappa robust standard deviations from a line through its nearest points
+        /// in time, so that eclipses and transits stay. In a curve too sparse for that (a survey with a point a night) an
+        /// eclipse is a single low point; given the period, the nearest points in phase are used there instead.
+        /// </summary>
+        public static bool[] SigmaClip(IList<double> t, IList<double> y, double kappa = 4, double period = double.NaN)
         {
-            double med = Stats.Median(y), mad = Stats.Mad(y, med) * Stats.MadToSigma;
-            return y.Select(v => Math.Abs(v - med) > kappa * mad).ToArray();
+            int n = t.Count;
+            if (n <= ClipNeighbours) return new bool[n];
+            double[] off, spread;
+            double reach = NeighbourOffsets(t.ToArray(), y, false, out off, out spread);
+            if (period > 0 && reach > 0.1 * period)
+            {
+                double[] offFolded, spreadFolded;
+                double reachFolded = NeighbourOffsets(PeriodSearch.Phase(t, period, t[0]), y, true, out offFolded, out spreadFolded);
+                if (reachFolded * period < reach) { off = offFolded; spread = spreadFolded; }
+            }
+            double limit = kappa * Stats.Median(off.Select(Math.Abs).ToArray()) * Stats.MadToSigma;
+            // neighbours that do not fit a line themselves (the bottom of an eclipse, the edge of a night) say less
+            return off.Select((d, i) => Math.Abs(d) > limit && Math.Abs(d) > 2 * spread[i]).ToArray();
+        }
+
+        /// <summary>
+        /// Each value's offset from a robust (Theil-Sen) line through its nearest points in x, and how far those points lie
+        /// from the line themselves (the second largest distance, as one of them may be an outlier). Phases (0-1) continue
+        /// from the end to the start. Returns the typical range in x of a point's neighbours.
+        /// </summary>
+        private static double NeighbourOffsets(double[] x, IList<double> y, bool phase, out double[] off, out double[] spread)
+        {
+            int n = x.Length;
+            var order = Enumerable.Range(0, n).ToArray();
+            var sx = (double[])x.Clone();
+            Array.Sort(sx, order);
+            Func<int, double> at = q => q < 0 ? (phase ? sx[q + n] - 1 : double.NegativeInfinity) : q >= n ? (phase ? sx[q - n] + 1 : double.PositiveInfinity) : sx[q];
+            off = new double[n]; spread = new double[n];
+            var range = new double[n];
+            var dx = new double[ClipNeighbours]; var v = new double[ClipNeighbours]; var r = new double[ClipNeighbours];
+            var slopes = new double[ClipNeighbours * (ClipNeighbours - 1) / 2];
+            for (int k = 0; k < n; k++)
+            {
+                int lo = k - 1, hi = k + 1;
+                for (int m = 0; m < ClipNeighbours; m++)
+                {
+                    int q = sx[k] - at(lo) <= at(hi) - sx[k] ? lo-- : hi++;
+                    dx[m] = at(q) - sx[k];
+                    v[m] = y[order[(q + n) % n]];
+                }
+                int count = 0;
+                for (int a = 0; a < ClipNeighbours; a++)
+                    for (int b = a + 1; b < ClipNeighbours; b++)
+                        if (dx[a] != dx[b]) slopes[count++] = (v[b] - v[a]) / (dx[b] - dx[a]);
+                double slope = count > 0 ? Stats.MedianInPlace(slopes, count) : 0;
+                for (int m = 0; m < ClipNeighbours; m++) r[m] = v[m] - slope * dx[m];
+                double level = Stats.Median(r);
+                for (int m = 0; m < ClipNeighbours; m++) r[m] = Math.Abs(r[m] - level);
+                Array.Sort(r);
+                off[order[k]] = y[order[k]] - level;
+                spread[order[k]] = r[ClipNeighbours - 2];
+                range[k] = at(hi - 1) - at(lo + 1);
+            }
+            return Stats.Median(range);
         }
 
         /// <summary>O-C (observed minus calculated) for a list of minima times against a linear ephemeris.</summary>

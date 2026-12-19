@@ -293,13 +293,12 @@ namespace Sidralune.Devices.Guiding
 
         // ------------------------------------------------------------------ starting and stopping
 
-        /// <summary>Starts taking guide frames (and following the star once there is one), if not already.</summary>
+        /// <summary>
+        /// Starts taking guide frames (and following the star once there is one), if not already. Returns at once: the
+        /// mount is asked where it points (CheckSkyAfterStop) in the loop, before its first frame.
+        /// </summary>
         public void Loop()
         {
-            bool fresh;
-            lock (_lock) fresh = _session == null;
-            // the solve kept from the last stop, unless the mount has moved since (outside the lock: the mount is asked)
-            if (fresh) CheckSkyAfterStop();
             lock (_lock)
             {
                 if (_session != null) return;
@@ -312,10 +311,18 @@ namespace Sidralune.Devices.Guiding
                 _session = cts;
                 _phase = Phase.Watching;
                 var previous = _loop;
+                var skyChecked = new TaskCompletionSource<bool>();
+                _skyChecked = skyChecked.Task;
                 // a loop still ending (Stop then Start at once) finishes with the camera first
                 _loop = Task.Run(async () =>
                 {
-                    if (previous != null) try { await previous; } catch { }
+                    try
+                    {
+                        if (previous != null) try { await previous; } catch { }
+                        // the solve kept from the last stop, unless the mount has moved since
+                        CheckSkyAfterStop();
+                    }
+                    finally { skyChecked.TrySetResult(true); }
                     await Run(cts);
                 });
             }
@@ -329,7 +336,17 @@ namespace Sidralune.Devices.Guiding
             EndSession();
         }
 
-        private void EndSession()
+        /// <summary>
+        /// The same for the window, which must not wait for the mount: where it points now is read in the background. Not
+        /// before moving the mount from code, where the reading could come after the move began.
+        /// </summary>
+        public void StopGuidingNow()
+        {
+            _stopReason = Lang.T("Guiding was stopped.");
+            EndSession(true);
+        }
+
+        private void EndSession(bool noteInBackground = false)
         {
             CancellationTokenSource s;
             LoopJob pending;
@@ -344,7 +361,7 @@ namespace Sidralune.Devices.Guiding
             _phase = Phase.Watching;
             // the solve is kept with where the mount points: the next start uses it only if the mount has not moved since
             // (centring stops guiding for its slews)
-            if (s != null) KeepSkyAtStop();
+            if (s != null) KeepSkyAtStop(noteInBackground);
             if (CometFollowing) { CometFollowing = false; Log.Info("Guider", "Comet tracking off"); }
             CometTraining = false;
             if (s != null)
