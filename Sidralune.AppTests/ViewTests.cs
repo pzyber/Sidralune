@@ -132,6 +132,54 @@ namespace Sidralune.AppTests
         }
 
         [TestMethod]
+        public void TestTonightMoonText()
+        {
+            // the lines about the Moon are beside the middle of its drawing, not at the top of the card; in day and night mode
+            var form = OnUi(() => new Form { StartPosition = FormStartPosition.Manual, Location = new Point(-3000, 0), ShowInTaskbar = false, Size = new Size(1500, 900) });
+            try
+            {
+                var view = OnUi(() =>
+                {
+                    var v = new Sidralune.Views.TonightView { Dock = DockStyle.Fill };
+                    form.Controls.Add(v);
+                    form.Show();
+                    typeof(Sidralune.Views.TonightView).GetMethod("Refresh", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance, null, new[] { typeof(bool) }, null).Invoke(v, new object[] { true });
+                    return v;
+                });
+                var text = Field<Label>(view, "_moonText");
+                CheckTrue("The Moon card has its text", WaitFor(() => OnUi(() => text.Text.Length > 0), 60000));
+                foreach (bool night in new[] { false, true })
+                {
+                    string off = OnUi(() =>
+                    {
+                        Theme.SetNightMode(night); Theme.Apply(view);
+                        var card = Field<Card>(view, "_moon");
+                        var glyph = Field<Control>(view, "_moonGlyph");
+                        using (var bmp = new Bitmap(card.Width, card.Height))
+                        {
+                            card.DrawToBitmap(bmp, new Rectangle(Point.Empty, card.Size));
+                            var face = bmp.GetPixel(glyph.Right + 2, glyph.Bottom - 2);
+                            int y0 = int.MaxValue, y1 = -1, x1 = -1;
+                            for (int y = text.Top; y < text.Bottom; y++)
+                                for (int x = text.Left; x < text.Right; x++)
+                                {
+                                    var c = bmp.GetPixel(x, y);
+                                    if (Math.Abs(c.R - face.R) + Math.Abs(c.G - face.G) + Math.Abs(c.B - face.B) < 60) continue;
+                                    y0 = Math.Min(y0, y); y1 = Math.Max(y1, y); x1 = Math.Max(x1, x);
+                                }
+                            if (y1 < 0) return "no text drawn";
+                            if (y0 == text.Top || y1 == text.Bottom - 1 || x1 == text.Right - 1) return "the text is cut off";
+                            double d = (y0 + y1) / 2.0 - (glyph.Top + glyph.Bottom - 1) / 2.0;
+                            return Math.Abs(d) <= 3 ? null : string.Format("{0:+0.0;-0.0} px down", d);
+                        }
+                    });
+                    CheckTrue("The Moon's text is level with the Moon in " + (night ? "night" : "day") + " mode", off == null, off);
+                }
+            }
+            finally { OnUi(() => { form.Close(); Theme.SetNightMode(AppState.Settings.NightMode); Theme.Apply(App); }); }
+        }
+
+        [TestMethod]
         public void TestTonightComingUpFollowsTime()
         {
             // Coming up lists the events after the time the user sets, like the other cards, not those after the time the tab opened
