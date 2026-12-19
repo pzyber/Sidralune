@@ -167,7 +167,7 @@ namespace Sidralune.AppTests
         [TestMethod]
         public void TestGuidingTab()
         {
-            var view = View<ObservatoryView>("observatory");
+            var view = ViewWithEveryTab<ObservatoryView>("observatory");
             OpenTab(view, "Guiding");
             try
             {
@@ -267,6 +267,8 @@ namespace Sidralune.AppTests
                 CheckTrue("It describes what it measured", WaitFor(() => OnUi(() => All(assist).OfType<Label>().Any(l => l.Text.Contains("Seeing: RA ")) && Button(assist, "Apply the ticked settings").Visible), 15000));
                 CheckTrue("…and guiding resumes", WaitFor(() => g.IsGuiding, 5000), g.State);
                 CheckTrue("…and a sequence and a dither can start again", WaitFor(() => OnUi(() => Button(view, "Run sequence").Enabled && Button(bar, "Dither").Enabled), 5000));
+                // Apply shows with the result, and can be clicked from the next update of the page
+                CheckTrue("…and its suggestions can be applied", WaitFor(() => Button(assist, "Apply the ticked settings").Enabled));
                 OnUi(() => Button(assist, "Apply the ticked settings").PerformClick());
                 double suggested = Math.Max(0.05, Math.Round(0.65 * g.Settings.AssistantResults[0].SeeingRaArcsec / g.PixelScale, 2));
                 CheckTrue("Apply sets the suggested minimum move", Math.Abs(g.Settings.RaMinMovePx - suggested) < 1e-9, g.Settings.RaMinMovePx + " vs " + suggested);
@@ -613,7 +615,9 @@ namespace Sidralune.AppTests
             public SlowTelescope() { Info = new DeviceInfo { Kind = DeviceKind.Telescope, Protocol = DeviceProtocol.Simulator, Name = "Slow mount" }; Connected = true; }
             public override void Connect() { Connected = true; }
             public override void Disconnect() { Connected = false; }
-            private static T Slow<T>(T v) { Thread.Sleep(1000); return v; }
+            /// <summary>Where the window's thread read the mount itself, which holds it up (null: nowhere).</summary>
+            public volatile string ReadByWindow;
+            private T Slow<T>(T v) { if (!App.InvokeRequired) ReadByWindow = Environment.StackTrace; Thread.Sleep(1000); return v; }
             public double RightAscension => Slow(Inner.RightAscension);
             public double Declination => Slow(Inner.Declination);
             public double Altitude => Slow(Inner.Altitude);
@@ -673,11 +677,11 @@ namespace Sidralune.AppTests
                 OpenTab(view, "Imaging");
                 slot.SetValue(Dm, slow);
                 long slowest = SlowestAnswer(5000);
-                CheckTrue("A slow mount does not hold up the window while Observatory and the status bar show it", slowest < 1000, slowest + " ms");
+                CheckTrue("A slow mount does not hold up the window while Observatory and the status bar show it", slowest < 1000, slowest + " ms " + slow.ReadByWindow);
                 CheckTrue("…and the mount box shows where it points once it has answered", WaitFor(() => OnUi(() => All(view).OfType<Label>().Any(l => l.Text.StartsWith("α "))), 15000));
                 OnUi(() => App.Navigate("sky"));
                 slowest = SlowestAnswer(5000);
-                CheckTrue("Nor does it in Sky, where the chart shows the telescope", slowest < 1000, slowest + " ms");
+                CheckTrue("Nor does it in Sky, where the chart shows the telescope", slowest < 1000, slowest + " ms " + slow.ReadByWindow);
                 CheckTrue("The status bar says the mount is tracking", WaitFor(() => OnUi(() => All(App).OfType<StatusPill>().Any(p => p.Text.EndsWith("tracking"))), 15000));
                 OnUi(() => App.Navigate("observatory"));
                 // a command: the click returns at once and the command is carried out; Stop goes after it, not before
@@ -686,6 +690,7 @@ namespace Sidralune.AppTests
                 OnUi(() => Find<FlatButton>(view, b => b.ToolTipText == "Stop the mount").PerformClick());
                 CheckTrue("Unpark and Stop on a slow mount do not hold up the window", click.ElapsedMilliseconds < 1000, click.ElapsedMilliseconds + " ms");
                 CheckTrue("…and are carried out in order", WaitFor(() => slow.Stopped, 5000) && slow.Unparked && slow.StoppedAfterUnpark);
+                CheckTrue("The window never reads the mount itself", slow.ReadByWindow == null, slow.ReadByWindow);
             }
             finally
             {

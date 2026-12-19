@@ -144,6 +144,38 @@ namespace Sidralune.Tests
             }
         }
 
+        /// <summary>Sigma clip takes planted outliers and leaves eclipses and transits.</summary>
+        [TestMethod]
+        public void TestSigmaClipKeepsEclipses()
+        {
+            const double P = 0.83725, T0 = 0.1312;
+            Func<double, double> binary = v =>
+            {
+                double ph = PeriodSearch.Phase(new[] { v }, P, T0)[0], d1 = Math.Min(ph, 1 - ph), d2 = Math.Abs(ph - 0.5);
+                return 11.2 + 0.65 * Math.Exp(-d1 * d1 / 0.00125) + 0.25 * Math.Exp(-d2 * d2 / 0.00125);
+            };
+            Func<double, double> transit = v => 1 - 0.015 * Math.Max(0, Math.Min(1, (0.018 - Math.Abs(v - 0.1)) / 0.003));
+            Action<string, IEnumerable<double>, Func<double, double>, double, double> check = (name, times, curve, noise, period) =>
+            {
+                var rnd = new Random(3);
+                var t = times.OrderBy(v => rnd.Next()).ToList(); // the order of the points does not matter
+                var y = t.Select(v => curve(v) + noise * Stats.NormalQuantile(0.0005 + 0.999 * rnd.NextDouble())).ToList();
+                int lost = LightCurveTools.SigmaClip(t, y, 4, period).Count(c => c);
+                CheckTrue(name + ": a clean curve stays whole", lost <= t.Count / 200, lost + " of " + t.Count + " points removed");
+                var bad = Enumerable.Range(0, 5).Select(i => (int)((i + 0.5) * t.Count / 5)).ToList();
+                foreach (int i in bad) y[i] += (i % 2 == 0 ? 15 : -15) * noise;
+                var clipped = LightCurveTools.SigmaClip(t, y, 4, period);
+                CheckTrue(name + ": the outliers go", bad.All(i => clipped[i]), bad.Count(i => clipped[i]) + " of 5");
+                CheckTrue(name + ": the rest stays", clipped.Count(c => c) - 5 <= t.Count / 200, clipped.Count(c => c) + " removed");
+            };
+            var nights = Enumerable.Range(0, 540).Select(i => i / 60 * 1.07 + i % 60 * 0.004).ToList();
+            check("Eclipsing binary", nights, binary, 0.008, double.NaN);
+            check("Eclipsing binary folded at half its period", nights, binary, 0.008, P / 2);
+            check("Transit", Enumerable.Range(0, 200).Select(i => i * 0.001), transit, 0.002, double.NaN);
+            check("A point a night, with the period", Enumerable.Range(0, 400).Select(i => i + 0.3 * ((i * 0.618) % 1)), binary, 0.008, P);
+            CheckTrue("Too few points to judge", !LightCurveTools.SigmaClip(new[] { 1.0, 2, 3, 4, 5 }, new[] { 1.0, 1, 9, 1, 1 }).Any(c => c));
+        }
+
         [TestMethod]
         public void TestTimingAndLightCurves()
         {
@@ -169,7 +201,7 @@ namespace Sidralune.Tests
             CheckTrue("Binning", bt.Count == 10 && Math.Abs(by[0] - 1) < 1e-12 && Math.Abs(by[9] - 3) < 1e-12 && Math.Abs(bt[0] - 0.475) < 1e-9);
             var noisy = Enumerable.Range(0, 100).Select(i => 1 + 0.001 * Math.Sin(i * 1.7)).ToList();
             noisy[37] = 1.2;
-            var clipped = LightCurveTools.SigmaClip(noisy);
+            var clipped = LightCurveTools.SigmaClip(t.Take(100).ToList(), noisy);
             CheckTrue("Sigma clip flags the outlier only", clipped[37] && clipped.Count(c => c) == 1);
             var oc = LightCurveTools.OMinusC(new[] { 100.001, 101.5 - 0.002, 110.0 }, 100, 0.5);
             CheckTrue("O-C epochs and residuals", oc[0][0] == 0 && Math.Abs(oc[0][1] - 0.001) < 1e-9 && oc[1][0] == 3 && Math.Abs(oc[1][1] + 0.002) < 1e-9 && oc[2][0] == 20);

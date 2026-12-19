@@ -491,11 +491,14 @@ namespace Sidralune.Views
         private void SigmaClipCurve()
         {
             if (_t.Count < 10) return;
-            var outlier = LightCurveTools.SigmaClip(AnalysisY(), 4);
+            double period = _period;
+            var outlier = LightCurveTools.SigmaClip(_t, AnalysisY(), 4, period);
             int removed = outlier.Count(o => o);
             var t = new List<double>(); var y = new List<double>(); var e = new List<double>();
             for (int i = 0; i < outlier.Length; i++) if (!outlier[i]) { t.Add(_t[i]); y.Add(_y[i]); e.Add(_e[i]); }
             UseCurve(_curveName, t, y, e, _isFlux);
+            _period = period; // the same star: the fold stays, also for the next clip
+            PlotPhase();
             MainForm.Instance.Toast(T("Sigma clip") + ": " + T("Removed {0}", removed));
         }
 

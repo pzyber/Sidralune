@@ -113,7 +113,7 @@ The **Periodogram** plot shows power against period, with the best period marked
 
 > Eclipsing binaries with two similar eclipses often show their strongest Lomb-Scargle peak at half the true period. Check the phase plot: if both eclipses fall on top of each other, double the period.
 
-**Sigma clip** removes outliers more than 4 standard deviations from the curve.
+**Sigma clip** removes outliers: points more than 4 standard deviations from a line through their six nearest points in time. Eclipses and transits stay, because the points around them are low too. In a sparse curve, such as a survey with one point a night, an eclipse is a single low point that looks like an outlier. Find the period first there: Sidralune then compares each point with its nearest points in the phase-folded curve.
 
 ### Phase folding
 
