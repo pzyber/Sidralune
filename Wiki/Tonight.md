@@ -34,7 +34,7 @@ A drawing of the Moon's current phase, with:
 - the phase name (waxing crescent, first quarter, waxing gibbous, full Moon and so on),
 - illuminated percentage and age in days since new Moon,
 - rise and set times,
-- distance from Earth in kilometres,
+- distance from your site in kilometres. Almanacs give it from the Earth's centre: from where you are the Moon is up to about 6,400 km nearer when it is high, and as much farther when it is far below the horizon,
 - current altitude.
 
 ## Planets
@@ -67,7 +67,7 @@ The next 30 events over the coming weeks:
 
 - Moon phases (new, first quarter, full, last quarter),
 - conjunctions of the planets with the Sun (inferior and superior conjunctions for Mercury and Venus), oppositions of the outer planets and greatest elongations of Mercury and Venus,
-- lunar perigee and apogee,
+- lunar perigee and apogee, with the distance from the Earth's centre as in almanacs (so it does not compare directly with the Moon's distance from your site above),
 - the next lunar and solar eclipses within about a year, as seen from your site (see below),
 - peaks of the major meteor showers within 90 days, with their ZHR.
 

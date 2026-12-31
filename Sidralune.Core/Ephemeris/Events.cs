@@ -344,11 +344,11 @@ namespace Sidralune.Core.Ephemeris
             return list;
         }
 
-        /// <summary>Moon perigee/apogee events.</summary>
+        /// <summary>Moon perigee/apogee events: the distances between the centres of the Earth and the Moon, as almanacs give them (not from the site).</summary>
         public static List<AstroEvent> MoonDistanceExtremes(double jd1, double jd2)
         {
             var list = new List<AstroEvent>();
-            Func<double, double> dist = jd => { double l, b, d; LunarTheory.EclipticOfDate(jd, out l, out b, out d); return d; };
+            Func<double, double> dist = jd => EphemerisManager.GeocentricMoon(jd).Length * AstroMath.AU_km;
             double step = 0.5;
             double p0 = dist(jd1 - step), p1 = dist(jd1);
             for (double t = jd1 + step; t <= jd2 + step; t += step)

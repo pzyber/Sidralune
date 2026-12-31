@@ -105,6 +105,22 @@ namespace Sidralune.Core.Ephemeris
             return p - s;
         }
 
+        /// <summary>The Moon from the Earth's centre, ICRF (AU), where both are at this time (no light time).</summary>
+        public static Vec3 GeocentricMoon(double jdTDB)
+        {
+            var src = SourceFor(jdTDB);
+            try { return GeocentricMoon(src, jdTDB); }
+            catch (ObjectDisposedException) when (src != Analytic) { return GeocentricMoon(SourceFor(jdTDB), jdTDB); }
+        }
+
+        private static Vec3 GeocentricMoon(IEphemerisSource src, double jdTDB)
+        {
+            Vec3 m, v, e, ev;
+            src.State(Body.Moon, jdTDB, out m, out v);
+            src.State(Body.Earth, jdTDB, out e, out ev);
+            return m - e;
+        }
+
         /// <summary>Heliocentric ICRF state of the Earth (AU, AU/day).</summary>
         public static void EarthHeliocentric(double jdTDB, out Vec3 pos, out Vec3 vel)
         {
