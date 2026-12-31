@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -43,6 +45,40 @@ namespace Sidralune.Imaging.Stacking
     public enum WeightingMode { None, Noise, Score, Snr }
     public enum CometMode { None, CometAligned, StarsAndComet }
 
+    /// <summary>An area typed as "x, y, width, height": four whole numbers, the last two above 0. Empty for no area.</summary>
+    public class AreaConverter : TypeConverter
+    {
+        public static bool IsArea(int[] a) => a != null && a.Length == 4 && a[2] > 0 && a[3] > 0;
+
+        /// <summary>What to enter, for when the area is missing, mistyped or beside the reference frame.</summary>
+        public static string Explanation => Lang.Option("CustomRect") + ": " + Lang.T("enter an area of the reference frame as x, y, width and height in pixels, for example 500, 300, 2000, 1500");
+
+        public override bool CanConvertFrom(ITypeDescriptorContext context, Type sourceType) => sourceType == typeof(string) || base.CanConvertFrom(context, sourceType);
+
+        public override object ConvertFrom(ITypeDescriptorContext context, CultureInfo culture, object value)
+        {
+            var text = value as string;
+            if (text == null) return base.ConvertFrom(context, culture, value);
+            if (text.Trim().Length == 0) return null;
+            var area = new List<int>();
+            foreach (var part in text.Split(new[] { ',', ';', ' ' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                int n;
+                if (!int.TryParse(part, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out n)) throw new FormatException(Explanation);
+                area.Add(n);
+            }
+            if (!IsArea(area.ToArray())) throw new FormatException(Explanation);
+            return area.ToArray();
+        }
+
+        public override object ConvertTo(ITypeDescriptorContext context, CultureInfo culture, object value, Type destinationType)
+        {
+            if (destinationType != typeof(string)) return base.ConvertTo(context, culture, value, destinationType);
+            var area = value as int[];
+            return area == null ? "" : string.Join(", ", area.Select(n => n.ToString(CultureInfo.InvariantCulture)));
+        }
+    }
+
     public class StackingSettings
     {
         /// <summary>A copy for one run (the combine options and the custom rectangle too), so the settings can be edited while it works.</summary>
@@ -66,7 +102,8 @@ namespace Sidralune.Imaging.Stacking
         public double KeepPercent = 100;
         public double MinScoreRatio = 0;   // reject frames scoring below ratio*reference
         public StackingMode Mode = StackingMode.Standard;
-        public int[] CustomRect;            // x, y, w, h in reference coordinates
+        [TypeConverter(typeof(AreaConverter))]
+        public int[] CustomRect;            // x, y, w, h in reference coordinates, for StackingMode.Custom
         public NormalizationMode Normalization = NormalizationMode.AdditiveScaling;
         public WeightingMode Weighting = WeightingMode.Noise;
         public int DrizzleScale = 1;
@@ -305,9 +342,13 @@ namespace Sidralune.Imaging.Stacking
                 }
                 minX = Math.Floor(minX); minY = Math.Floor(minY); maxX = Math.Ceiling(maxX); maxY = Math.Ceiling(maxY);
             }
-            else if (s.Mode == StackingMode.Custom && s.CustomRect != null)
+            else if (s.Mode == StackingMode.Custom)
             {
-                minX = s.CustomRect[0]; minY = s.CustomRect[1]; maxX = minX + s.CustomRect[2]; maxY = minY + s.CustomRect[3];
+                // what reaches outside the reference frame is left out
+                var a = s.CustomRect;
+                if (!AreaConverter.IsArea(a)) throw new InvalidOperationException(AreaConverter.Explanation);
+                minX = Math.Max(0, a[0]); minY = Math.Max(0, a[1]); maxX = Math.Min(rw, (double)a[0] + a[2]); maxY = Math.Min(rh, (double)a[1] + a[3]);
+                if (maxX <= minX || maxY <= minY) throw new InvalidOperationException(AreaConverter.Explanation);
             }
             int scale = Math.Max(1, s.DrizzleScale);
             int ow = (int)((maxX - minX) * scale), oh = (int)((maxY - minY) * scale);

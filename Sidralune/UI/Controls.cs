@@ -893,9 +893,9 @@ namespace Sidralune.UI
             var list = new List<PropertyDescriptor>();
             var t = Target.GetType();
             foreach (var f in t.GetFields(BindingFlags.Public | BindingFlags.Instance))
-                if (Editable(f.FieldType)) list.Add(new MemberDescriptor(f.Name, f.FieldType, () => f.GetValue(Target), v => f.SetValue(Target, v), Category, Attributes(f)));
+                if (Editable(f.FieldType, f)) list.Add(new MemberDescriptor(f.Name, f.FieldType, () => f.GetValue(Target), v => f.SetValue(Target, v), Category, Attributes(f)));
             foreach (var p in t.GetProperties(BindingFlags.Public | BindingFlags.Instance))
-                if (p.CanRead && p.CanWrite && p.GetIndexParameters().Length == 0 && Editable(p.PropertyType))
+                if (p.CanRead && p.CanWrite && p.GetIndexParameters().Length == 0 && Editable(p.PropertyType, p))
                     list.Add(new MemberDescriptor(p.Name, p.PropertyType, () => p.GetValue(Target, null), v => p.SetValue(Target, v, null), Category, Attributes(p)));
             return new PropertyDescriptorCollection(list.ToArray());
         }
@@ -903,8 +903,10 @@ namespace Sidralune.UI
         /// <summary>The member's attributes, so that for example [TypeConverter] gives it a drop-down list.</summary>
         private static Attribute[] Attributes(MemberInfo m) => m.GetCustomAttributes(true).OfType<Attribute>().ToArray();
 
-        private static bool Editable(Type t)
+        // a list can be edited when the member has a converter of its own to type it with
+        private static bool Editable(Type t, MemberInfo m)
         {
+            if (t.IsArray) return Attribute.IsDefined(m, typeof(TypeConverterAttribute));
             var u = Nullable.GetUnderlyingType(t) ?? t;
             return u.IsPrimitive || u.IsEnum || u == typeof(string) || u == typeof(double) || u == typeof(decimal) || u == typeof(DateTime) || u == typeof(Color)
                 || (u.IsClass && u.Namespace != null && u.Namespace.StartsWith("Sidralune") && !typeof(System.Collections.IEnumerable).IsAssignableFrom(u));
@@ -927,9 +929,9 @@ namespace Sidralune.UI
             walk = t =>
             {
                 if (!seen.Add(t)) return;
-                var members = t.GetFields(BindingFlags.Public | BindingFlags.Instance).Select(f => Tuple.Create(f.Name, f.FieldType))
-                    .Concat(t.GetProperties(BindingFlags.Public | BindingFlags.Instance).Where(p => p.CanRead && p.CanWrite && p.GetIndexParameters().Length == 0).Select(p => Tuple.Create(p.Name, p.PropertyType)));
-                foreach (var m in members.Where(m => Editable(m.Item2)))
+                var members = t.GetFields(BindingFlags.Public | BindingFlags.Instance).Select(f => Tuple.Create(f.Name, f.FieldType, (MemberInfo)f))
+                    .Concat(t.GetProperties(BindingFlags.Public | BindingFlags.Instance).Where(p => p.CanRead && p.CanWrite && p.GetIndexParameters().Length == 0).Select(p => Tuple.Create(p.Name, p.PropertyType, (MemberInfo)p)));
+                foreach (var m in members.Where(m => Editable(m.Item2, m.Item3)))
                 {
                     texts.Add(Words(m.Item1));
                     var u = Nullable.GetUnderlyingType(m.Item2) ?? m.Item2;
@@ -960,6 +962,8 @@ namespace Sidralune.UI
             public override void SetValue(object c, object v) { if (v is GridAdapter) return; _set(v); OnValueChanged(c, EventArgs.Empty); }
             public override void ResetValue(object c) { }
             public override bool ShouldSerializeValue(object c) => false;
+            // no "…" button with a window of numbers for a list: it is typed as text
+            public override object GetEditor(Type editorBaseType) => _type.IsArray ? new System.Drawing.Design.UITypeEditor() : base.GetEditor(editorBaseType);
             public override TypeConverter Converter
             {
                 get

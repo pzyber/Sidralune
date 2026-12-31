@@ -1066,6 +1066,10 @@ msgid "The PSF image has no star or other point of light in it"
 msgstr "PSF-pildil pole tähte ega muud valguspunkti"
 
 #: Sidralune.Imaging/Stacking/StackingEngine.cs
+msgid "enter an area of the reference frame as x, y, width and height in pixels, for example 500, 300, 2000, 1500"
+msgstr "sisestage võrdluskaadri piirkond kujul x, y, laius ja kõrgus pikslites, näiteks 500, 300, 2000, 1500"
+
+#: Sidralune.Imaging/Stacking/StackingEngine.cs
 msgid "Unreadable: {0}"
 msgstr "Loetamatu: {0}"
 
@@ -10812,6 +10816,11 @@ msgstr "Kohandatud"
 
 #: property grid
 msgctxt "option"
+msgid "Custom Rect"
+msgstr "Kohandatud piirkond"
+
+#: property grid
+msgctxt "option"
 msgid "Normalization"
 msgstr "Normeerimine"
 
@@ -11329,11 +11338,6 @@ msgstr "Normeeri"
 msgctxt "option"
 msgid "Reference Frames"
 msgstr "Võrdluskaadrid"
-
-#: property grid
-msgctxt "option"
-msgid "Use Field Derotation"
-msgstr "Kasuta välja derotatsiooni"
 
 #: property grid
 msgctxt "option"

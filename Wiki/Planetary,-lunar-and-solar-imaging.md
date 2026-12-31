@@ -125,7 +125,7 @@ What happens:
 
 **Derotate** on the toolbar (Jupiter, Saturn, Mars or Venus; off by default) turns every frame back to the middle time of the frames before it is used, so a video longer than the planet allows, or several in a row, stacks without smearing. To stack several videos as one, select them all in **Open source…**; they must be the same size and kind, and their frames keep their own time stamps (SER videos have them; derotation needs them). The pole comes from the ephemeris, turned by the **Image north angle (°)** and **Mirrored** set in the Derotation tab; when the planet turns at least 4.5° during the frames, the stacker measures both from the frames themselves instead, as **Measure orientation** does. The stack's time is the middle time, and the notification says how far the planet turned.
 
-Other options: **Use field derotation** applies the per-frame rotation from pre-processing; **Max frames in memory** limits memory use for long videos; **Sharpen** applies a quick wavelet sharpening to the output.
+Other options: **Max frames in memory** limits memory use for long videos; **Sharpen** applies a quick wavelet sharpening to the output.
 
 ### How sharp the stack is
 

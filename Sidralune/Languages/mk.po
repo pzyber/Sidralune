@@ -1066,6 +1066,10 @@ msgid "The PSF image has no star or other point of light in it"
 msgstr "PSF-сликата нема ѕвезда или друга светла точка"
 
 #: Sidralune.Imaging/Stacking/StackingEngine.cs
+msgid "enter an area of the reference frame as x, y, width and height in pixels, for example 500, 300, 2000, 1500"
+msgstr "внесете регион од референтниот кадар како x, y, ширина и висина во пиксели, на пример 500, 300, 2000, 1500"
+
+#: Sidralune.Imaging/Stacking/StackingEngine.cs
 msgid "Unreadable: {0}"
 msgstr "Нечитливо: {0}"
 
@@ -10812,6 +10816,11 @@ msgstr "Прилагодено"
 
 #: property grid
 msgctxt "option"
+msgid "Custom Rect"
+msgstr "Прилагоден регион"
+
+#: property grid
+msgctxt "option"
 msgid "Normalization"
 msgstr "Нормализација"
 
@@ -11329,11 +11338,6 @@ msgstr "Нормализирај"
 msgctxt "option"
 msgid "Reference Frames"
 msgstr "Референтни кадри"
-
-#: property grid
-msgctxt "option"
-msgid "Use Field Derotation"
-msgstr "Користи деротација на полето"
 
 #: property grid
 msgctxt "option"

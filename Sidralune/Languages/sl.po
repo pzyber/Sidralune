@@ -1080,6 +1080,10 @@ msgid "The PSF image has no star or other point of light in it"
 msgstr "Posnetek PSF nima zvezde ali druge svetle točke"
 
 #: Sidralune.Imaging/Stacking/StackingEngine.cs
+msgid "enter an area of the reference frame as x, y, width and height in pixels, for example 500, 300, 2000, 1500"
+msgstr "vnesite območje referenčnega posnetka kot x, y, širino in višino v slikovnih pikah, na primer 500, 300, 2000, 1500"
+
+#: Sidralune.Imaging/Stacking/StackingEngine.cs
 msgid "Unreadable: {0}"
 msgstr "Neberljivo: {0}"
 
@@ -10888,6 +10892,11 @@ msgstr "Po meri"
 
 #: property grid
 msgctxt "option"
+msgid "Custom Rect"
+msgstr "Območje po meri"
+
+#: property grid
+msgctxt "option"
 msgid "Normalization"
 msgstr "Normalizacija"
 
@@ -11405,11 +11414,6 @@ msgstr "Normaliziraj"
 msgctxt "option"
 msgid "Reference Frames"
 msgstr "Referenčni posnetki"
-
-#: property grid
-msgctxt "option"
-msgid "Use Field Derotation"
-msgstr "Uporabi derotacijo polja"
 
 #: property grid
 msgctxt "option"

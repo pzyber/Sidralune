@@ -29,8 +29,6 @@ namespace Sidralune.Imaging.Planetary
         public double DrizzleScale = 1.0;           // 1, 1.5, 2, 3
         public bool Normalize = true;
         public int ReferenceFrames = 0;             // 0 = auto (best ~5%)
-        public bool UseFieldDerotation = false;     // apply per-frame rotation from PippFrameInfo
-        public double[] FrameRotationDeg;           // optional per-frame rotation
         public int MaxFramesInMemory = 2000;
         public bool Sharpen = false;                // quick wavelet sharpening of the output
     }
@@ -168,7 +166,7 @@ namespace Sidralune.Imaging.Planetary
                             var avg = new AstroImage(w, h, ch);
                             foreach (var f in pick)
                             {
-                                var img = Shifted(read(f.Index), f.Dx, f.Dy, Rotation(f.Index));
+                                var img = Shifted(read(f.Index), f.Dx, f.Dy);
                                 for (int c = 0; c < ch; c++) for (int i = 0; i < w * h; i++) avg.Data[c][i] += img.Data[Math.Min(c, img.Channels - 1)][i] / pick.Count;
                             }
                             return Tuple.Create(avg, new DateTime((long)pick.Average(f => (double)stamp[f.Index].Value.Ticks), DateTimeKind.Utc));
@@ -184,7 +182,7 @@ namespace Sidralune.Imaging.Planetary
             // a frame globally aligned, then derotated when asked
             Func<LuckyFrame, AstroImage> prepared = fr =>
             {
-                var img = Shifted(read(fr.Index), fr.Dx, fr.Dy, Rotation(fr.Index));
+                var img = Shifted(read(fr.Index), fr.Dx, fr.Dy);
                 if (DerotatedDisc == null) return img;
                 return SphereDerotation.Derotate(img, DerotatedDisc, (DerotatedTo - stamp[fr.Index].Value).TotalSeconds, rot.PeriodHours, true, false);
             };
@@ -353,14 +351,10 @@ namespace Sidralune.Imaging.Planetary
             return res;
         }
 
-        private double Rotation(int index) => Options.FrameRotationDeg != null && index < Options.FrameRotationDeg.Length ? Options.FrameRotationDeg[index] : 0;
-
-        private static AstroImage Shifted(AstroImage img, double dx, double dy, double rotDeg)
+        private static AstroImage Shifted(AstroImage img, double dx, double dy)
         {
-            var t = Transform2D.Translation(dx, dy);
-            if (Math.Abs(rotDeg) > 1e-6) t = Transform2D.Rotation(-rotDeg * Math.PI / 180, img.Width / 2.0, img.Height / 2.0).Compose(t);
-            if (Math.Abs(dx) < 1e-6 && Math.Abs(dy) < 1e-6 && Math.Abs(rotDeg) < 1e-6) return img;
-            return Geometry.Warp(img, t, img.Width, img.Height, Interpolation.Bicubic);
+            if (Math.Abs(dx) < 1e-6 && Math.Abs(dy) < 1e-6) return img;
+            return Geometry.Warp(img, Transform2D.Translation(dx, dy), img.Width, img.Height, Interpolation.Bicubic);
         }
 
         private static float[] CropCenter(float[] d, int w, int h, int s)

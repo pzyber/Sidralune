@@ -1066,6 +1066,10 @@ msgid "The PSF image has no star or other point of light in it"
 msgstr "Imazhi PSF nuk ka asnjë yll ose pikë tjetër drite"
 
 #: Sidralune.Imaging/Stacking/StackingEngine.cs
+msgid "enter an area of the reference frame as x, y, width and height in pixels, for example 500, 300, 2000, 1500"
+msgstr "jepni një rajon të kuadrit referues si x, y, gjerësia dhe lartësia në piksel, për shembull 500, 300, 2000, 1500"
+
+#: Sidralune.Imaging/Stacking/StackingEngine.cs
 msgid "Unreadable: {0}"
 msgstr "I palexueshëm: {0}"
 
@@ -10812,6 +10816,11 @@ msgstr "I personalizuar"
 
 #: property grid
 msgctxt "option"
+msgid "Custom Rect"
+msgstr "Rajoni i personalizuar"
+
+#: property grid
+msgctxt "option"
 msgid "Normalization"
 msgstr "Normalizimi"
 
@@ -11329,11 +11338,6 @@ msgstr "Normalizo"
 msgctxt "option"
 msgid "Reference Frames"
 msgstr "Kuadrot referuese"
-
-#: property grid
-msgctxt "option"
-msgid "Use Field Derotation"
-msgstr "Përdor derotacionin e fushës"
 
 #: property grid
 msgctxt "option"
