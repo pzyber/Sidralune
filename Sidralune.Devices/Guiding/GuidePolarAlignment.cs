@@ -589,6 +589,9 @@ namespace Sidralune.Devices.Guiding
         private readonly List<double[]> _samples = new List<double[]>(); // seconds, x, y
         private DateTime _start;
         private double _x = double.NaN, _y = double.NaN;
+        /// <summary>The frames a result needs at least.</summary>
+        private const int MinFrames = 5;
+        private int _missed;   // frames in a row without the star
 
         /// <summary>The image is mirrored (an off-axis guider's prism, a diagonal); null: from the calibration, not mirrored without one.</summary>
         public bool? Mirrored;
@@ -636,6 +639,7 @@ namespace Sidralune.Devices.Guiding
             lock (_samples) _samples.Clear();
             Result = null;
             _x = _y = double.NaN;
+            _missed = 0;
             _start = DateTime.UtcNow;
             if (!Following) { _source.FrameReady += OnFrame; _source.Stopped += Cancel; }
             Following = true;
@@ -650,7 +654,16 @@ namespace Sidralune.Devices.Guiding
             GuideStarInfo s;
             if (double.IsNaN(_x)) s = GuideStars.Select(lum, f.Width, f.Height, r, double.NaN, double.NaN, 4 * r);
             else s = GuideStars.Measure(lum, f.Width, f.Height, _x, _y, Measuring ? r : 2 * r);
-            if (s == null || s.Saturated) return;
+            if (s == null || s.Saturated)
+            {
+                // gone before there is a result to lose (the mount was touched, say): another star is chosen. Later, the
+                // star is waited for: behind a cloud it comes back where it was
+                if (Measuring && !double.IsNaN(_x) && ++_missed >= 3)
+                    lock (_samples)
+                        if (_samples.Count < MinFrames) { _samples.Clear(); _x = _y = double.NaN; _missed = 0; }
+                return;
+            }
+            _missed = 0;
             _x = s.X; _y = s.Y;
             if (!Measuring) return;
             double t = ((f.DateObs ?? DateTime.UtcNow).AddSeconds(f.ExposureSeconds / 2) - _start).TotalSeconds;
@@ -690,7 +703,7 @@ namespace Sidralune.Devices.Guiding
         public static PolarDriftResult Analyse(IList<double[]> s, double arcsecPerPx, bool mirrored, bool north)
         {
             var r = new PolarDriftResult { Frames = s.Count, Mirrored = mirrored };
-            if (s.Count < 5) return r;
+            if (s.Count < MinFrames) return r;
             r.Seconds = s[s.Count - 1][0] - s[0][0];
             var t = s.Select(v => v[0]).ToList();
             var x = s.Select(v => v[1]).ToList();

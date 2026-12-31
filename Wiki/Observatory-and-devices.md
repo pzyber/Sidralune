@@ -656,7 +656,7 @@ The errors are shown too, with the advice. If the axis is outside the frame (a l
 
 Near the pole, with no calibration and no plate solving:
 
-1. Point near the celestial pole and click **Follow a star**. Sidralune chooses the brightest star that is not saturated and follows it while the mount only tracks.
+1. Point near the celestial pole and click **Follow a star**. Sidralune chooses the brightest star that is not saturated and follows it while the mount only tracks. If that star is lost in the first few frames, another one is chosen; later on it is waited for, as behind a cloud.
 2. With a misaligned axis the stars drift slowly, at right angles to the error, at a rate set by its size. The page shows the error and its uncertainty as they settle (give it a few minutes for small errors).
 3. Click **Stop**: measuring ends, and a circle shows where the star must go. The star is still followed.
 4. Move the star into its circle with the altitude and azimuth adjusters, then click **Stop** again to end following it, and the frames. **Follow a star** stays greyed out until then.

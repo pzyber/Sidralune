@@ -746,10 +746,10 @@ namespace Sidralune.Devices.Simulators
         public void StartExposure(double seconds, bool light)
         {
             if (Unplugged) throw new InvalidOperationException("The camera does not answer");
-            _cts = new CancellationTokenSource();
-            var ct = _cts.Token;
+            var cts = _cts = new CancellationTokenSource();
+            var ct = cts.Token;
             _duration = seconds;
-            _start = DateTime.UtcNow;
+            var start = _start = DateTime.UtcNow;
             _state = CameraState.Exposing;
             _last = null;
             RaiseStateChanged();
@@ -765,10 +765,13 @@ namespace Sidralune.Devices.Simulators
                     // the star image lies where the mount pointed on average during the exposure
                     double ra1 = Mount != null ? Mount.TrueRa : ra0, dec1 = Mount != null ? Mount.TrueDec : dec0;
                     double ra = AstroMath.NormalizeHours(ra0 + AstroMath.NormalizeDeg180((ra1 - ra0) * 15) / 30), dec = (dec0 + dec1) / 2;
-                    _last = Render(seconds, light, ra, dec, rot);
+                    var img = Render(seconds, light, ra, dec, rot, start);
+                    // aborted while it was drawn: dropped, not delivered as the exposure begun since
+                    ct.ThrowIfCancellationRequested();
+                    _last = img;
                     _state = CameraState.Idle;
                 }
-                catch (OperationCanceledException) { _state = CameraState.Idle; }
+                catch (OperationCanceledException) { if (_cts == cts) _state = CameraState.Idle; }
                 catch (Exception ex) { _state = CameraState.Error; Core.Util.Log.Error("CameraSim", ex); }
                 RaiseStateChanged();
             });
@@ -787,7 +790,7 @@ namespace Sidralune.Devices.Simulators
             Mount.PulseGuide(dir, ms);
         }
 
-        private AstroImage Render(double exp, bool light, double raH, double decD, double rotDeg)
+        private AstroImage Render(double exp, bool light, double raH, double decD, double rotDeg, DateTime start)
         {
             int w = Math.Max(16, NumX), h = Math.Max(16, NumY); // NumX/NumY are in binned pixels (ASCOM convention)
             double scale = 206.265 * PixelSizeX * BinX / FocalLengthMm; // arcsec/px
@@ -802,7 +805,7 @@ namespace Sidralune.Devices.Simulators
             {
                 // the mount reports JNow (apparent) coordinates; catalog stars are ICRS
                 var site = Mount != null ? Mount.Site : new Observer();
-                var sky = new SkyContext(site, AstroTime.FromDateTime(_start));
+                var sky = new SkyContext(site, AstroTime.FromDateTime(start));
                 // at the pole itself no direction is north, and the frame's angle would jump with rounding: a hair beside it
                 // (0.04″) the mount's RA gives it
                 var icrs = sky.ApparentToIcrs(raH * AstroMath.Hour2Rad, AstroMath.Clamp(decD, -90 + 1e-5, 90 - 1e-5) * AstroMath.Deg2Rad);
@@ -872,7 +875,7 @@ namespace Sidralune.Devices.Simulators
             }
             for (int i = 0; i < HotPixels; i++) { int p = hot.Next(d.Length); d[p] = (float)Math.Min(1, d[p] + HotPixelLevel * exp / 60); }
             img.ExposureSeconds = exp;
-            img.DateObs = _start;
+            img.DateObs = start;
             img.Header.Set("IMAGETYP", light ? "Light Frame" : "Dark Frame");
             img.Header.Set("XPIXSZ", PixelSizeX * BinX); img.Header.Set("YPIXSZ", PixelSizeY * BinY);
             img.Header.Set("XBINNING", BinX); img.Header.Set("YBINNING", BinY);
