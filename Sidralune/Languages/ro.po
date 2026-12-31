@@ -1073,6 +1073,10 @@ msgid "The PSF image has no star or other point of light in it"
 msgstr "Imaginea PSF nu are nicio stea sau alt punct de lumină"
 
 #: Sidralune.Imaging/Stacking/StackingEngine.cs
+msgid "enter an area of the reference frame as x, y, width and height in pixels, for example 500, 300, 2000, 1500"
+msgstr "introduceți o regiune a cadrului de referință ca x, y, lățime și înălțime în pixeli, de exemplu 500, 300, 2000, 1500"
+
+#: Sidralune.Imaging/Stacking/StackingEngine.cs
 msgid "Unreadable: {0}"
 msgstr "Ilizibil: {0}"
 
@@ -10850,6 +10854,11 @@ msgstr "Personalizat"
 
 #: property grid
 msgctxt "option"
+msgid "Custom Rect"
+msgstr "Regiune personalizată"
+
+#: property grid
+msgctxt "option"
 msgid "Normalization"
 msgstr "Normalizare"
 
@@ -11367,11 +11376,6 @@ msgstr "Normalizează"
 msgctxt "option"
 msgid "Reference Frames"
 msgstr "Cadre de referință"
-
-#: property grid
-msgctxt "option"
-msgid "Use Field Derotation"
-msgstr "Folosește derotația câmpului"
 
 #: property grid
 msgctxt "option"

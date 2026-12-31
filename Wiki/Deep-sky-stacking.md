@@ -169,7 +169,9 @@ Normalisation compensates for the sky getting brighter or fainter during the nig
 | **Standard** | The reference frame's area |
 | **Mosaic** | The union of all frames: everything any frame covered, for mosaics and drifting fields |
 | **Intersection** | Only the area covered by every frame, with no ragged edges |
-| **Custom** | A rectangle you specify in **Custom rect** (x, y, width, height in reference pixels) |
+| **Custom** | Only the area you enter in **Custom rect** |
+
+**Custom rect** is used only in **Custom** mode. Type four whole numbers: x, y, width and height, in pixels of the reference frame, counted from its upper left corner. For example, `500, 300, 2000, 1500` stacks an area of 2000 × 1500 pixels that starts 500 pixels from the left and 300 from the top. What reaches outside the reference frame is left out. With **Drizzle scale** 2 or 3 the result has two or three times as many pixels each way, but the area is entered in the reference frame's own pixels all the same.
 
 ### Drizzle
 

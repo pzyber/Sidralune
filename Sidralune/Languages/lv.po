@@ -1073,6 +1073,10 @@ msgid "The PSF image has no star or other point of light in it"
 msgstr "PSF attēlā nav zvaigznes vai cita gaismas punkta"
 
 #: Sidralune.Imaging/Stacking/StackingEngine.cs
+msgid "enter an area of the reference frame as x, y, width and height in pixels, for example 500, 300, 2000, 1500"
+msgstr "ievadiet atsauces kadra apgabalu kā x, y, platumu un augstumu pikseļos, piemēram, 500, 300, 2000, 1500"
+
+#: Sidralune.Imaging/Stacking/StackingEngine.cs
 msgid "Unreadable: {0}"
 msgstr "Nelasāms: {0}"
 
@@ -10850,6 +10854,11 @@ msgstr "Pielāgots"
 
 #: property grid
 msgctxt "option"
+msgid "Custom Rect"
+msgstr "Pielāgots apgabals"
+
+#: property grid
+msgctxt "option"
 msgid "Normalization"
 msgstr "Normalizācija"
 
@@ -11367,11 +11376,6 @@ msgstr "Normalizēt"
 msgctxt "option"
 msgid "Reference Frames"
 msgstr "Atsauces kadri"
-
-#: property grid
-msgctxt "option"
-msgid "Use Field Derotation"
-msgstr "Izmantot lauka derotāciju"
 
 #: property grid
 msgctxt "option"

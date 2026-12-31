@@ -289,6 +289,24 @@ namespace Sidralune.AppTests
         }
 
         [TestMethod]
+        public void TestCustomAreaMissing()
+        {
+            // Custom mode without an area says so instead of stacking the whole frame
+            var stacking = View<StackingView>("stacking");
+            var engine = Field<Imaging.Stacking.StackingEngine>(stacking, "_engine");
+            var settings = Field<Imaging.Stacking.StackingSettings>(stacking, "_settings");
+            var slot = Field<JobSlot>(stacking, "_job");
+            var frame = new Imaging.Stacking.StackFrame { Path = System.IO.Path.Combine(Root, "no such light.fits") };
+            try
+            {
+                CheckTrue("Custom Rect is in the settings", OnUi(() => System.ComponentModel.TypeDescriptor.GetProperties(Field<PropertyGrid>(stacking, "_props").SelectedObject)["CustomRect"] != null));
+                OnUi(() => { engine.Frames.Add(frame); settings.Mode = Imaging.Stacking.StackingMode.Custom; settings.CustomRect = null; Call(stacking, "Stack"); });
+                CheckTrue("No area: what to enter is shown and nothing starts", OnUi(() => !slot.Busy) && WaitFor(() => Toasts().Contains(Imaging.Stacking.AreaConverter.Explanation)));
+            }
+            finally { OnUi(() => { engine.Frames.Remove(frame); settings.Mode = Imaging.Stacking.StackingMode.Standard; }); }
+        }
+
+        [TestMethod]
         public void TestOtherWorkspacesWaitForTheirJobs()
         {
             var stacking = View<StackingView>("stacking");

@@ -31,6 +31,9 @@ namespace Sidralune.AppTests
             public Inner Advanced = new Inner();
             [TypeConverter(typeof(VideoRegionConverter))]
             public string Region { get; set; } = "640 × 480";
+            [TypeConverter(typeof(Imaging.Stacking.AreaConverter))]
+            public int[] Area;
+            public int[] Plain = { 1 };
             public string ReadOnlyThing => "x";
         }
 
@@ -628,6 +631,10 @@ namespace Sidralune.AppTests
             CheckTrue("Nested option objects expand", props["Advanced"].Converter is ExpandableObjectConverter && props["Advanced"].GetValue(null) is GridAdapter);
             CheckTrue("Enums get a drop-down", props["Mode"].Converter.GetStandardValuesSupported());
             CheckTrue("A member's own converter is used", props["Region"].Converter is VideoRegionConverter);
+            CheckTrue("A list with a converter of its own is typed as text, others are left out", props["Area"].Converter is Imaging.Stacking.AreaConverter && props["Plain"] == null
+                && ((System.Drawing.Design.UITypeEditor)props["Area"].GetEditor(typeof(System.Drawing.Design.UITypeEditor))).GetEditStyle() == System.Drawing.Design.UITypeEditorEditStyle.None);
+            props["Area"].SetValue(null, props["Area"].Converter.ConvertFromString("1, 2, 30, 40"));
+            CheckTrue("The list written through the grid", o.Area.SequenceEqual(new[] { 1, 2, 30, 40 }));
             CheckTrue("Category", props["Mode"].Category == "Test");
             CheckTrue("Words", GridAdapter.Words("MaxFrames") == "Max Frames" && GridAdapter.Words("FWHM") == "FWHM" && GridAdapter.Words("Bin") == "Bin");
         }

@@ -1073,6 +1073,10 @@ msgid "The PSF image has no star or other point of light in it"
 msgstr "PSF vaizde nėra žvaigždės ar kito šviesos taško"
 
 #: Sidralune.Imaging/Stacking/StackingEngine.cs
+msgid "enter an area of the reference frame as x, y, width and height in pixels, for example 500, 300, 2000, 1500"
+msgstr "įveskite etaloninio kadro sritį kaip x, y, plotį ir aukštį pikseliais, pavyzdžiui, 500, 300, 2000, 1500"
+
+#: Sidralune.Imaging/Stacking/StackingEngine.cs
 msgid "Unreadable: {0}"
 msgstr "Neįskaitoma: {0}"
 
@@ -10850,6 +10854,11 @@ msgstr "Pasirinktinis"
 
 #: property grid
 msgctxt "option"
+msgid "Custom Rect"
+msgstr "Pasirinktinė sritis"
+
+#: property grid
+msgctxt "option"
 msgid "Normalization"
 msgstr "Normalizavimas"
 
@@ -11367,11 +11376,6 @@ msgstr "Normalizuoti"
 msgctxt "option"
 msgid "Reference Frames"
 msgstr "Atskaitos kadrai"
-
-#: property grid
-msgctxt "option"
-msgid "Use Field Derotation"
-msgstr "Naudoti lauko derotaciją"
 
 #: property grid
 msgctxt "option"

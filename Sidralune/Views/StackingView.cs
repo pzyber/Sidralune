@@ -277,6 +277,7 @@ namespace Sidralune.Views
         private void Stack()
         {
             if (!_engine.Lights.Any()) { MainForm.Instance.Toast(T("No checked light frames"), Icons.Warning); return; }
+            if (_settings.Mode == StackingMode.Custom && !AreaConverter.IsArea(_settings.CustomRect)) { MainForm.Instance.Toast(AreaConverter.Explanation, Icons.Warning); return; }
             StackResult result = null;
             if (_job.Refuse()) return; // the settings below must not change under a running job
             _engine.Settings = _settings.Clone(); // the run's own copy; the grid stays editable

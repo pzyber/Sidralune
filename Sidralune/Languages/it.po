@@ -1066,6 +1066,10 @@ msgid "The PSF image has no star or other point of light in it"
 msgstr "L’immagine PSF non contiene stelle né altri punti di luce"
 
 #: Sidralune.Imaging/Stacking/StackingEngine.cs
+msgid "enter an area of the reference frame as x, y, width and height in pixels, for example 500, 300, 2000, 1500"
+msgstr "inserisci una regione del frame di riferimento come x, y, larghezza e altezza in pixel, ad esempio 500, 300, 2000, 1500"
+
+#: Sidralune.Imaging/Stacking/StackingEngine.cs
 msgid "Unreadable: {0}"
 msgstr "Illeggibile: {0}"
 
@@ -10812,6 +10816,11 @@ msgstr "Personalizzato"
 
 #: property grid
 msgctxt "option"
+msgid "Custom Rect"
+msgstr "Regione personalizzata"
+
+#: property grid
+msgctxt "option"
 msgid "Normalization"
 msgstr "Normalizzazione"
 
@@ -11329,11 +11338,6 @@ msgstr "Normalizza"
 msgctxt "option"
 msgid "Reference Frames"
 msgstr "Frame di riferimento"
-
-#: property grid
-msgctxt "option"
-msgid "Use Field Derotation"
-msgstr "Usa derotazione di campo"
 
 #: property grid
 msgctxt "option"

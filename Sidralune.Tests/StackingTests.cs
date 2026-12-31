@@ -149,6 +149,22 @@ namespace Sidralune.Tests
         }
 
         [TestMethod]
+        public void TestAreaConverter()
+        {
+            var c = new AreaConverter();
+            Func<string, int[]> read = s => (int[])c.ConvertFromInvariantString(s);
+            CheckTrue("An area typed with commas, semicolons or spaces", new[] { "500, 300, 2000, 1500", "500;300;2000;1500", " 500 300 2000 1500 " }.All(s => read(s).SequenceEqual(new[] { 500, 300, 2000, 1500 })));
+            CheckTrue("Shown as it is typed", c.ConvertToInvariantString(new[] { 500, 300, 2000, 1500 }) == "500, 300, 2000, 1500" && c.ConvertToInvariantString(null) == "");
+            CheckTrue("Empty clears it", read("") == null && read("  ") == null);
+            foreach (var wrong in new[] { "500, 300, 2000", "1, 2, 3, 4, 5", "0, 0, 0, 100", "0, 0, 100, -5", "a, b, c, d", "1.5, 2, 3, 4" })
+            {
+                string said = null;
+                try { read(wrong); } catch (FormatException ex) { said = ex.Message; }
+                CheckTrue("Refused, saying what to enter: " + wrong, said == AreaConverter.Explanation, said);
+            }
+        }
+
+        [TestMethod]
         public void TestStackingOptions()
         {
             int w = 240, h = 180, n = 6;
@@ -190,6 +206,19 @@ namespace Sidralune.Tests
             eng.Settings.CustomRect = new[] { 20, 30, 100, 80 };
             var custom = eng.Run();
             CheckTrue("Custom rectangle", custom.Image.Width == 100 && custom.Image.Height == 80, custom.Image.Width + "×" + custom.Image.Height);
+            // the same place in both: the pixel 20, 30 of the standard stack is the first of the area
+            CheckTrue("Custom rectangle: the part of the reference frame asked for", Enumerable.Range(0, 80).All(y => Enumerable.Range(0, 100).All(x => Math.Abs(custom.Image.Data[0][y * 100 + x] - res.Image.Data[0][(y + 30) * w + x + 20]) < 1e-4)));
+            eng.Settings.CustomRect = new[] { 200, -10, 2000000000, 100 };
+            custom = eng.Run();
+            CheckTrue("Custom rectangle: what reaches outside the reference frame is left out", custom.Image.Width == w - 200 && custom.Image.Height == 90, custom.Image.Width + "×" + custom.Image.Height);
+            foreach (var wrong in new[] { null, new[] { 1, 2, 3 }, new[] { 0, 0, 0, 50 }, new[] { w, 0, 50, 50 } })
+            {
+                string said = null;
+                eng.Settings.CustomRect = wrong;
+                try { eng.Run(); } catch (InvalidOperationException ex) { said = ex.Message; }
+                CheckTrue("Custom mode without a usable area says what to enter: " + (wrong == null ? "none" : string.Join(", ", wrong)), said == AreaConverter.Explanation && said.StartsWith("Custom Rect: "), said);
+            }
+            eng.Settings.CustomRect = new[] { 20, 30, 100, 80 };
             eng.Settings.Mode = StackingMode.Standard;
 
             eng.Settings.DrizzleScale = 2;
@@ -212,7 +241,7 @@ namespace Sidralune.Tests
             var back = new StackingEngine();
             back.LoadProject(project);
             CheckTrue("Project round trip", back.Frames.Count == n && !back.Frames[1].Enabled && back.Frames[2].Group == "Night 2" && back.Frames[3].CometXY[1] == 40.25
-                && back.Settings.KeepPercent == 80 && back.Settings.Alignment == TransformModel.Homography);
+                && back.Settings.KeepPercent == 80 && back.Settings.Alignment == TransformModel.Homography && back.Settings.CustomRect.SequenceEqual(new[] { 20, 30, 100, 80 }));
         }
 
         [TestMethod]
