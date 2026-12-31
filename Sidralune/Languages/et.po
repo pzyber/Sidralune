@@ -10407,8 +10407,8 @@ msgid "Rise {0} · set {1}"
 msgstr "Tõus {0} · loojang {1}"
 
 #: Sidralune/Views/TonightView.cs
-msgid "Distance {0:N0} km"
-msgstr "Kaugus {0:N0} km"
+msgid "Distance {0:N0} km ({1:N0} km from the Earth's centre)"
+msgstr "Kaugus {0:N0} km ({1:N0} km Maa keskpunktist)"
 
 #: Sidralune/Views/TonightView.cs
 msgid "Altitude now {0:+0;-0}°"

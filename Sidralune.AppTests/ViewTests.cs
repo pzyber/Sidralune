@@ -4,6 +4,9 @@ using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Sidralune.Core;
+using Sidralune.Core.Ephemeris;
+using Sidralune.Core.Mathematics;
 using Sidralune.Tests;
 using Sidralune.UI;
 using static Sidralune.AppTests.AppHost;
@@ -148,6 +151,13 @@ namespace Sidralune.AppTests
                 });
                 var text = Field<Label>(view, "_moonText");
                 CheckTrue("The Moon card has its text", WaitFor(() => OnUi(() => text.Text.Length > 0), 60000));
+                // the distance from the site, then the one from the Earth's centre that perigee and apogee also use
+                var shown = OnUi(() => text.Text).Split('\n').Single(l => l.StartsWith("Distance")).Split('(');
+                var now = AppState.Now;
+                Func<string, double> number = s => double.Parse(new string(s.Where(char.IsDigit).ToArray()));
+                CheckTrue("The Moon card shows two distances", shown.Length == 2, string.Join("(", shown));
+                Check("The first is from the site (km)", number(shown[0]), new SkyContext(AppState.Site, now).BodyPlace(Body.Moon).Distance * AstroMath.AU_km, 40);
+                Check("The second is from the Earth's centre (km)", number(shown[1]), EphemerisManager.GeocentricMoon(now.JdTDB).Length * AstroMath.AU_km, 10);
                 foreach (bool night in new[] { false, true })
                 {
                     string off = OnUi(() =>
