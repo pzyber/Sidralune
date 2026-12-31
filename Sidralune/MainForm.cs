@@ -135,7 +135,8 @@ namespace Sidralune
 
         private void BuildTopBar()
         {
-            var logo = new Label { Text = "", Font = Theme.IconFontLarge, AutoSize = true, Location = new Point(28, 13) };
+            var logo = new LogoMark();
+            logo.Location = new Point(53 - logo.Width, 23 - logo.Height / 2); // up to the title at any scaling
             _title.Location = new Point(56, 11);
             _viewTitle.Location = new Point(170, 15);
             _top.Controls.Add(logo); _top.Controls.Add(_title); _top.Controls.Add(_viewTitle);
@@ -411,7 +412,6 @@ namespace Sidralune
             _statusLeft.BackColor = p.Surface;
             _title.ForeColor = p.Text;
             _viewTitle.ForeColor = p.TextDim;
-            foreach (Control c in _top.Controls) if (c is Label && c != _clock && c != _viewTitle) c.ForeColor = c == _title ? p.Text : p.Accent;
             _log.BackColor = p.Surface; _log.ForeColor = p.TextDim;
             Theme.Apply(_content);
             _rail.Invalidate(); _top.Invalidate(); _status.Invalidate();

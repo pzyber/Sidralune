@@ -256,6 +256,64 @@ namespace Sidralune.AppTests
         }
 
         [TestMethod]
+        public void TestLogo()
+        {
+            // the logo has the shape of Sidralune_Moon_Blue.svg, not that of a character in an icon font, which differs
+            // between Windows 10 and 11: the line runs along both arcs, and beside them there is nothing
+            const double size = 624, scale = size / 312; // twice the SVG's units
+            using (var bmp = new Bitmap((int)(296 * scale), (int)size))
+            {
+                using (var g = Graphics.FromImage(bmp)) { g.Clear(Color.Black); LogoMark.Draw(g, new RectangleF(0, 0, bmp.Width, bmp.Height), Color.White); }
+                Func<double, double, bool> lit = (x, y) =>
+                {
+                    int px = (int)((x - 100) * scale), py = (int)((y - 96) * scale);
+                    return px >= 0 && py >= 0 && px < bmp.Width && py < bmp.Height && bmp.GetPixel(px, py).G > 128;
+                };
+                // centre, radius, from and to angle (clockwise), away from the tips
+                foreach (var arc in new[] { new[] { 242.171, 253.905, 140.69, -65, 132 }, new[] { 131.068, 179.702, 158, -11, 79 } })
+                {
+                    int wrong = 0;
+                    for (double a = arc[3]; a <= arc[4]; a++)
+                        foreach (int off in new[] { -13, -7, 0, 7, 13 })
+                        {
+                            double r = arc[2] + off, t = a * Math.PI / 180;
+                            if (lit(arc[0] + r * Math.Cos(t), arc[1] + r * Math.Sin(t)) != Math.Abs(off) < 10) wrong++;
+                        }
+                    CheckTrue("The logo's line follows the arc of radius " + arc[2], wrong == 0, wrong + " points wrong");
+                }
+                CheckTrue("The tips are pointed", lit(273, 109) && lit(121, 338) && !lit(276, 98) && !lit(104, 338));
+            }
+
+            // in the top bar: whole, left of the title, in the accent colour by day and at night
+            try
+            {
+                foreach (bool night in new[] { false, true })
+                {
+                    string wrong = OnUi(() =>
+                    {
+                        Theme.SetNightMode(night);
+                        var logo = Find<LogoMark>(App);
+                        if (logo == null) return "no logo";
+                        var title = Field<Label>(App, "_title");
+                        if (logo.Right > title.Left || logo.Left < 0 || logo.Top < 0 || logo.Bottom > logo.Parent.Height) return "at " + logo.Bounds + ", title at " + title.Bounds;
+                        using (var b = new Bitmap(logo.Width, logo.Height))
+                        {
+                            logo.DrawToBitmap(b, new Rectangle(Point.Empty, logo.Size));
+                            var back = Theme.Current.Background; var accent = Theme.Current.Accent;
+                            var all = Enumerable.Range(0, b.Width * b.Height).Select(i => b.GetPixel(i % b.Width, i / b.Width)).ToList();
+                            Func<Color, Color, int> off = (c, d) => Math.Abs(c.R - d.R) + Math.Abs(c.G - d.G) + Math.Abs(c.B - d.B);
+                            if (off(b.GetPixel(b.Width / 4, b.Height / 4), back) > 6) return "background " + b.GetPixel(b.Width / 4, b.Height / 4);
+                            if (all.Min(c => off(c, accent)) > 40) return "not in the accent colour";
+                            return null;
+                        }
+                    });
+                    CheckTrue("The logo in the top bar in " + (night ? "night" : "day") + " mode", wrong == null, wrong);
+                }
+            }
+            finally { OnUi(() => Theme.SetNightMode(AppState.Settings.NightMode)); }
+        }
+
+        [TestMethod]
         public void TestRailIconsCentred()
         {
             // the workspaces' icons are in the middle of the rail, over their titles, in a tall window and in one so low that

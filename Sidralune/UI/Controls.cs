@@ -585,6 +585,81 @@ namespace Sidralune.UI
         }
     }
 
+    /// <summary>
+    /// The Sidralune moon, drawn from the logo's own outline: the icon fonts of Windows 10 and 11 have moons of different
+    /// shapes. In the accent colour, on the background of what it lies on.
+    /// </summary>
+    public class LogoMark : Control, IThemed
+    {
+        // Sidralune_Moon_Blue.svg, in its units: the line is 18.77 wide along two arcs between the tips of the crescent
+        private const float LineWidth = 18.77f;
+        private static readonly PointF TopTip = new PointF(276.27f, 117.41f), LeftTip = new PointF(129.15f, 337.69f);
+        /// <summary>The part of the drawing with the moon in it, line included.</summary>
+        private static readonly RectangleF Area = new RectangleF(100, 96, 296, 312);
+
+        public LogoMark()
+        {
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
+            SetStyle(ControlStyles.Selectable, false);
+            TabStop = false;
+            AccessibleRole = AccessibleRole.Graphic; AccessibleName = "Sidralune";
+            // as large as an icon of 16 pt, whose lines are 1/16 of that wide: 1 pt
+            float scale = DeviceDpi / 72f / LineWidth;
+            Size = new Size((int)Math.Ceiling(Area.Width * scale), (int)Math.Ceiling(Area.Height * scale));
+        }
+
+        public void ApplyTheme(Palette p) => Invalidate();
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var p = Theme.Current;
+            e.Graphics.Clear(Parent?.BackColor ?? p.Background);
+            Draw(e.Graphics, ClientRectangle, p.Accent);
+        }
+
+        /// <summary>Draws the moon as large as fits in the rectangle, in its middle.</summary>
+        public static void Draw(Graphics g, RectangleF r, Color color)
+        {
+            float scale = Math.Min(r.Width / Area.Width, r.Height / Area.Height);
+            if (!(scale > 0)) return;
+            var state = g.Save();
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.PixelOffsetMode = PixelOffsetMode.Half;
+            g.CompositingQuality = CompositingQuality.GammaCorrected; // a thin line as bright as in text, not faint
+            g.TranslateTransform(r.X + r.Width / 2, r.Y + r.Height / 2);
+            g.ScaleTransform(scale, scale);
+            g.TranslateTransform(-(Area.X + Area.Width / 2), -(Area.Y + Area.Height / 2));
+            using (var path = new GraphicsPath())
+            using (var pen = new Pen(color, LineWidth) { LineJoin = LineJoin.Miter, MiterLimit = 4 })
+            {
+                var pts = new List<PointF> { TopTip };
+                AddArc(pts, 242.1712, 253.9052, 140.69, -75.9736, 219.4234, LeftTip);
+                AddArc(pts, 131.0675, 179.7016, 158, 90.6954, -113.9146, TopTip);
+                path.AddBeziers(pts.ToArray());
+                path.CloseFigure();
+                g.DrawPath(pen, path);
+            }
+            g.Restore(state);
+        }
+
+        /// <summary>
+        /// An arc (degrees, clockwise) as Bézier curves from the last point to end. The arcs share their end points exactly,
+        /// for clean joins at the tips; GraphicsPath.AddArc leaves a tiny gap there.
+        /// </summary>
+        private static void AddArc(List<PointF> pts, double cx, double cy, double r, double start, double sweep, PointF end)
+        {
+            int n = (int)Math.Ceiling(Math.Abs(sweep) / 45);
+            double step = sweep / n * Math.PI / 180, k = 4.0 / 3 * Math.Tan(step / 4), a = start * Math.PI / 180;
+            for (int i = 0; i < n; i++, a += step)
+            {
+                double b = a + step;
+                pts.Add(new PointF((float)(cx + r * (Math.Cos(a) - k * Math.Sin(a))), (float)(cy + r * (Math.Sin(a) + k * Math.Cos(a)))));
+                pts.Add(new PointF((float)(cx + r * (Math.Cos(b) + k * Math.Sin(b))), (float)(cy + r * (Math.Sin(b) - k * Math.Cos(b)))));
+                pts.Add(i == n - 1 ? end : new PointF((float)(cx + r * Math.Cos(b)), (float)(cy + r * Math.Sin(b))));
+            }
+        }
+    }
+
     /// <summary>Small coloured status dot with label (device states etc.).</summary>
     public class StatusPill : Control, IThemed
     {
