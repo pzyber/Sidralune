@@ -681,6 +681,50 @@ namespace Sidralune.AppTests
         }
 
         [TestMethod]
+        public void TestScrollBarsFollowNightMode()
+        {
+            // the scroll bars of a grid, a text box and a panel (with its corner) change colour with the rest when night mode
+            // is switched, without waiting for the mouse. Their windows are read as they are: drawing them would paint them again
+            Form form = null;
+            try
+            {
+                OnUi(() =>
+                {
+                    App.SetNightMode(false);
+                    // on the screen: off it, the windows hold no pixels to read back
+                    form = new Form { StartPosition = FormStartPosition.Manual, Location = new Point(40, 40), Size = new Size(460, 200), ShowInTaskbar = false };
+                    var grid = Ui.Grid(); grid.Dock = DockStyle.None; grid.Bounds = new Rectangle(4, 4, 140, 140);
+                    grid.Columns.Add("a", "a");
+                    for (int i = 0; i < 60; i++) grid.Rows.Add(i.ToString());
+                    var text = new TextBox { Multiline = true, ScrollBars = ScrollBars.Vertical, Bounds = new Rectangle(150, 4, 140, 140), Text = string.Join("\r\n", Enumerable.Range(0, 60)) };
+                    var panel = new Panel { AutoScroll = true, Bounds = new Rectangle(296, 4, 140, 140) };
+                    panel.Controls.Add(new Label { Size = new Size(600, 600) });
+                    form.Controls.AddRange(new Control[] { grid, text, panel });
+                    Theme.Apply(form);
+                    form.Show();
+                });
+                Settle(400);
+                Func<List<Control>> bars = () => ((System.Collections.IEnumerable)typeof(Theme).Assembly.GetType("Sidralune.UI.ScrollOverlays").GetField("Bindings", BindingFlags.NonPublic | BindingFlags.Static).GetValue(null)).Cast<object>()
+                    .Where(b => Field<Control>(b, "Target").FindForm() == form)
+                    .SelectMany(b => new[] { "_v", "_h", "_corner" }.Select(n => Field<Control>(b, n))).Where(c => c.IsHandleCreated && c.Visible).ToList();
+                CheckTrue("Four scroll bars and a corner are shown", OnUi(() => bars().Count) == 5, OnUi(() => bars().Count) + " shown");
+                foreach (bool night in new[] { true, false, true, false })
+                {
+                    OnUi(() => { App.SetNightMode(night); Theme.Apply(form); });
+                    Settle(400);
+                    // most of a bar is its background, in the palette's surface colour
+                    var stuck = OnUi(() =>
+                    {
+                        int want = Theme.Current.Surface.ToArgb();
+                        return bars().Where(c => CountPixels(c.Handle, x => x.ToArgb() == want) < c.Width * c.Height / 3).Select(c => c.Bounds.ToString()).ToList();
+                    });
+                    CheckTrue("Every scroll bar is in the " + (night ? "night" : "day") + " colours", stuck.Count == 0, string.Join(" ", stuck));
+                }
+            }
+            finally { OnUi(() => { form?.Dispose(); App.SetNightMode(false); }); }
+        }
+
+        [TestMethod]
         public void TestDisabledFieldsInThePalette()
         {
             // Windows draws a disabled drop-down list with a light inner frame and a disabled number in its grey text colour;

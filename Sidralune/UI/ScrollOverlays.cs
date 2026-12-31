@@ -332,6 +332,7 @@ namespace Sidralune.UI
             private bool _enabled = true;
             private Point _offset;     // full bar origin relative to our (possibly clipped) bounds
             private Size _full;
+            private Palette _palette;  // the colours the bar was last asked to paint in
             private Part _hot, _pressed;
             private Point _dragMouse; private int _dragPos, _trackPos = int.MinValue;
             private readonly Timer _repeat = new Timer();
@@ -350,8 +351,8 @@ namespace Sidralune.UI
             public void Update(Rectangle full, Rectangle clipped, int min, int max, int page, int pos, bool enabled)
             {
                 if (full.Width <= 0 || full.Height <= 0 || clipped.Width <= 0 || clipped.Height <= 0) { Visible = false; return; }
-                bool changed = min != _min || max != _max || page != _page || pos != _pos || enabled != _enabled || full.Size != _full;
-                _min = min; _max = max; _page = page; _pos = pos; _enabled = enabled; _full = full.Size;
+                bool changed = min != _min || max != _max || page != _page || pos != _pos || enabled != _enabled || full.Size != _full || _palette != Theme.Current;
+                _min = min; _max = max; _page = page; _pos = pos; _enabled = enabled; _full = full.Size; _palette = Theme.Current;
                 var offset = new Point(full.X - clipped.X, full.Y - clipped.Y);
                 if (offset != _offset) { _offset = offset; changed = true; }
                 if (Bounds != clipped) Bounds = clipped;
