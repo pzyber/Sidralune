@@ -153,6 +153,7 @@ namespace Sidralune.Views
             public TwilightTimes Tw;
             public AstroTime Noon;
             public BodyPlace Moon;
+            public double MoonFromCentreKm; // as perigee and apogee in Coming up
             public double MoonAge;
             public RiseSetResult MoonRs;
             public string Phase;
@@ -181,6 +182,7 @@ namespace Sidralune.Views
                 d.Tw = AstroEvents.Twilight(site, noon);
                 var ctx = new SkyContext(site, now);
                 d.Moon = ctx.BodyPlace(Body.Moon);
+                d.MoonFromCentreKm = EphemerisManager.GeocentricMoon(now.JdTDB).Length * AstroMath.AU_km;
                 d.MoonAge = AstroEvents.MoonAgeDays(now.JdTT);
                 d.MoonRs = AstroEvents.BodyRiseSet(Body.Moon, site, noon);
                 double e = AstroEvents.MoonSunElongation(now.JdTT);
@@ -288,7 +290,7 @@ namespace Sidralune.Views
             _moonText.Text = d.Phase + "\r\n" +
                 T("{0:0}% illuminated · {1:0.0} days old", d.Moon.IlluminatedFraction * 100, d.MoonAge) + "\r\n" +
                 T("Rise {0} · set {1}", hm(d.MoonRs.Rise), hm(d.MoonRs.Set)) + "\r\n" +
-                T("Distance {0:N0} km", d.Moon.Distance * AstroMath.AU_km) + "\r\n" +
+                T("Distance {0:N0} km ({1:N0} km from the Earth's centre)", d.Moon.Distance * AstroMath.AU_km, d.MoonFromCentreKm) + "\r\n" +
                 T("Altitude now {0:+0;-0}°", d.Moon.Horizontal.AltDeg);
             Fill(_planetGrid, new[] { T("Planet"), T("Rise"), T("Transit"), T("Set"), T("Mag"), T("Size"), T("Con"), T("Alt") }, d.Planets);
             Fill(_targetGrid, new[] { T("Object"), T("Type"), T("Con"), T("Mag"), T("Size"), T("Best"), T("Alt"), T("Visibility"), T("Margin") }, d.Targets);

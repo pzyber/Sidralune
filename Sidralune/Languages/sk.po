@@ -10445,8 +10445,8 @@ msgid "Rise {0} · set {1}"
 msgstr "Východ {0} · západ {1}"
 
 #: Sidralune/Views/TonightView.cs
-msgid "Distance {0:N0} km"
-msgstr "Vzdialenosť {0:N0} km"
+msgid "Distance {0:N0} km ({1:N0} km from the Earth's centre)"
+msgstr "Vzdialenosť {0:N0} km ({1:N0} km od stredu Zeme)"
 
 #: Sidralune/Views/TonightView.cs
 msgid "Altitude now {0:+0;-0}°"

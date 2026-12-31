@@ -1,4 +1,5 @@
 using System;
+using Sidralune.Core;
 using Sidralune.Core.Coordinates;
 using Sidralune.Core.Ephemeris;
 using Sidralune.Core.Mathematics;
@@ -43,6 +44,49 @@ namespace Sidralune.Tests
             Info(string.Format("Jupiter rms {0:0.0}\"  Saturn rms {1:0.0}\"", j, sa));
             CheckTrue("Jupiter rms < 150\"", j < 150);
             CheckTrue("Saturn rms < 330\"", sa < 330);
+        }
+
+        // perigees and apogees from Horizons' geometric distances between the centres (DE441): jd (TT), km
+        private static readonly double[,] MoonApsides = {
+            {2461398.85595,356650.2},{2461412.83945,406607.0},{2461427.40921,357283.2},{2461440.06401,406189.5},{2461812.33111,356679.1},{2462225.73680,356663.1}};
+        // the Moon's distance from Greenwich in Horizons: UTC year, month, day, hour, km
+        private static readonly double[,] MoonFromGreenwich = {
+            { 2026, 12, 31, 9, 386202.1 }, { 2026, 12, 31, 21, 395137.6 }, { 2027, 1, 1, 9, 391362.3 }, { 2027, 1, 1, 21, 400524.8 } };
+
+        [TestMethod]
+        public void TestMoonDistanceVsHorizons()
+        {
+            if (!EphemerisManager.HasHighPrecision) MoonDistance("Built-in", 12, 10);
+            // with DE440s (a copy of the one installed for Sidralune, when there is one) perigee and apogee use it too
+            bool loadedHere = EclipseGeometryTests.UseInstalledDe440();
+            try
+            {
+                if (EphemerisManager.HasHighPrecision) MoonDistance("DE440", 0.2, 0.5);
+                else Info("No DE440s installed: only the built-in theory checked");
+            }
+            finally { if (loadedHere) EphemerisManager.UnloadSpk(); }
+        }
+
+        private static void MoonDistance(string source, double km, double minutes)
+        {
+            for (int i = 0; i < MoonApsides.GetLength(0); i++)
+            {
+                double jd = MoonApsides[i, 0];
+                string tag = source + ", " + AstroTime.FromTT(jd).ToDateTimeUtc().ToString("yyyy-MM-dd") + ": ";
+                var found = Events.MoonDistanceExtremes(jd - 3, jd + 3);
+                CheckTrue(tag + "one perigee or apogee", found.Count == 1, found.Count + " found");
+                if (found.Count != 1) continue;
+                CheckTrue(tag + "the right one", found[0].Kind == (MoonApsides[i, 1] < 380000 ? EventKind.Perigee : EventKind.Apogee), found[0].Kind.ToString());
+                Check(tag + "its distance (km)", found[0].Value, MoonApsides[i, 1], km);
+                Check(tag + "its time (min)", (found[0].Time.JdTT - jd) * 1440, 0, minutes);
+            }
+            // the distance Tonight shows is from the site, which can be 6,400 km from that between the centres
+            var greenwich = new Observer();
+            for (int i = 0; i < MoonFromGreenwich.GetLength(0); i++)
+            {
+                var t = new DateTime((int)MoonFromGreenwich[i, 0], (int)MoonFromGreenwich[i, 1], (int)MoonFromGreenwich[i, 2], (int)MoonFromGreenwich[i, 3], 0, 0, DateTimeKind.Utc);
+                Check(source + ", from Greenwich " + t.ToString("yyyy-MM-dd HH:mm") + " (km)", new SkyContext(greenwich, AstroTime.FromDateTime(t)).BodyPlace(Body.Moon).Distance * AstroMath.AU_km, MoonFromGreenwich[i, 4], km);
+            }
         }
     }
 }
