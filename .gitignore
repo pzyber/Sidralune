@@ -427,8 +427,10 @@ FodyWeavers.xsd
 # Official VS Code C# Dev Kit Extension exclusion
 #*.lscache
 
-#
+# References
 References/
+# Resources
+Resources/
 # Optional camera files for Cr3Tests (large, kept local)
 Sidralune.Tests/TestData/
 # The camera makers' own DLLs for Sidralune.Devices.Native (their licences; each builder adds their own)
