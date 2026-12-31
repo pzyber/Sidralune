@@ -600,6 +600,119 @@ namespace Sidralune.Tests
         }
 
         [TestMethod]
+        public void TestSimulatedCameraAborted()
+        {
+            // an exposure aborted while the simulated camera draws its frame is dropped: it is not delivered as the next
+            // one, which would leave the camera a frame behind from then on
+            var dm = GuidingTests.GuideObservatory("guide-aborted-exposure");
+            var tel = (TelescopeSimulator)dm.Telescope;
+            var cam = (CameraSimulator)dm.GuideCamera;
+            try
+            {
+                Centering.Slew(tel, tel.SiderealTime - 2, 89, CancellationToken.None).Wait();
+                tel.PolarErrorAltArcmin = 10; tel.PolarErrorAzArcmin = 15;
+                cam.StartExposure(0.05, true);
+                CheckTrue("The frame is being drawn", SpinWait.SpinUntil(() => cam.State == CameraState.Download, 10000));
+                cam.AbortExposure();
+                // the mount points elsewhere from here on
+                tel.PolarErrorAltArcmin = 0; tel.PolarErrorAzArcmin = 0;
+                for (int i = 1; i <= 3; i++)
+                    Check("Frame " + i + " after it shows where the mount points now (Dec)", CaptureService.GrabFrame(cam, 0.3, CancellationToken.None).Result.Header.GetDouble(new[] { "DEC" }), 89, 1e-6);
+            }
+            finally { dm.DisconnectAll(); }
+        }
+
+        [TestMethod]
+        public void TestNoFrameFromAStoppedLoop()
+        {
+            // a frame still being worked on when the loop is stopped is not handed to those who start it again at once: it
+            // shows the sky from before (a polar drift alignment chose its star in it, and never found that star again)
+            var dm = GuidingTests.GuideObservatory("guide-stopped-frame");
+            var g = dm.BuiltinGuider;
+            var working = new ManualResetEvent(false);
+            var goOn = new ManualResetEvent(false);
+            int test = Thread.CurrentThread.ManagedThreadId, held = 0;
+            // the loop says that it has chosen a star just before it hands out the frame: held up there
+            EventHandler hold = (s, e) =>
+            {
+                if (g.State != "Selected" || Thread.CurrentThread.ManagedThreadId == test || Interlocked.Exchange(ref held, 1) != 0) return;
+                working.Set();
+                goOn.WaitOne(10000);
+            };
+            var times = new List<DateTime>();
+            try
+            {
+                g.StateChanged += hold;
+                g.SelectStar();
+                g.Loop();
+                CheckTrue("A frame is being worked on", working.WaitOne(20000));
+                g.StopGuiding();
+                var stopped = DateTime.UtcNow;
+                g.FrameReady += f => { lock (times) times.Add(f.DateObs.Value); };
+                g.Loop();
+                goOn.Set();
+                CheckTrue("Frames come again", Spin(() => { lock (times) return times.Count >= 3; }, 20000));
+                // (a frame's time is kept in whole milliseconds)
+                lock (times) CheckTrue("…and none from before the stop", times.All(t => t >= stopped.AddMilliseconds(-1)), string.Join(", ", times.Select(t => (t - stopped).TotalSeconds.ToString("0.00"))));
+            }
+            finally { goOn.Set(); g.StateChanged -= hold; g.StopGuiding(); dm.DisconnectAll(); }
+        }
+
+        /// <summary>Frames made by a test, handed out when it says.</summary>
+        private sealed class MadeFrames : AlignmentFrames
+        {
+            public override event Action<AstroImage> FrameReady;
+            public override ICamera Camera => null;
+            public override double PixelScale => 2;
+            public override int SearchRadius => 10;
+            public override void Ensure() { }
+            protected override double FrameSeconds => 1;
+            protected override string NoFrameReason => "";
+
+            /// <summary>A frame taken some seconds after a moment, with one star (none when NaN).</summary>
+            public void Send(DateTime start, double seconds, double x, double y)
+            {
+                var img = new AstroImage(400, 300, 1) { ExposureSeconds = 1, DateObs = start.AddSeconds(seconds) };
+                var rnd = new Random((int)(seconds * 10));
+                var d = img.Data[0];
+                for (int j = 0; j < 300; j++)
+                    for (int i = 0; i < 400; i++)
+                    {
+                        double r2 = (i - x) * (i - x) + (j - y) * (j - y);
+                        d[j * 400 + i] = (float)(0.05 + 0.002 * Gauss(rnd) + (r2 < 200 ? 0.5 * Math.Exp(-r2 / 4.5) : 0));
+                    }
+                FrameReady?.Invoke(img);
+            }
+        }
+
+        [TestMethod]
+        public void TestPolarDriftWithTheStarLost()
+        {
+            var t0 = DateTime.UtcNow;
+            var frames = new MadeFrames();
+            var pd = new PolarDriftAlignment(frames, new DeviceManager()) { Mirrored = false };
+            // 0.5 px every 10 s
+            double truth = 0.05 / PolarAxis.SiderealRadPerSec * frames.PixelScale / 60;
+
+            // the field jumps after the first frame (the mount was touched): nothing measured is lost, so another star is taken
+            pd.Start();
+            frames.Send(t0, 1, 300, 80);
+            for (int k = 0; k < 20; k++) frames.Send(t0, 10 + 10 * k, 120 + 0.5 * k, 200);
+            var r = pd.Stop();
+            Check("A star lost at once: the error from another (′)", r.ErrorArcmin, truth, 0.1 * truth);
+            CheckTrue("…measured in the frames after it, none before", r.Frames >= 15 && r.Frames <= 18, r.Frames + " frames");
+            CheckTrue("…and that star is the one to move", Math.Abs(r.StarX - 129.5) < 0.5 && Math.Abs(r.StarY - 200) < 0.5, string.Format("({0:0.0}, {1:0.0})", r.StarX, r.StarY));
+
+            // a cloud later on: what was measured is kept, and the same star is found again behind it
+            pd.Start();
+            for (int k = 0; k < 30; k++) frames.Send(t0, 10 * k, k >= 12 && k < 18 ? double.NaN : 120 + 0.5 * k, 200);
+            r = pd.Stop();
+            Check("A cloud: the error (′)", r.ErrorArcmin, truth, 0.1 * truth);
+            CheckTrue("…from the frames on both sides of it", r.Frames == 24 && r.Seconds > 280, r.Frames + " frames over " + r.Seconds + " s");
+            pd.Cancel();
+        }
+
+        [TestMethod]
         public void TestStaticAndPolarDriftWithTheImagingCamera()
         {
             var dm = GuidingTests.GuideObservatory("guide-static-alignment-camera");

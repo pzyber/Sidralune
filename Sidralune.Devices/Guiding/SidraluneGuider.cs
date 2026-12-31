@@ -47,6 +47,7 @@ namespace Sidralune.Devices.Guiding
         private double _backlashFrom = double.NaN, _backlashMinFrom = double.NaN, _backlashMaxFrom = double.NaN;
         private CancellationTokenSource _session; // the running loop, null when stopped
         private Task _loop;
+        private CancellationToken _running;       // the loop whose frames are being worked on: cancelled once it is stopped
         private volatile string _state = Stopped;
         private volatile Phase _phase = Phase.Watching;
         private volatile bool _paused, _lost, _selectRequested, _calibrationRequested, _resetAlgorithms, _keepLock, _userLock, _usable, _rejected;
@@ -719,6 +720,7 @@ namespace Sidralune.Devices.Guiding
         private async Task Run(CancellationTokenSource cts)
         {
             var ct = cts.Token;
+            _running = ct;
             try
             {
                 PrepareCamera();
@@ -1137,7 +1139,8 @@ namespace Sidralune.Devices.Guiding
             LastFrame = frame;
             Interlocked.Increment(ref _frames);
             UpdateState();
-            FrameReady?.Invoke(frame);
+            // stopped while this frame was worked on: those who start the loop again at once get no frame from before
+            if (!_running.IsCancellationRequested) FrameReady?.Invoke(frame);
         }
 
         // ------------------------------------------------------------------ corrections
