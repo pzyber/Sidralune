@@ -237,17 +237,23 @@ namespace Sidralune.Imaging.ColorManagement
         /// <summary>For each 16-bit blue, green, red pixel: true when it is outside the last profile's gamut.</summary>
         public bool[] CheckGamut(ushort[] src, int w, int h)
         {
-            var result = new byte[w * h];
+            var o = new bool[w * h];
+            // Windows checks 307,200 pixels in a call, in whole rows, and says nothing of the rest: they come back as in gamut
+            int most = Math.Max(1, 300000 / Math.Max(1, w));
             var a = GCHandle.Alloc(src, GCHandleType.Pinned);
             try
             {
-                lock (_lock)
-                    if (!CheckBitmapBits(_handle, a.AddrOfPinnedObject(), BM_16b_RGB, w, h, w * 6, result, IntPtr.Zero, IntPtr.Zero))
-                        throw new InvalidOperationException("Windows could not check the gamut (" + Marshal.GetLastWin32Error() + ")");
+                for (int y = 0; y < h; y += most)
+                {
+                    int rows = Math.Min(most, h - y);
+                    var result = new byte[w * rows];
+                    lock (_lock)
+                        if (!CheckBitmapBits(_handle, new IntPtr(a.AddrOfPinnedObject().ToInt64() + (long)y * w * 6), BM_16b_RGB, w, rows, w * 6, result, IntPtr.Zero, IntPtr.Zero))
+                            throw new InvalidOperationException("Windows could not check the gamut (" + Marshal.GetLastWin32Error() + ")");
+                    for (int i = 0; i < result.Length; i++) o[y * w + i] = result[i] != 0;
+                }
             }
             finally { a.Free(); }
-            var o = new bool[result.Length];
-            for (int i = 0; i < o.Length; i++) o[i] = result[i] != 0;
             return o;
         }
 

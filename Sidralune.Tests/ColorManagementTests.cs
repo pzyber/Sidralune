@@ -306,5 +306,24 @@ namespace Sidralune.Tests
             }
             finally { ColorSettings.WorkingProfile = keep; }
         }
+
+        [TestMethod]
+        public void TestGamutCheckOfManyColours()
+        {
+            // Windows stops after 307,200 pixels in a call and says the rest are in gamut: every one is checked anyway, in
+            // wide and high pictures and in a cube of colours (129 x 129 colours a row)
+            foreach (var size in new[] { new[] { 64, 32 }, new[] { 16641, 65 }, new[] { 10000, 32 }, new[] { 400000, 2 }, new[] { 100, 5000 } })
+            {
+                int w = size[0], h = size[1];
+                // in turn a green far outside sRGB and a grey: blue, green, red
+                var src = new ushort[w * h * 3];
+                for (int i = 0; i < w * h; i++) for (int c = 0; c < 3; c++) src[i * 3 + c] = (ushort)(i % 2 == 1 ? 30000 : c == 1 ? 65535 : 0);
+                bool[] outside;
+                using (var t = new WcsTransform(new[] { IccProfiles.ProPhoto, IccProfiles.Srgb }, new[] { RenderingIntent.RelativeColorimetric, RenderingIntent.RelativeColorimetric }, true)) outside = t.CheckGamut(src, w, h);
+                int wrong = 0;
+                for (int i = 0; i < outside.Length; i++) if (outside[i] != (i % 2 == 0)) wrong++;
+                CheckTrue("Every colour checked in " + w + " x " + h, outside.Length == w * h && wrong == 0, wrong + " wrong");
+            }
+        }
     }
 }
