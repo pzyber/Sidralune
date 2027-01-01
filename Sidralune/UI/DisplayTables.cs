@@ -17,8 +17,17 @@ namespace Sidralune.UI
         public bool Gamut;
         public int WarningColor;
 
+        /// <summary>What the image is converted to first, and how: the proofing profile, or else the monitor's.</summary>
+        public IccProfile First => Proofing ?? Target;
+        public RenderingIntent FirstIntent => Proofing != null ? ProofingIntent : Intent;
+
+        /// <summary>From the image's linear light to that of the profile whose gamut is checked, when it can be calculated (GamutCheck).</summary>
+        public double[,] GamutMatrix => Gamut ? GamutCheck.MatrixFor(Source, First, FirstIntent) : null;
+        /// <summary>The cube has Windows' check of the gamut.</summary>
+        public bool GamutInCube => Gamut && GamutMatrix == null;
+
         /// <summary>Same key, same cube.</summary>
-        public string Key => Source.Fingerprint + ">" + Proofing?.Fingerprint + ">" + Target.Fingerprint + ":" + Intent + ProofingIntent + Gamut;
+        public string Key => Source.Fingerprint + ">" + Proofing?.Fingerprint + ">" + Target.Fingerprint + ":" + Intent + ProofingIntent + GamutInCube;
     }
 
     /// <summary>
@@ -114,7 +123,7 @@ namespace Sidralune.UI
 
         /// <summary>
         /// Windows' result for the colours of the cube (red slowest, then green, blue): red, green, blue, and the last
-        /// number full where the colour is out of gamut.
+        /// number full where the colour is out of gamut, if Windows checks that (GamutInCube).
         /// </summary>
         public static ushort[] MakeCube(ColorConversion color)
         {
@@ -129,8 +138,8 @@ namespace Sidralune.UI
                     axis[c][i] = ColorTransform.U16((float)(color.Source.Curves != null ? color.Source.Curves[c].FromLinear(ToneCurve.SrgbToLinear(s)) : s));
                 }
             }
-            var first = color.Proofing ?? color.Target;
-            var intent = color.Proofing != null ? color.ProofingIntent : color.Intent;
+            var first = color.First;
+            var intent = color.FirstIntent;
             var rgb16 = WcsTransform.Format.Rgb16;
             var cube = new ushort[n * n * n * 4];
             int workers = Math.Min(Environment.ProcessorCount, 16), each = (n + workers - 1) / workers;
@@ -153,8 +162,8 @@ namespace Sidralune.UI
                         using (var t2 = new WcsTransform(new[] { color.Proofing, color.Target }, new[] { RenderingIntent.RelativeColorimetric, RenderingIntent.RelativeColorimetric }, false))
                             dst = (ushort[])t2.Translate(t.Translate(src, rgb16, n * n, r1 - r0, mid), mid, n * n, r1 - r0, rgb16);
                     }
-                if (color.Gamut)
-                    using (var g = new WcsTransform(new[] { color.Source, first }, new[] { color.ProofingIntent, color.ProofingIntent }, true)) outside = g.CheckGamut(src, n * n, r1 - r0);
+                if (color.GamutInCube)
+                    using (var g = new GamutCheck(color.Source, first, intent)) outside = g.Outside(src, n * n, r1 - r0);
                 for (int i = 0, o = r0 * n * n * 4; i < dst.Length; i += 3, o += 4)
                 {
                     cube[o] = dst[i + 2]; cube[o + 1] = dst[i + 1]; cube[o + 2] = dst[i];

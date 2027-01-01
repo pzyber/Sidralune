@@ -308,6 +308,40 @@ namespace Sidralune.Tests
         }
 
         [TestMethod]
+        public void TestGamutCheck()
+        {
+            var relative = RenderingIntent.RelativeColorimetric;
+            // the corners and the middle of a profile's own colours, and random ones: blue, green, red
+            var rnd = new Random(11);
+            const int n = 20000;
+            var src = new ushort[n * 3];
+            for (int i = 0; i < n; i++)
+                for (int c = 0; c < 3; c++) src[i * 3 + c] = (ushort)(i < 8 ? (i >> c & 1) * 65535 : i < 1000 ? i * 65 : rnd.Next(65536));
+            Func<string, string, bool[]> outside = (a, b) => { using (var g = new GamutCheck(IccProfiles.ById(a), IccProfiles.ById(b), relative)) return g.Outside(src, n / 100, 100); };
+            foreach (var p in new[] { "srgb", "displayp3", "adobergb", "prophoto" })
+                CheckTrue("All of " + p + " is inside itself", !outside(p, p).Any(x => x));
+            CheckTrue("All of sRGB is inside Adobe RGB and ProPhoto RGB", !outside("srgb", "adobergb").Any(x => x) && !outside("srgb", "prophoto").Any(x => x));
+
+            // against the exact conversion, in linear light: a colour well outside 0..1 is marked, one inside is not
+            foreach (var pair in new[] { new[] { "prophoto", "srgb" }, new[] { "adobergb", "srgb" }, new[] { "prophoto", "adobergb" } })
+            {
+                var o = outside(pair[0], pair[1]);
+                var to = IccProfiles.ById(pair[1]);
+                var t = ColorTransform.Create(IccProfiles.ById(pair[0]), to, relative);
+                int wrong = 0;
+                for (int i = 0; i < n; i++)
+                {
+                    var v = new[] { src[i * 3 + 2] / 65535.0, src[i * 3 + 1] / 65535.0, src[i * 3] / 65535.0 };
+                    t.Pixel(v);
+                    double low = to.Curves[0].ToLinear(v.Min()), high = to.Curves[0].ToLinear(v.Max());
+                    if (o[i] ? low >= 0 && high <= 1 : low < -0.001 || high > 1.01) wrong++;
+                }
+                CheckTrue(pair[0] + " colours outside " + pair[1], wrong == 0 && o.Any(x => x) && !o.All(x => x), wrong + " wrong, " + o.Count(x => x) + " of " + n + " marked");
+                CheckTrue("…greys are inside", !o.Skip(8).Take(992).Any(x => x));
+            }
+        }
+
+        [TestMethod]
         public void TestGamutCheckOfManyColours()
         {
             // Windows stops after 307,200 pixels in a call and says the rest are in gamut: every one is checked anyway, in

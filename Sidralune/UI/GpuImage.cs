@@ -4,6 +4,7 @@ using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.Runtime.InteropServices;
 using Sidralune.Imaging;
+using Sidralune.Imaging.ColorManagement;
 
 namespace Sidralune.UI
 {
@@ -104,11 +105,13 @@ namespace Sidralune.UI
                     try { using (var m = _device.Texture(Width, Height, Gpu.R8, Gpu.ShaderResource, 0, pin.AddrOfPinnedObject(), Width)) k.Clipped = _device.View(m); }
                     finally { pin.Free(); }
                 }
-                var n = k.Numbers = new float[8];
+                var n = k.Numbers = new float[20];
                 if (t.Cube != null)
                 {
                     var w = Color.FromArgb(t.Cube.WarningColor);
                     n[0] = w.R / 255f; n[1] = w.G / 255f; n[2] = w.B / 255f; n[3] = 1;
+                    var m = t.Cube.GamutMatrix;
+                    if (m != null) { n[6] = 1; for (int i = 0; i < 9; i++) n[8 + i / 3 * 4 + i % 3] = (float)m[i / 3, i % 3]; }
                 }
                 n[Night] = night ? 1 : 0;
                 n[5] = !clipping ? 0 : clipped != null ? 2 : 1;
@@ -222,6 +225,8 @@ cbuffer Settings : register(b0)
     float convert;             // 1: through the cube
     float night;
     float hatch;               // 0 no, 1 from the values, 2 from 'clipped'
+    float gamut;               // 1: checked here, with the matrix; otherwise the cube has Windows' check
+    float4 toRed, toGreen, toBlue; // the image's linear light to that of the profile checked
 };
 
 static const uint N = " + DisplayTables.CubeSide + @";
@@ -254,7 +259,14 @@ void main(uint3 id : SV_DispatchThreadID)
     if (convert)
     {
         float4 q = fromCube(c);
-        c = q.a >= 0.5 ? warning : q.rgb;
+        bool outside = q.a >= 0.5;
+        if (gamut)
+        {
+            float3 l = c <= 0.04045 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4);
+            l = float3(dot(l, toRed.rgb), dot(l, toGreen.rgb), dot(l, toBlue.rgb));
+            outside = any(l < LEAST) || any(l > MOST);
+        }
+        c = outside ? warning : q.rgb;
     }
     if (night)
     {
@@ -265,6 +277,7 @@ void main(uint3 id : SV_DispatchThreadID)
     if (hatch == 1 ? any(v >= CLIPPED) : hatch == 2 && clipped.Load(at) > 0.5)
         c = ((id.x + id.y) >> 1 & 1) == 0 ? float3(1, 0, night ? 0 : 1) : 0;
     picture[id.xy] = float4(c, 1);
-}".Replace("CLIPPED", Clipping.Level.ToString("R", System.Globalization.CultureInfo.InvariantCulture));
+}".Replace("CLIPPED", Clipping.Level.ToString("R", System.Globalization.CultureInfo.InvariantCulture))
+   .Replace("LEAST", GamutCheck.Least.ToString("0.000000", System.Globalization.CultureInfo.InvariantCulture)).Replace("MOST", GamutCheck.Most.ToString("0.000000", System.Globalization.CultureInfo.InvariantCulture));
     }
 }

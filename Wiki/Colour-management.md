@@ -71,7 +71,7 @@ FITS files store the profile in an image extension named `ICCProfile`, where oth
 ## Soft-proofing and the gamut warning
 
 - **Proof colours** (Ctrl+Shift+O, or the button in Process) shows the image as it will look in the **proofing profile** chosen in Settings → Colour: another colour space such as sRGB, or a printer and paper profile. Colours the proofing profile cannot reproduce are shown as they will come out.
-- **Gamut warning** (Ctrl+Shift+Y, or the button in Process) marks the pixels the monitor cannot show, or, while proofing, those the proofing profile cannot reproduce, in the **gamut warning colour** (grey unless you choose another).
+- **Gamut warning** (Ctrl+Shift+Y, or the button in Process) marks the pixels the monitor cannot show, or, while proofing, those the proofing profile cannot reproduce, in the **gamut warning colour** (grey unless you choose another). For monitors and colour spaces such as sRGB it is calculated exactly. For profiles with lookup tables, such as those of printers, Windows does the check, which can also mark some colours that are just inside.
 
 The keys work in every image view; the view says when proofing or the gamut warning is on. The **proofing intent** sets how colours are brought into the proofing profile (Relative colorimetric unless you choose another).
 

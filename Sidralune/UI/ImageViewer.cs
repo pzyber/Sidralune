@@ -461,7 +461,6 @@ namespace Sidralune.UI
             public unsafe Bitmap Draw(AstroImage img, ushort[][] values)
             {
                 IccProfile Source = Color.Source, Target = Color.Target, Proofing = Color.Proofing;
-                RenderingIntent Intent = Color.Intent, ProofingIntent = Color.ProofingIntent;
                 int w = img.Width, h = img.Height;
                 bool mono = img.Channels < 3;
                 // a grey image goes in as linear light (whatever its curve) and is converted as neutral linear sRGB
@@ -482,10 +481,9 @@ namespace Sidralune.UI
                     {
                         int y0 = k * rowsEach, y1 = Math.Min(h, y0 + rowsEach);
                         if (y0 >= y1) return;
-                        using (var t = Proofing == null ? new WcsTransform(new[] { src, Target }, new[] { Intent, Intent }, false)
-                                                         : new WcsTransform(new[] { src, Proofing }, new[] { ProofingIntent, ProofingIntent }, false))
+                        using (var t = new WcsTransform(new[] { src, Color.First }, new[] { Color.FirstIntent, Color.FirstIntent }, false))
                         using (var t2 = Proofing != null ? new WcsTransform(new[] { Proofing, Target }, new[] { RenderingIntent.RelativeColorimetric, RenderingIntent.RelativeColorimetric }, false) : null)
-                        using (var g = Color.Gamut ? new WcsTransform(Proofing != null ? new[] { src, Proofing } : new[] { src, Target }, new[] { ProofingIntent, ProofingIntent }, true) : null)
+                        using (var g = Color.Gamut ? new GamutCheck(src, Color.First, Color.FirstIntent) : null)
                         {
                             const int strip = 32;
                             var buf = new ushort[w * strip * 3];
@@ -518,7 +516,7 @@ namespace Sidralune.UI
                                 else t2.TranslateToBitmap(t.Translate(part, WcsTransform.Format.Rgb16, w, rows, midFormat), midFormat, w, rows, dst, data.Stride);
                                 if (g != null)
                                 {
-                                    var outside = g.CheckGamut(part, w, rows);
+                                    var outside = g.Outside(part, w, rows);
                                     for (int r = 0; r < rows; r++)
                                     {
                                         byte* row = (byte*)dst + (long)r * data.Stride;

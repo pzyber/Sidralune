@@ -67,6 +67,22 @@ namespace Sidralune.Imaging.ColorManagement
             return Sample(_table, v);
         }
 
+        private float[] _linear16;
+        /// <summary>The linear light of every 16-bit value.</summary>
+        internal float[] Linear16
+        {
+            get
+            {
+                if (_linear16 == null)
+                {
+                    var t = new float[65536];
+                    for (int i = 0; i < t.Length; i++) t[i] = (float)ToLinear(i / 65535.0);
+                    _linear16 = t;
+                }
+                return _linear16;
+            }
+        }
+
         /// <summary>Linear light to device value.</summary>
         public double FromLinear(double y)
         {

@@ -163,7 +163,8 @@ namespace Sidralune.AppTests
                 same("proofed in sRGB", Colours(3, pro), adobe, () => v.Proof = true, 0.6, 0.004, 20);
                 same("grey with the gamut warning", Colours(1, null), srgb, () => v.GamutWarning = true, 0, 0, 0);
                 // a colour on the very edge of the gamut may fall either way
-                same("the gamut warning", Colours(3, pro), srgb, () => v.GamutWarning = true, 1.5, 0.02, 255);
+                same("the gamut warning", Colours(3, pro), srgb, () => v.GamutWarning = true, 0.6, 0.004, 255);
+                same("the gamut warning while proofing", Colours(3, pro), adobe, () => v.Proof = v.GamutWarning = true, 0.6, 0.004, 255);
                 same("colour management off", Colours(3, pro), srgb, () => s.ColorManagement = false, 0.01, 0, 1);
                 OnUi(() => s.ColorManagement = true);
                 OnUi(() => App.SetNightMode(true));
@@ -174,6 +175,7 @@ namespace Sidralune.AppTests
                     // a printer's profile, with lookup tables: Windows converts each pixel, or the points the card works from
                     same("proofed in a printer's profile", Colours(3, srgb), srgb, () => { v.Proof = true; s.ProofingProfile = swop; }, 0.6, 0.002, 10);
                     CheckTrue("…which really is proofed", OnUi(() => ColorSettings.ProofingProfile.HasLuts));
+                    same("…with the gamut warning, which Windows checks", Colours(3, pro), srgb, () => { v.Proof = v.GamutWarning = true; s.ProofingProfile = swop; }, 1.5, 0.02, 255);
                 }
                 else Info("No printer's profile here to proof in");
 

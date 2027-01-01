@@ -20,6 +20,8 @@ namespace Sidralune.Imaging.ColorManagement
         public bool IsExact { get; }
 
         private readonly double[,] _matrix; // linear source RGB → linear destination RGB
+        /// <summary>Linear source RGB to linear destination RGB (exact transforms between RGB profiles; otherwise null).</summary>
+        public double[,] Matrix => _matrix;
 
         private static readonly ConcurrentDictionary<string, ColorTransform> Cache = new ConcurrentDictionary<string, ColorTransform>();
 
@@ -120,6 +122,53 @@ namespace Sidralune.Imaging.ColorManagement
 
         /// <summary>A 0..1 value as 16 bits (clipped).</summary>
         public static ushort U16(float v) => float.IsNaN(v) || v <= 0 ? (ushort)0 : v >= 1 ? (ushort)65535 : (ushort)(v * 65535 + 0.5f);
+    }
+
+    /// <summary>
+    /// Finds the colours of one profile that another cannot show. Between matrix/TRC profiles (working spaces and most
+    /// monitors) it is calculated; for profiles with lookup tables (printers) Windows is asked, whose check marks some
+    /// colours just inside the gamut too.
+    /// </summary>
+    public sealed class GamutCheck : IDisposable
+    {
+        /// <summary>
+        /// A colour is out of gamut when one of its channels, in linear light, is below the least or above the most: as far
+        /// outside 0..1 as cannot be seen, and further than whites and greys come from the rounding in profiles.
+        /// </summary>
+        public const double Least = -0.0005, Most = 1.005;
+
+        private readonly double[,] _matrix;
+        private readonly float[][] _linear;
+        private readonly WcsTransform _windows;
+
+        public GamutCheck(IccProfile from, IccProfile to, RenderingIntent intent)
+        {
+            _matrix = MatrixFor(from, to, intent);
+            if (_matrix != null) _linear = Array.ConvertAll(from.Curves, c => c.Linear16);
+            else _windows = new WcsTransform(new[] { from, to }, new[] { intent, intent }, true);
+        }
+
+        /// <summary>Linear RGB of one profile to that of the other when the check can be calculated, or null.</summary>
+        public static double[,] MatrixFor(IccProfile from, IccProfile to, RenderingIntent intent) =>
+            from.IsRgb && to.IsRgb && from.IsSimple && to.IsSimple ? ColorTransform.Create(from, to, intent).Matrix : null;
+
+        /// <summary>For each 16-bit blue, green, red pixel: true when it is outside the gamut.</summary>
+        public bool[] Outside(ushort[] src, int w, int h)
+        {
+            if (_windows != null) return _windows.CheckGamut(src, w, h);
+            var o = new bool[w * h];
+            float[] red = _linear[0], green = _linear[1], blue = _linear[2];
+            var m = _matrix;
+            for (int i = 0, s = 0; i < o.Length; i++, s += 3)
+            {
+                double b = blue[src[s]], g = green[src[s + 1]], r = red[src[s + 2]];
+                double x = m[0, 0] * r + m[0, 1] * g + m[0, 2] * b, y = m[1, 0] * r + m[1, 1] * g + m[1, 2] * b, z = m[2, 0] * r + m[2, 1] * g + m[2, 2] * b;
+                o[i] = x < Least || y < Least || z < Least || x > Most || y > Most || z > Most;
+            }
+            return o;
+        }
+
+        public void Dispose() => _windows?.Dispose();
     }
 
     /// <summary>
