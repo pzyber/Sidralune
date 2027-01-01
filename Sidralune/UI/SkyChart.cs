@@ -470,8 +470,14 @@ namespace Sidralune.UI
         /// <summary>True when the screen point lies below the local horizon (including the site's horizon profile).</summary>
         private bool IsGround(double sx, double sy, double[] profileRad)
         {
+            double lat;
+            return IsGround(sx, sy, profileRad, out lat);
+        }
+
+        private bool IsGround(double sx, double sy, double[] profileRad, out double lat)
+        {
             var f = Unproject(sx, sy);
-            double lon, lat;
+            double lon;
             f.ToSpherical(out lon, out lat);
             double az = AstroMath.NormalizeDeg(-lon * AstroMath.Rad2Deg);
             int i = Math.Min(359, (int)az);
@@ -954,42 +960,62 @@ namespace Sidralune.UI
             }
         }
 
+        /// <summary>The site's horizon (radians) per degree of azimuth, 0 to 360 inclusive, so that testing a point against it is cheap.</summary>
+        private double[] HorizonProfile()
+        {
+            var profile = new double[361];
+            for (int az = 0; az <= 360; az++) profile[az] = Site.HorizonAltitude(az) * AstroMath.Deg2Rad;
+            return profile;
+        }
+
+        /// <summary>
+        /// The ground in rows 2 px high. The screen is tested directly instead of building a polygon from the projected
+        /// horizon, which breaks when parts of the horizon project off-screen or behind the viewer. Each row is sampled
+        /// every 8 px, and every ground/sky transition is refined by bisection to sub-pixel precision. Samples that cannot
+        /// differ from the last one are left out: a step of 1 px is never more than 1/_scale radians on the sky (the
+        /// projection is widest at the centre), so a point well above the highest or below the lowest part of the horizon
+        /// says the same for all the pixels it takes to get there.
+        /// </summary>
+        private List<RectangleF> GroundStrips(int w, int h, double[] profile)
+        {
+            const int rowStep = 2, colStep = 8;
+            double lowest = profile.Min(), highest = profile.Max();
+            // samples after one at this altitude that are sure to be the same (a hair fewer, for rounding)
+            Func<double, int> sure = lat => (int)Math.Max(0, Math.Min(w, (Math.Max(lat - highest, lowest - lat) - 1e-7) * _scale) / colStep);
+            var strips = new List<RectangleF>();
+            for (int y = 0; y < h; y += rowStep)
+            {
+                double yc = y + rowStep / 2.0, lat;
+                float runStart = -1;
+                bool prev = IsGround(0, yc, profile, out lat);
+                if (prev) runStart = 0;
+                for (int x = colStep * (1 + sure(lat)); ; x += colStep * (1 + sure(lat)))
+                {
+                    double xs = Math.Min(x, w);
+                    bool cur = IsGround(xs, yc, profile, out lat);
+                    if (cur != prev)
+                    {
+                        double lo = xs - colStep, hi = xs;
+                        for (int k = 0; k < 6; k++) { double mid = (lo + hi) / 2; if (IsGround(mid, yc, profile) == prev) lo = mid; else hi = mid; }
+                        float edge = (float)((lo + hi) / 2);
+                        if (cur) runStart = edge;
+                        else { strips.Add(new RectangleF(runStart, y, edge - runStart, rowStep)); runStart = -1; }
+                        prev = cur;
+                    }
+                    if (xs >= w) break;
+                }
+                if (runStart >= 0) strips.Add(new RectangleF(runStart, y, w - runStart, rowStep));
+            }
+            return strips;
+        }
+
         private void DrawHorizon(Graphics g, Color sky)
         {
             int w = (int)Math.Round(_cx * 2), h = (int)Math.Round(_cy * 2);
-            // horizon profile per degree of azimuth (0..360 inclusive), so the per-pixel test is cheap
-            var profile = new double[361];
-            for (int az = 0; az <= 360; az++) profile[az] = Site.HorizonAltitude(az) * AstroMath.Deg2Rad;
-
-            // Ground: test the screen directly instead of building a polygon from the projected horizon, which breaks
-            // when parts of the horizon project off-screen or behind the viewer. Each row is sampled coarsely, and every
-            // ground/sky transition is refined by bisection to sub-pixel precision.
-            const int rowStep = 2, colStep = 8;
+            var profile = HorizonProfile();
             using (var path = new GraphicsPath())
             {
-                for (int y = 0; y < h; y += rowStep)
-                {
-                    double yc = y + rowStep / 2.0;
-                    float runStart = -1;
-                    bool prev = IsGround(0, yc, profile);
-                    if (prev) runStart = 0;
-                    for (int x = colStep; ; x += colStep)
-                    {
-                        double xs = Math.Min(x, w);
-                        bool cur = IsGround(xs, yc, profile);
-                        if (cur != prev)
-                        {
-                            double lo = xs - colStep, hi = xs;
-                            for (int k = 0; k < 6; k++) { double mid = (lo + hi) / 2; if (IsGround(mid, yc, profile) == prev) lo = mid; else hi = mid; }
-                            float edge = (float)((lo + hi) / 2);
-                            if (cur) runStart = edge;
-                            else { path.AddRectangle(new RectangleF(runStart, y, edge - runStart, rowStep)); runStart = -1; }
-                            prev = cur;
-                        }
-                        if (xs >= w) break;
-                    }
-                    if (runStart >= 0) path.AddRectangle(new RectangleF(runStart, y, w - runStart, rowStep));
-                }
+                foreach (var strip in GroundStrips(w, h, profile)) path.AddRectangle(strip);
                 var old = g.SmoothingMode;
                 g.SmoothingMode = SmoothingMode.None; // no seams between the row strips
                 using (var br = new SolidBrush(_print ? Color.FromArgb(240, 240, 240) : Theme.WithAlpha(_p.Ground, 245))) g.FillPath(br, path);

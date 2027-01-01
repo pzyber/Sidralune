@@ -456,6 +456,66 @@ namespace Sidralune.AppTests
         }
 
         [TestMethod]
+        public void TestGroundSampling()
+        {
+            // the ground leaves out the samples that cannot matter: the same strips as when every one is tested, looking
+            // anywhere, at any field, turned and mirrored, with a flat horizon, one with hills and one all below 0
+            var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+            var type = typeof(SkyChart);
+            var setup = type.GetMethod("Setup", flags);
+            var strips = type.GetMethod("GroundStrips", flags);
+            var isGround = type.GetMethod("IsGround", flags, null, new[] { typeof(double), typeof(double), typeof(double[]) }, null);
+            var flat = new double[361];
+            var hills = Enumerable.Range(0, 361).Select(az => (az % 90 < 8 ? 25 : az % 40 < 3 ? 12 : 3 + 2 * Math.Sin(az * 4 * AstroMath.Deg2Rad)) * AstroMath.Deg2Rad).ToArray();
+            hills[360] = hills[0];
+            var sea = Enumerable.Repeat(-2 * AstroMath.Deg2Rad, 361).ToArray();
+            int withEdges = 0;
+            OnUi(() =>
+            {
+                foreach (var size in new[] { new Size(501, 303), new Size(960, 540) })
+                foreach (var fov in new[] { 180.0, 100, 20, 1, 0.02 })
+                foreach (var alt in new[] { -90.0, -20, 0, 3, 35, 89.9 })
+                foreach (var turned in new[] { false, true })
+                    using (var chart = new SkyChart { Size = size, FovDeg = fov, CenterLat = alt * AstroMath.Deg2Rad, CenterLon = -2, RotationDeg = turned ? 33 : 0, FlipX = turned, FlipY = turned && fov == 20 })
+                    {
+                        int w = size.Width, h = size.Height;
+                        setup.Invoke(chart, new object[] { w, h });
+                        var ground = (Func<double, double, double[], bool>)Delegate.CreateDelegate(typeof(Func<double, double, double[], bool>), chart, isGround);
+                        foreach (var profile in new[] { flat, hills, sea })
+                        {
+                            var every = new System.Collections.Generic.List<RectangleF>();
+                            for (int y = 0; y < h; y += 2)
+                            {
+                                bool prev = ground(0, y + 1, profile);
+                                float start = prev ? 0 : -1;
+                                for (int x = 8; ; x += 8)
+                                {
+                                    double xs = Math.Min(x, w);
+                                    bool cur = ground(xs, y + 1, profile);
+                                    if (cur != prev)
+                                    {
+                                        double lo = xs - 8, hi = xs;
+                                        for (int k = 0; k < 6; k++) { double mid = (lo + hi) / 2; if (ground(mid, y + 1, profile) == prev) lo = mid; else hi = mid; }
+                                        float edge = (float)((lo + hi) / 2);
+                                        withEdges++;
+                                        if (cur) start = edge;
+                                        else { every.Add(new RectangleF(start, y, edge - start, 2)); start = -1; }
+                                        prev = cur;
+                                    }
+                                    if (xs >= w) break;
+                                }
+                                if (start >= 0) every.Add(new RectangleF(start, y, w - start, 2));
+                            }
+                            var got = (System.Collections.Generic.List<RectangleF>)strips.Invoke(chart, new object[] { w, h, profile });
+                            if (!got.SequenceEqual(every))
+                                CheckTrue("The same ground: " + size + ", field " + fov + "°, altitude " + alt + "°" + (turned ? ", turned" : "") + (profile == flat ? ", flat" : profile == hills ? ", hills" : ", sea"), false, got.Count + " strips, " + every.Count + " expected");
+                        }
+                    }
+            });
+            CheckTrue("The same ground as when every sample is tested, with the horizon in view in many", withEdges > 10000, withEdges + " edges");
+        }
+
+        [TestMethod]
         public void TestSelectedBodyFollowsTime()
         {
             // the Moon, the Sun or a planet selected and then the time moved on: the selection marker and Center go to where
