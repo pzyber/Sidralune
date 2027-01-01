@@ -9,15 +9,19 @@ using System.Windows.Forms;
 namespace Sidralune.UI
 {
     /// <summary>
-    /// What the sky chart draws its many small shapes with, and the star chart page everything: the graphics card
-    /// (CardPainter) or GDI+ (GdiPainter), which also prints and exports. Coordinates are as in GDI+: pixels for the sky
-    /// chart, millimetres for the page.
+    /// What the sky chart and the star chart page are drawn with: the graphics card (CardPainter) or GDI+ (GdiPainter),
+    /// which also prints and exports. Coordinates are as in GDI+: pixels for the sky chart, millimetres for the page.
     /// </summary>
     internal abstract class ChartPainter
     {
         /// <summary>Until Back, coordinates are from this point and turned by this angle (degrees, clockwise).</summary>
         public abstract void At(PointF origin, float angle);
         public abstract void Back();
+        /// <summary>
+        /// What is drawn from now on covers the text already written in this area; otherwise text may end up on top of the
+        /// shapes drawn after it.
+        /// </summary>
+        public virtual void Over(RectangleF area) { }
         /// <summary>Until Unclip, only what is inside this circle is drawn (text is not cut).</summary>
         public abstract void Clip(PointF centre, float radius);
         public abstract void Unclip();
@@ -25,7 +29,11 @@ namespace Sidralune.UI
         public abstract void DrawLine(Pen pen, float x1, float y1, float x2, float y2);
         public abstract void DrawEllipse(Pen pen, float x, float y, float w, float h);
         public abstract void DrawRectangle(Pen pen, float x, float y, float w, float h);
+        /// <summary>An outline through the points and back to the first.</summary>
+        public abstract void DrawPolygon(Pen pen, PointF[] points);
         public abstract void FillCircle(Color color, PointF centre, float radius);
+        /// <summary>Rectangles that lie side by side, in whole pixels so there are no seams between them. Not turned.</summary>
+        public abstract void FillRectangles(Color color, IList<RectangleF> rectangles);
         /// <summary>
         /// A band between two rows of points, in pieces from each point to the next and from the last to the first; a piece
         /// is left out when either of its ends is not ok. Cut to near the chart when it may reach very far outside.
@@ -36,6 +44,25 @@ namespace Sidralune.UI
         /// <summary>Text in a font in the chart's own units, its top left corner at a point; turned with At.</summary>
         public abstract void DrawString(string text, Font font, Color color, float x, float y);
         public void DrawLine(Pen pen, PointF a, PointF b) => DrawLine(pen, a.X, a.Y, b.X, b.Y);
+
+        /// <summary>The Moon, lit to a part k of its disc, the bright limb turned this way (degrees clockwise from up).</summary>
+        public virtual void FillMoon(Color dark, Color lit, PointF centre, float radius, double k, double brightLimbDeg)
+        {
+            FillCircle(dark, centre, radius);
+            // from the bright limb to the edge of the light, half an ellipse; the last point only keeps its ends apart
+            int n = (int)Math.Max(48, Math.Min(2000, 4 * Math.Sqrt(radius)));
+            PointF[] limb = new PointF[n + 2], edge = new PointF[n + 2];
+            var ok = new bool[n + 2];
+            double turn = brightLimbDeg * Math.PI / 180, ct = Math.Cos(turn), st = Math.Sin(turn);
+            for (int i = 0; i <= n; i++)
+            {
+                double a = Math.PI * i / n, x = -radius * Math.Cos(a), y = -radius * Math.Sin(a), e = y * (1 - 2 * k);
+                limb[i] = new PointF((float)(centre.X + x * ct - y * st), (float)(centre.Y + x * st + y * ct));
+                edge[i] = new PointF((float)(centre.X + x * ct - e * st), (float)(centre.Y + x * st + e * ct));
+                ok[i] = true;
+            }
+            FillBand(lit, limb, edge, ok);
+        }
     }
 
     /// <summary>Draws at once with GDI+.</summary>
@@ -69,8 +96,22 @@ namespace Sidralune.UI
         public override void DrawLine(Pen pen, float x1, float y1, float x2, float y2) => _g.DrawLine(pen, x1, y1, x2, y2);
         public override void DrawEllipse(Pen pen, float x, float y, float w, float h) => _g.DrawEllipse(pen, x, y, w, h);
         public override void DrawRectangle(Pen pen, float x, float y, float w, float h) => _g.DrawRectangle(pen, x, y, w, h);
+        public override void DrawPolygon(Pen pen, PointF[] points) => _g.DrawPolygon(pen, points);
+        public override void FillRectangles(Color color, IList<RectangleF> rectangles)
+        {
+            if (rectangles.Count == 0) return;
+            var old = _g.SmoothingMode;
+            _g.SmoothingMode = SmoothingMode.None;
+            _brush.Color = color;
+            using (var path = new GraphicsPath())
+            {
+                foreach (var r in rectangles) path.AddRectangle(r);
+                _g.FillPath(_brush, path);
+            }
+            _g.SmoothingMode = old;
+        }
         public override void FillCircle(Color color, PointF c, float r) { _brush.Color = color; _g.FillEllipse(_brush, c.X - r, c.Y - r, 2 * r, 2 * r); }
-        public override void DrawText(string text, Font font, Point at, Color color) => TextRenderer.DrawText(_g, text, font, at, color);
+        public override void DrawText(string text, Font font, Point at, Color color) => TextRenderer.DrawText(_g, text, font, at, color, TextFormatFlags.NoPrefix);
         public override void DrawString(string text, Font font, Color color, float x, float y) { _brush.Color = color; _g.DrawString(text, font, _brush, x, y, _tight); }
 
         public override void FillBand(Color color, PointF[] up, PointF[] low, bool[] ok, RectangleF? near = null)
@@ -124,9 +165,9 @@ namespace Sidralune.UI
     }
 
     /// <summary>
-    /// Gathers the shapes as four-cornered pieces and draws them all at once with the graphics card; the text, gathered
-    /// too, is written over them: by the card, or as the rest of the window writes it (DrawText). The shader works out how much of each pixel a shape covers, so edges are as
-    /// smooth as those of GDI+.
+    /// Gathers the shapes as four-cornered pieces, and the text, and draws them with the graphics card in a few layers, each
+    /// its shapes at once and its text over them. A new layer is started only for what must cover text (Over). The shader
+    /// works out how much of each pixel a shape covers, so edges are as smooth as those of GDI+.
     /// </summary>
     internal sealed class CardPainter : ChartPainter
     {
@@ -139,33 +180,40 @@ namespace Sidralune.UI
             public float U, V;
             /// <summary>
             /// Covered from Inner to Outer from the middle (or centre). For a line, Inner is minus the gap between its dashes;
-            /// for a band, Outer is how far inside its edge.
+            /// for a band, Outer is how far inside its edge; for the Moon, Inner is how far its light reaches past the middle
+            /// (U along the line between its tips, V towards the bright limb).
             /// </summary>
             public float Outer, Inner;
             public int Color;
-            /// <summary>Lines: the length of a dash and the gap after it. 0 for other shapes.</summary>
+            /// <summary>Lines: the length of a dash and the gap after it. -1 for the lit part of the Moon, 0 for other shapes.</summary>
             public float Period;
         }
 
-        /// <summary>A turned text: its font in pixels, and its place from a point, turned by an angle there.</summary>
+        /// <summary>A text: its font in pixels, and its place from a point, turned by an angle there.</summary>
         public struct Word
         {
             public string Text, Font;
             public float Size, X, Y, OriginX, OriginY, Cos, Sin;
             public bool Bold;
+            /// <summary>As the rest of the window writes text, in whole pixels; otherwise smooth at any angle.</summary>
+            public bool Plain;
             public Color Color;
         }
 
+        /// <summary>Where a layer ends in the corners and the words.</summary>
+        public struct Layer { public int Corners, Words; }
+
         public const string Shader = @"
-// two for each corner; the first two hold 1 / the size of the chart, and a circle and the pieces cut to it: from one to
-// before another
+// two for each corner; the first two hold 1 / the size of the chart, a circle and the pieces cut to it, from one to before
+// another, and the first piece of the layer being drawn
 Buffer<uint4> pieces : register(t0);
 struct Pixel { float4 at : SV_Position; float4 place : PLACE; nointerpolation float4 color : COLOR; nointerpolation float4 more : MORE; };
 
 Pixel corners(uint id : SV_VertexID)
 {
     static const uint order[6] = { 0, 1, 2, 0, 2, 3 };
-    uint i = (1 + id / 6 * 4 + order[id % 6]) * 2;
+    uint piece = id / 6 + pieces[1].z;
+    uint i = (1 + piece * 4 + order[id % 6]) * 2;
     uint4 a = pieces[i], b = pieces[i + 1];
     Pixel p;
     // the middle of a pixel is at whole numbers in GDI+
@@ -174,7 +222,6 @@ Pixel corners(uint id : SV_VertexID)
     p.place = float4(asfloat(a.zw), asfloat(b.xy));
     p.color = float4(b.z >> 16 & 255, b.z >> 8 & 255, b.z & 255, b.z >> 24) / 255;
     float4 cut = asfloat(pieces[1]);
-    uint piece = id / 6;
     p.more = float4(asfloat(b.w), asfloat(pieces[0].zw), piece >= cut.y && piece < cut.w ? cut.x : 1e9);
     return p;
 }
@@ -189,27 +236,35 @@ float4 pixels(Pixel p) : SV_Target
         float dash = (period + p.place.w) / 2, along = p.place.x - dash;
         covered *= saturate(dash - abs(along - period * round(along / period)) + 0.5);
     }
+    if (period < 0)
+    {
+        // on the disc and on the light's side of its edge, half an ellipse
+        float2 at = p.place.xy / p.place.z;
+        float past = p.place.w, high = sqrt(max(1e-6, 1 - at.x * at.x)), slope = past / p.place.z * at.x / high;
+        float disc = saturate(p.place.z - away + 0.5), lit = saturate((p.place.y + past * high) / sqrt(1 + slope * slope) + 0.5);
+        covered = past < 0 ? saturate(disc + lit - 1) : min(disc, lit);
+    }
     covered *= saturate(p.more.w - distance(p.at.xy - 0.5, p.more.yz) + 0.5);
     return float4(p.color.rgb, 1) * (p.color.a * covered);
 }";
 
-        private struct Label { public string Text; public Font Font; public Point At; public Color Color; }
         private Vertex[] _v = new Vertex[4096];
         private int _n;
-        private readonly List<Label> _labels = new List<Label>();
         private readonly List<Word> _words = new List<Word>();
+        private readonly List<Layer> _layers = new List<Layer>();
         private readonly List<PointF> _path = new List<PointF>();
         private float _scale = 1; // pixels for each of the chart's units
+        private float _dpi = 96;
         private Size _size;
         private Color _back;
         private PointF _origin;
         private float _cos = 1, _sin;
 
-        /// <summary>Starts a chart of this size on a background, its units this many pixels.</summary>
-        public void Start(Size size, Color back, float scale)
+        /// <summary>Starts a chart of this size on a background, its units this many pixels, on a screen of this resolution.</summary>
+        public void Start(Size size, Color back, float scale, float dpi)
         {
-            _size = size; _back = back; _scale = scale;
-            _labels.Clear(); _words.Clear();
+            _size = size; _back = back; _scale = scale; _dpi = dpi;
+            _words.Clear(); _layers.Clear();
             Back();
             _v[0] = new Vertex { X = 1f / size.Width, Y = 1f / size.Height };
             _n = 1;
@@ -218,8 +273,22 @@ float4 pixels(Pixel p) : SV_Target
         /// <summary>Draws what has been gathered. An error of the card comes before anything is drawn.</summary>
         public void Finish(Graphics g, GpuDevice device)
         {
-            device.Draw(g, _size, _back, _v, _n, _words);
-            foreach (var t in _labels) TextRenderer.DrawText(g, t.Text, t.Font, t.At, t.Color);
+            _layers.Add(new Layer { Corners = _n, Words = _words.Count });
+            device.Draw(g, _size, _back, _v, _words, _layers);
+        }
+
+        public override void Over(RectangleF area)
+        {
+            for (int i = _layers.Count > 0 ? _layers[_layers.Count - 1].Words : 0; i < _words.Count; i++)
+            {
+                // (a turned text reaches this far any way; no letter is wider than its font is high)
+                var w = _words[i];
+                float x = w.OriginX + w.X * w.Cos - w.Y * w.Sin, y = w.OriginY + w.X * w.Sin + w.Y * w.Cos, reach = w.Size * Math.Max(2, w.Text.Length);
+                float left = w.Plain ? 2 : reach, up = w.Plain ? 2 : reach, down = w.Plain ? 2 * w.Size : reach;
+                if (x + reach < area.Left * _scale || x - left > area.Right * _scale || y + down < area.Top * _scale || y - up > area.Bottom * _scale) continue;
+                _layers.Add(new Layer { Corners = _n, Words = _words.Count });
+                return;
+            }
         }
 
         public override void At(PointF origin, float angle)
@@ -271,8 +340,20 @@ float4 pixels(Pixel p) : SV_Target
         // dot, which shows in the smallest)
         public override void FillCircle(Color color, PointF centre, float radius)
         {
-            radius *= _scale;
-            Ring(color, Place(centre), (float)Math.Sqrt(Math.Max(0.05, (radius - 0.06) * (radius - 0.06) - 1 / 12.0)), -1);
+            Ring(color, Place(centre), Dot(radius), -1);
+        }
+
+        private float Dot(float radius) { radius *= _scale; return (float)Math.Sqrt(Math.Max(0.05, (radius - 0.06) * (radius - 0.06) - 1 / 12.0)); }
+
+        public override void FillMoon(Color dark, Color lit, PointF centre, float radius, double k, double brightLimbDeg)
+        {
+            FillCircle(dark, centre, radius);
+            var c = Place(centre);
+            float outer = Dot(radius), r = outer + 1, x = r * (float)Math.Cos(brightLimbDeg * Math.PI / 180), y = r * (float)Math.Sin(brightLimbDeg * Math.PI / 180);
+            int i = Piece(outer, (float)(outer * (2 * k - 1)), lit, -1);
+            Corner4(i, c.X - x + y, c.Y - y - x, -r, r); Corner4(i + 1, c.X + x + y, c.Y + y - x, r, r);
+            Corner4(i + 2, c.X + x - y, c.Y + y + x, r, -r); Corner4(i + 3, c.X - x - y, c.Y - y + x, -r, -r);
+            Keep();
         }
 
         // GDI+ draws thin lines one pixel wide
@@ -297,6 +378,25 @@ float4 pixels(Pixel p) : SV_Target
             _path.Clear();
             _path.Add(Place(x, y)); _path.Add(Place(x + w, y)); _path.Add(Place(x + w, y + h)); _path.Add(Place(x, y + h));
             Stroke(pen, true);
+        }
+
+        public override void DrawPolygon(Pen pen, PointF[] points)
+        {
+            _path.Clear();
+            foreach (var p in points) _path.Add(Place(p));
+            Stroke(pen, true);
+        }
+
+        public override void FillRectangles(Color color, IList<RectangleF> rectangles)
+        {
+            foreach (var r in rectangles)
+            {
+                // covered all over: a pixel belongs to it when its middle is inside
+                int i = Piece(10, -10, color, 0);
+                float x = r.X * _scale, y = r.Y * _scale, x2 = r.Right * _scale, y2 = r.Bottom * _scale;
+                Corner4(i, x, y, 0, 0); Corner4(i + 1, x2, y, 0, 0); Corner4(i + 2, x2, y2, 0, 0); Corner4(i + 3, x, y2, 0, 0);
+                Keep();
+            }
         }
 
         public override void DrawEllipse(Pen pen, float x, float y, float w, float h)
@@ -399,7 +499,12 @@ float4 pixels(Pixel p) : SV_Target
             middle = new Corner(edge.X + x, edge.Y + y, half);
         }
 
-        public override void DrawText(string text, Font font, Point at, Color color) => _labels.Add(new Label { Text = text, Font = font, At = at, Color = color });
+        // TextRenderer leaves a sixth of the line's height before the text, and its fonts are whole pixels high
+        public override void DrawText(string text, Font font, Point at, Color color)
+        {
+            if (string.IsNullOrEmpty(text)) return;
+            _words.Add(new Word { Text = text, Font = font.Name, Bold = font.Bold, Plain = true, Size = (float)Math.Round(font.SizeInPoints * _dpi / 72), X = at.X + (float)Math.Ceiling(font.Height / 6f), Y = at.Y, Cos = 1, Color = color });
+        }
 
         public override void DrawString(string text, Font font, Color color, float x, float y)
         {
@@ -426,7 +531,7 @@ float4 pixels(Pixel p) : SV_Target
             if (!GpuCard.Enabled || _failures >= 3 || size.Width < 2 || size.Height < 2 || !GpuCard.Untransformed(g)) return false;
             var card = GpuCard.Ready;
             if (card == null) { MakeReady(); return false; }
-            _painter.Start(size, back, scale);
+            _painter.Start(size, back, scale, g.DpiY);
             chart(_painter);
             try { _painter.Finish(g, card); _failures = 0; return true; }
             catch (Exception ex) when (GpuCard.IsFailure(ex)) { _failures++; GpuCard.Failed(ex); return false; }

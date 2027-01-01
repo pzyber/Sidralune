@@ -497,13 +497,18 @@ namespace Sidralune.AppTests
         [TestMethod]
         public void TestChartOnGraphicsCard()
         {
-            // the same chart with and without the graphics card: every layer, both kinds of chart, turned and mirrored, zoomed
-            // in and out, in day and night mode; the same things can be clicked; exported and printed without it
+            // the same chart with and without the graphics card: every layer, frames and a selection, both kinds of chart,
+            // turned and mirrored, zoomed in and out, in day and night mode; the same things can be clicked; exported and
+            // printed without it
             var time = AstroTime.FromDateTime(new DateTime(2026, 12, 12, 23, 0, 0, DateTimeKind.Utc));
             var chart = OnUi(() =>
             {
                 var c = new SkyChart { Size = new Size(900, 600), FixedTime = time };
                 foreach (var f in typeof(ChartLayers).GetFields()) if (f.FieldType == typeof(bool)) f.SetValue(c.Layers, true);
+                c.Fovs.Add(new ChartFov { Name = "Camera & lens", WidthDeg = 3, HeightDeg = 2, RotationDeg = 25 });
+                c.Fovs.Add(new ChartFov { Name = "Eyepiece", WidthDeg = 1.2 });
+                c.MosaicTiles = new System.Collections.Generic.List<double[]> { new[] { 81.5, 8.5, 2, 1.5, 10.0 }, new[] { 83.5, 8.5, 2, 1.5, 10.0 } };
+                c.Highlight = new SelectedObject { Kind = SelectedKind.Coordinates, RaDeg = 83.05, DecDeg = 10.02 };
                 c.CreateControl();
                 return c;
             });
@@ -577,6 +582,68 @@ namespace Sidralune.AppTests
                     chart.Dispose();
                 });
             }
+        }
+
+        [TestMethod]
+        public void TestMoonCoversNames()
+        {
+            // a named star behind the Moon: its name is covered by the disc, with the graphics card and without it
+            var stars = new[] { "Alcyone", "Atlas", "Electra", "Maia", "Merope", "Taygeta", "Regulus", "Antares", "Spica" }.Select(n => CatalogManager.Instance.Find(n)).Where(s => s != null).ToList();
+            CheckTrue("The stars are in the catalogue", stars.Count > 3);
+            double least = 9;
+            var time = default(AstroTime);
+            SkyObject star = null;
+            double ra = 0, dec = 0;
+            var start = new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc);
+            for (int hour = 0; hour < 24 * 60; hour++)
+            {
+                var t = AstroTime.FromDateTime(start.AddHours(hour));
+                var moon = new SkyContext(AppState.Site, t).BodyPlace(Body.Moon).Astrometric;
+                foreach (var s in stars)
+                {
+                    double away = AstroMath.Separation(moon.Ra, moon.Dec, s.Ra, s.Dec) * AstroMath.Rad2Deg;
+                    if (away < least) { least = away; time = t; star = s; ra = moon.Ra; dec = moon.Dec; }
+                }
+            }
+            CheckTrue("The Moon covers one of them", least < 0.2, star?.Name + ", " + least.ToString("0.00") + "° from its middle");
+            var chart = OnUi(() => { var c = new SkyChart { Mode = ChartMode.Atlas, Size = new Size(900, 600), FixedTime = time }; c.CreateControl(); return c; });
+            try
+            {
+                OnUi(() => { GpuCard.Enabled = true; chart.CenterOn(ra, dec, 2); });
+                WaitFor(() => { Painted(chart).Dispose(); return chart.OnGraphicsCard; }, 10000);
+                bool there = OnUi(() => chart.OnGraphicsCard);
+                if (!there) Info("No graphics card here: only drawn without it");
+                foreach (bool card in there ? new[] { false, true } : new[] { false })
+                {
+                    OnUi(() => { GpuCard.Enabled = card; chart.Layers.Planets = false; });
+                    // pixels well inside the Moon's place that are neither its colours nor between them, as along the edge of
+                    // its light; without the Moon those that stand out from the sky
+                    Func<bool, int> other = moon =>
+                    {
+                        using (var b = Painted(chart))
+                        {
+                            CheckTrue("Drawn " + (card ? "with" : "without") + " the card", chart.OnGraphicsCard == card);
+                            Color lit = Theme.Current.Moon, back = Theme.Current.ChartBackground, dark = Theme.Blend(back, lit, 0.12);
+                            int n = 0;
+                            for (int y = -100; y <= 100; y++)
+                                for (int x = -100; x <= 100; x++)
+                                {
+                                    if (x * x + y * y > 10000) continue;
+                                    var c = b.GetPixel(450 + x, 300 + y);
+                                    if (!moon) { if (c.R + c.G + c.B > back.R + back.G + back.B + 200) n++; continue; }
+                                    double t = (c.R - dark.R) / (double)(lit.R - dark.R);
+                                    if (t < -0.01 || t > 1.01 || Math.Abs(dark.G + t * (lit.G - dark.G) - c.G) > 4 || Math.Abs(dark.B + t * (lit.B - dark.B) - c.B) > 4) n++;
+                                }
+                            return n;
+                        }
+                    };
+                    int without = other(false);
+                    OnUi(() => chart.Layers.Planets = true);
+                    int behind = other(true);
+                    CheckTrue("Nothing of the star or its name on the Moon", without > 50 && behind == 0, behind + " pixels, " + without + " without the Moon");
+                }
+            }
+            finally { OnUi(() => { CardAsNew(); chart.Dispose(); }); }
         }
 
         [TestMethod]

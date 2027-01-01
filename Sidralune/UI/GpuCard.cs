@@ -124,6 +124,7 @@ namespace Sidralune.UI
         private readonly GpuObject _draw, _shader;   // Direct2D's device context; the compute shader
         private readonly GpuObject _corners, _pixels, _blend, _raster; // what draws a chart's pieces (CardPainter)
         private GpuObject _write, _ink;              // DirectWrite, and the brush a chart's text is written with
+        private GpuObject _plain;                    // how text is written like the rest of the window's
         private readonly Dictionary<Tuple<string, float, bool>, GpuObject> _fonts = new Dictionary<Tuple<string, float, bool>, GpuObject>();
         private GpuObject _pieces, _piecesView;      // the pieces, in a buffer that grows when needed
         private int _room;
@@ -352,10 +353,11 @@ namespace Sidralune.UI
             CopyTo(g, area);
         }
 
-        /// <summary>Fills an area (from 0, 0) of a GDI buffer with a colour and draws a chart's pieces on it, in their order, and its words.</summary>
-        public void Draw(Graphics g, Size area, Color back, CardPainter.Vertex[] corners, int count, List<CardPainter.Word> words)
+        /// <summary>Fills an area (from 0, 0) of a GDI buffer with a colour and draws a chart on it: layer by layer its pieces, in their order, and its words.</summary>
+        public void Draw(Graphics g, Size area, Color back, CardPainter.Vertex[] corners, List<CardPainter.Word> words, List<CardPainter.Layer> layers)
         {
             Target(area);
+            int count = layers[layers.Count - 1].Corners;
             if (count > _room)
             {
                 _piecesView?.Dispose(); _pieces?.Dispose();
@@ -368,14 +370,35 @@ namespace Sidralune.UI
                 _piecesView = new GpuObject(v);
                 _room = corners.Length;
             }
-            var c = Context.Ptr;
+            int from = 1, word = 0;
+            foreach (var layer in layers)
+            {
+                // all of them with the first layer, then only the first corner, which says where the layer starts
+                corners[0].Color = (from - 1) / 4;
+                Load(corners, from == 1 ? count : 1);
+                if (from == 1 || layer.Corners > from) DrawPieces(area, from == 1 ? back : (Color?)null, (layer.Corners - from) / 4);
+                if (layer.Words > word) Write(words, word, layer.Words);
+                from = layer.Corners; word = layer.Words;
+            }
+            Gpu.Check(D3D.Method<Gpu.GetState>(39)(D3D.Ptr));
+            CopyTo(g, area);
+        }
+
+        private void Load(CardPainter.Vertex[] corners, int count)
+        {
             var pin = GCHandle.Alloc(corners, GCHandleType.Pinned);
             try
             {
                 var box = new Gpu.Box { Right = count * Marshal.SizeOf(typeof(CardPainter.Vertex)), Bottom = 1, Back = 1 };
-                Context.Method<Gpu.Update>(48)(c, _pieces.Ptr, 0, ref box, pin.AddrOfPinnedObject(), 0, 0);
+                Context.Method<Gpu.Update>(48)(Context.Ptr, _pieces.Ptr, 0, ref box, pin.AddrOfPinnedObject(), 0, 0);
             }
             finally { pin.Free(); }
+        }
+
+        // a layer's pieces, the first on a background
+        private void DrawPieces(Size area, Color? back, int pieces)
+        {
+            var c = Context.Ptr;
             // nothing left over from what was drawn or computed before
             Context.Method<Gpu.Act>(110)(c);
             Context.Method<Gpu.SetNumber>(24)(c, 4); // triangles
@@ -386,17 +409,18 @@ namespace Sidralune.UI
             Context.Method<Gpu.SetViewports>(44)(c, 1, new[] { new Gpu.Viewport { Width = area.Width, Height = area.Height, Far = 1 } });
             Context.Method<Gpu.SetBlend>(35)(c, _blend.Ptr, IntPtr.Zero, -1);
             Context.Method<Gpu.SetTargets>(33)(c, 1, new[] { _targetView.Ptr }, IntPtr.Zero);
-            var fill = new Gpu.ColorF { R = back.R / 255f, G = back.G / 255f, B = back.B / 255f, A = 1 };
-            Context.Method<Gpu.ClearView>(50)(c, _targetView.Ptr, ref fill);
-            Context.Method<Gpu.DrawCorners>(13)(c, (count - 1) / 4 * 6, 0);
-            // let go of, so GDI can read what was drawn
+            if (back != null)
+            {
+                var fill = new Gpu.ColorF { R = back.Value.R / 255f, G = back.Value.G / 255f, B = back.Value.B / 255f, A = 1 };
+                Context.Method<Gpu.ClearView>(50)(c, _targetView.Ptr, ref fill);
+            }
+            Context.Method<Gpu.DrawCorners>(13)(c, pieces * 6, 0);
+            // let go of, so text can be written on it and GDI read it
             Context.Method<Gpu.Act>(110)(c);
-            if (words.Count > 0) Write(words);
-            Gpu.Check(D3D.Method<Gpu.GetState>(39)(D3D.Ptr));
-            CopyTo(g, area);
         }
 
-        private void Write(List<CardPainter.Word> words)
+        // some of the words, from one to before another
+        private void Write(List<CardPainter.Word> words, int first, int end)
         {
             IntPtr o;
             var none = new Gpu.Turn { M11 = 1, M22 = 1 };
@@ -408,6 +432,7 @@ namespace Sidralune.UI
                 _write = new GpuObject(o);
                 Gpu.Check(_draw.Method<Gpu.CreateBrush>(8)(_draw.Ptr, ref c, IntPtr.Zero, out o));
                 _ink = new GpuObject(o);
+                _plain = PlainText();
             }
             // (a window being resized asks for ever new sizes)
             if (_fonts.Count > 100) { foreach (var f in _fonts.Values) f.Dispose(); _fonts.Clear(); }
@@ -416,17 +441,28 @@ namespace Sidralune.UI
             var color = _ink.Method<Gpu.ClearWith>(8);
             _draw.Method<Gpu.SetObject>(74)(_draw.Ptr, _targetBitmap.Ptr);
             _draw.Method<Gpu.Act>(48)(_draw.Ptr);
-            _draw.Method<Gpu.SetNumber>(34)(_draw.Ptr, 2); // smooth edges in the text's own colour, as it is turned
+            bool? plain = null;
             int hr;
             try
             {
-                foreach (var w in words)
+                for (int i = first; i < end; i++)
                 {
+                    var w = words[i];
+                    if (plain != w.Plain)
+                    {
+                        // turned text gets smooth edges in its own colour; the other ClearType, where Windows uses it
+                        _draw.Method<Gpu.SetNumber>(34)(_draw.Ptr, w.Plain ? 0 : 2);
+                        _draw.Method<Gpu.SetObject>(36)(_draw.Ptr, w.Plain ? _plain.Ptr : IntPtr.Zero);
+                        plain = w.Plain;
+                    }
                     GpuObject font;
                     var key = Tuple.Create(w.Font, w.Size, w.Bold);
                     if (!_fonts.TryGetValue(key, out font))
                     {
-                        Gpu.Check(_write.Method<Gpu.CreateFont>(15)(_write.Ptr, w.Font, IntPtr.Zero, w.Bold ? 700 : 400, 0, 5, w.Size, "", out o));
+                        // (GDI takes the semibold weight for a font of its own)
+                        bool semibold = w.Font.EndsWith(" Semibold");
+                        string family = semibold ? w.Font.Substring(0, w.Font.Length - 9) : w.Font;
+                        Gpu.Check(_write.Method<Gpu.CreateFont>(15)(_write.Ptr, family, IntPtr.Zero, w.Bold ? 700 : semibold ? 600 : 400, 0, 5, w.Size, "", out o));
                         _fonts[key] = font = new GpuObject(o);
                         Gpu.Check(font.Method<Gpu.SetOption>(5)(font.Ptr, 1)); // in one line
                     }
@@ -435,7 +471,7 @@ namespace Sidralune.UI
                     var at = new Gpu.RectF { Left = w.X, Top = w.Y, Right = w.X + 10000, Bottom = w.Y + 1000 };
                     turn(_draw.Ptr, ref t);
                     color(_ink.Ptr, ref c);
-                    write(_draw.Ptr, w.Text, w.Text.Length, font.Ptr, ref at, _ink.Ptr, 0, 0);
+                    write(_draw.Ptr, w.Text, w.Text.Length, font.Ptr, ref at, _ink.Ptr, 0, w.Plain ? 1 : 0); // (1: as wide as GDI writes it)
                 }
             }
             finally
@@ -445,6 +481,19 @@ namespace Sidralune.UI
                 _draw.Method<Gpu.SetObject>(74)(_draw.Ptr, IntPtr.Zero);
             }
             Gpu.Check(hr);
+        }
+
+        // Windows' own settings for text, with the letters fitted to the pixels as GDI does
+        private GpuObject PlainText()
+        {
+            IntPtr p;
+            Gpu.Check(_write.Method<Gpu.GetObject>(10)(_write.Ptr, out p));
+            using (var d = new GpuObject(p))
+            {
+                float gamma = d.Method<Gpu.GetFloat>(3)(d.Ptr), contrast = d.Method<Gpu.GetFloat>(4)(d.Ptr), clearType = d.Method<Gpu.GetFloat>(5)(d.Ptr);
+                Gpu.Check(_write.Method<Gpu.CreateTextParams>(12)(_write.Ptr, gamma, contrast, clearType, (int)d.Method<Gpu.GetUInt>(6)(d.Ptr), 2, out p));
+                return new GpuObject(p);
+            }
         }
 
         // what was drawn, into a GDI buffer
@@ -546,6 +595,8 @@ namespace Sidralune.UI
         public delegate int CreateBrush(IntPtr me, [In] ref ColorF color, IntPtr properties, out IntPtr brush);
         public delegate int CreateFont(IntPtr me, [MarshalAs(UnmanagedType.LPWStr)] string family, IntPtr collection, int weight, int style, int stretch, float size, [MarshalAs(UnmanagedType.LPWStr)] string locale, out IntPtr font);
         public delegate int SetOption(IntPtr me, int value);
+        public delegate float GetFloat(IntPtr me);
+        public delegate int CreateTextParams(IntPtr me, float gamma, float contrast, float clearType, int geometry, int mode, out IntPtr result);
         public delegate void SetTurn(IntPtr me, [In] ref Turn turn);
         public delegate void WriteText(IntPtr me, [MarshalAs(UnmanagedType.LPWStr)] string text, int length, IntPtr font, [In] ref RectF at, IntPtr brush, int options, int measuring);
         public delegate int EndDraw(IntPtr me, IntPtr tag1, IntPtr tag2);

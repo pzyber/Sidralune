@@ -554,24 +554,8 @@ namespace Sidralune.UI
         // the lit part of a disc, its bright limb turned towards brightLimbDeg (clockwise from up on the page)
         private void DrawMoonPhase(PointF c, float r, double k, float brightLimbDeg)
         {
-            var g = _g;
-            g.At(c, brightLimbDeg);
-            Color lit = Print ? Color.White : Palette.Moon, dark = Print ? Color.FromArgb(150, 150, 150) : Theme.Blend(_sky, Palette.Moon, 0.15);
-            g.FillCircle(dark, PointF.Empty, r);
-            // from the bright limb to the edge of the light, half an ellipse; the last point only keeps its ends apart
-            const int n = 48;
-            PointF[] limb = new PointF[n + 2], edge = new PointF[n + 2];
-            var ok = new bool[n + 2];
-            for (int i = 0; i <= n; i++)
-            {
-                double a = Math.PI * i / n;
-                limb[i] = new PointF(-r * (float)Math.Cos(a), -r * (float)Math.Sin(a));
-                edge[i] = new PointF(limb[i].X, -limb[i].Y * (float)(2 * k - 1));
-                ok[i] = true;
-            }
-            g.FillBand(lit, limb, edge, ok);
-            using (var pen = Pen(Print ? Color.Black : Palette.Moon, 0.2f)) g.DrawEllipse(pen, -r, -r, 2 * r, 2 * r);
-            g.Back();
+            _g.FillMoon(Print ? Color.FromArgb(150, 150, 150) : Theme.Blend(_sky, Palette.Moon, 0.15), Print ? Color.White : Palette.Moon, c, r, k, brightLimbDeg);
+            using (var pen = Pen(Print ? Color.Black : Palette.Moon, 0.2f)) _g.DrawEllipse(pen, c.X - r, c.Y - r, 2 * r, 2 * r);
         }
 
         private void DrawHighlight()
