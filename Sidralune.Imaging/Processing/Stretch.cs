@@ -79,7 +79,7 @@ namespace Sidralune.Imaging
             var stats = new ChannelStats[img.Channels];
             // only the median and MAD are needed: the quick statistics, not the full ones (the noise estimate alone
             // takes seconds on a large image)
-            for (int c = 0; c < img.Channels; c++) stats[c] = ImageStatistics.Robust(img.Data[c]);
+            Parallel.For(0, img.Channels, c => stats[c] = ImageStatistics.Robust(img.Data[c]));
             if (linked && img.Channels > 1)
             {
                 var avg = new ChannelStats { Median = 0, Mad = 0 };

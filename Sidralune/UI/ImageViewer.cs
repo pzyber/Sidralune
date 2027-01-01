@@ -22,8 +22,8 @@ namespace Sidralune.UI
     public class ImageViewer : Control, IThemed
     {
         private AstroImage _image;
-        private Bitmap _bitmap;
-        private GpuBitmap _gpu;          // the same on the graphics card, drawn from there when it can be
+        private GpuImage _card;          // the image on the graphics card, which stretches, converts and draws it
+        private Bitmap _bitmap;          // the picture drawn by the processor, when there is no card to do it
         private double _zoom = 1;
         private PointF _offset;          // image coordinate shown at the top-left of the control
         private Point _dragStart;
@@ -34,8 +34,10 @@ namespace Sidralune.UI
         public HistogramTransform[] CustomStretch;
         public Wcs Wcs;
         public bool ShowWcsGrid;
-        public bool Invert;
-        public bool FalseColor;
+        public bool Invert { get { return _invert; } set { if (_invert != value) { _invert = value; if (_image != null) Render(); } } }
+        private bool _invert;
+        public bool FalseColor { get { return _falseColor; } set { if (_falseColor != value) { _falseColor = value; if (_image != null) Render(); } } }
+        private bool _falseColor;
         public string EmptyText = Sidralune.Core.Util.Lang.T("Open an image (Ctrl+O) or drop files here");
         /// <summary>Overlay painter in image coordinates: (graphics, imageToScreen).</summary>
         public event Action<Graphics, Func<double, double, PointF>> PaintOverlay;
@@ -71,8 +73,8 @@ namespace Sidralune.UI
             TabStop = true;
         }
 
-        public void ApplyTheme(Palette p) { if (_image != null && _bitmapNight != p.IsNight) Rebuild(); else Invalidate(); }
-        private bool _bitmapNight;
+        public void ApplyTheme(Palette p) { if (_image != null && _shownNight != p.IsNight) Render(); Invalidate(); }
+        private bool _shownNight;
 
         public AstroImage Image => _image;
         public double Zoom => _zoom;
@@ -80,7 +82,7 @@ namespace Sidralune.UI
         public DisplayStretch Stretch
         {
             get { return _stretch; }
-            set { _stretch = value; Rebuild(); }
+            set { _stretch = value; Render(); }
         }
 
         /// <summary>
@@ -124,22 +126,22 @@ namespace Sidralune.UI
             Rebuild();
         }
 
-        /// <summary>The monitor (device name) the current bitmap was converted for.</summary>
+        /// <summary>The monitor (device name) the current picture was converted for.</summary>
         private string _renderedFor;
 
         /// <summary>Show the image as proofed in the proofing profile (Settings → Colour). Ctrl+Shift+O.</summary>
-        public bool Proof { get { return _proof; } set { if (_proof != value) { _proof = value; ProofingChanged?.Invoke(); Rebuild(); } } }
+        public bool Proof { get { return _proof; } set { if (_proof != value) { _proof = value; ProofingChanged?.Invoke(); Render(); } } }
         private bool _proof;
 
         /// <summary>Mark pixels the monitor (or, when proofing, the proofing profile) cannot show. Ctrl+Shift+Y.</summary>
-        public bool GamutWarning { get { return _gamut; } set { if (_gamut != value) { _gamut = value; ProofingChanged?.Invoke(); Rebuild(); } } }
+        public bool GamutWarning { get { return _gamut; } set { if (_gamut != value) { _gamut = value; ProofingChanged?.Invoke(); Render(); } } }
         private bool _gamut;
 
         /// <summary>
         /// Hatch the pixels at full scale in any channel (clipped: their detail is lost), magenta stripes, or red ones in
         /// night vision mode. Zoomed out, a shown pixel is hatched when any pixel under it is clipped.
         /// </summary>
-        public bool ShowClipping { get { return _clipping; } set { if (_clipping != value) { _clipping = value; if (_image != null) Rebuild(); } } }
+        public bool ShowClipping { get { return _clipping; } set { if (_clipping != value) { _clipping = value; if (_image != null) Render(); } } }
         private bool _clipping;
 
         /// <summary>The level counted as clipped.</summary>
@@ -179,18 +181,17 @@ namespace Sidralune.UI
             if (_image == null || _renderedFor == null || !IsHandleCreated) return;
             string device;
             try { device = MonitorColor.Override != null ? "override" : Screen.FromControl(this).DeviceName; } catch { return; }
-            if (device != _renderedFor) Rebuild();
+            if (device != _renderedFor) Render();
         }
 
         private void OnColorSettingsChanged()
         {
             if (!IsHandleCreated || IsDisposed) return;
-            try { BeginInvoke(new Action(() => { if (_image != null) Rebuild(); })); } catch (InvalidOperationException) { }
+            try { BeginInvoke(new Action(() => { if (_image != null) Render(); })); } catch (InvalidOperationException) { }
         }
 
-        /// <summary>Recompute display bitmap (async for big images).</summary>
-        // The display bitmap is rendered at 1/scale of the image's size, scale a power of two chosen from the zoom so the
-        // bitmap is never smaller than what is on screen: a large image shown whole is not rendered at full size.
+        // The picture is rendered at 1/scale of the image's size, scale a power of two chosen from the zoom so
+        // it is never smaller than what is on screen: a large image shown whole is not rendered at full size.
         private int _renderedScale = 1, _requestedScale = 1;
         private System.Windows.Forms.Timer _scaleTimer;
 
@@ -205,7 +206,7 @@ namespace Sidralune.UI
             }
         }
 
-        /// <summary>The reduction the shown bitmap was rendered at.</summary>
+        /// <summary>The reduction the shown picture was rendered at.</summary>
         public int RenderedScale => _renderedScale;
 
         // after zooming, render again once the zoom has settled when it now calls for another reduction
@@ -216,7 +217,7 @@ namespace Sidralune.UI
             if (_scaleTimer == null)
             {
                 _scaleTimer = new System.Windows.Forms.Timer { Interval = 200 };
-                _scaleTimer.Tick += (s, e) => { _scaleTimer.Stop(); if (_image != null && DisplayScale != _requestedScale) Rebuild(); };
+                _scaleTimer.Tick += (s, e) => { _scaleTimer.Stop(); if (_image != null && DisplayScale != _requestedScale) Render(); };
             }
             _scaleTimer.Stop();
             _scaleTimer.Start();
@@ -249,74 +250,119 @@ namespace Sidralune.UI
             return o;
         }
 
+        /// <summary>The values of the image shown, and what is worked out from them once.</summary>
+        private sealed class Source
+        {
+            public readonly AstroImage Image;
+            private HistogramTransform[] _linked, _unlinked;
+            /// <summary>The graphics card failed with it: left to the processor.</summary>
+            public volatile bool NotOnCard;
+            public Source(AstroImage img) { Image = img; }
+
+            public HistogramTransform[] Auto(bool linked)
+            {
+                lock (this)
+                {
+                    if (linked) return _linked ?? (_linked = StretchOps.AutoStretch(Image, true));
+                    return _unlinked ?? (_unlinked = StretchOps.AutoStretch(Image, false));
+                }
+            }
+        }
+        private Source _source;
+        private Source _cardSource;      // what the values on the card are of
+
+        /// <summary>Shows the image again after its values changed.</summary>
         public void Rebuild()
         {
-            var img = _image;
-            if (img == null) { SetBitmap(null); Invalidate(); return; }
+            _source = _image != null ? new Source(_image) : null;
+            Render();
+        }
+
+        /// <summary>
+        /// Makes the picture shown, in the background: on the graphics card, or by the processor when the card cannot. When
+        /// only the way the image is shown has changed, its values are on the card already.
+        /// </summary>
+        private void Render()
+        {
             int version = ++_renderVersion;
+            var source = _source;
+            if (source == null) { SetPicture(null, null); Invalidate(); return; }
+            var img = source.Image;
             int scale = _requestedScale = DisplayScale;
             var stretch = _stretch;
             var custom = CustomStretch;
-            bool inv = Invert, fc = FalseColor, night = Theme.Current.IsNight, clip = _clipping;
+            bool inv = _invert, fc = _falseColor, night = Theme.Current.IsNight, clip = _clipping;
             // colour management: from the image's profile to the monitor's (not for false colour, nor in night vision mode)
             bool managed = ColorSettings.Enabled && !night && !(fc && img.Channels == 1);
             var monitor = managed ? MonitorColor.For(this) : null;
-            var render = managed ? new ManagedRender
+            var color = managed ? new ColorConversion
             {
                 Source = img.EffectiveProfile, Target = monitor.Profile, Intent = ColorSettings.Intent,
                 Proofing = _proof ? ColorSettings.ProofingProfile : null, ProofingIntent = ColorSettings.ProofingIntent,
                 Gamut = _gamut, WarningColor = ColorSettings.GamutWarningColor
             } : null;
             string device = monitor?.Device;
+            var loaded = OnGraphicsCard && _cardSource == source && _renderedScale == scale ? _card : null;
             Action draw = () =>
             {
                 if (Ending) return;
-                HistogramTransform[] t = null;
-                if (stretch == DisplayStretch.AutoLinked) t = StretchOps.AutoStretch(img, true);
-                else if (stretch == DisplayStretch.AutoUnlinked) t = StretchOps.AutoStretch(img, false);
-                else if (stretch == DisplayStretch.Custom) t = custom;
-                var luts = t != null ? new float[t.Length][] : null;
-                if (t != null) for (int i = 0; i < t.Length; i++) luts[i] = t[i].Lut(4096);
-                Func<int, float, float> tf = (c, v) =>
-                {
-                    float r = v;
-                    if (luts != null)
-                    {
-                        var l = luts[Math.Min(c, luts.Length - 1)];
-                        int k = (int)(Math.Max(0, Math.Min(1, v)) * 4095);
-                        r = l[k];
-                    }
-                    if (inv) r = 1 - r;
-                    return r;
-                };
                 // the stretch comes from the whole image; the pixels drawn from a reduced copy when zoomed out
-                if (version != _renderVersion) return; // a newer render has started
-                var shown = scale > 1 ? Reduce(img, scale) : img;
-                Bitmap bmp = null;
-                if (render != null)
+                HistogramTransform[] t = null;
+                if (stretch == DisplayStretch.AutoLinked) t = source.Auto(true);
+                else if (stretch == DisplayStretch.AutoUnlinked) t = source.Auto(false);
+                else if (stretch == DisplayStretch.Custom) t = custom;
+                if (Ending || version != _renderVersion) return; // a newer render has started
+
+                var card = loaded;
+                GpuImage.Look look = null;
+                AstroImage shown = null;
+                try
                 {
-                    try { bmp = render.Draw(shown, tf); }
-                    catch (Exception ex) { LogOnce("Colour management is off for this image: " + ex.Message); }
+                    if (card == null && !source.NotOnCard) card = GpuImage.Load(shown = scale > 1 ? Reduce(img, scale) : img);
+                    if (card != null) look = card.Prepare(DisplayTables.Make(img.Channels, t, inv, color, x => DrawByProcessor(x, t, inv, fc, color)), night, clip, clip && scale > 1 ? ClippedBlocks(img, scale) : null);
                 }
-                if (Ending) return; // the program is ending: nothing more is drawn
-                if (bmp == null) bmp = fc && shown.Channels == 1 ? FalseColorBitmap(shown, tf) : BitmapIO.ToBitmap(shown, tf);
-                if (night) NightTint(bmp);
-                if (clip) MarkClipped(bmp, img, scale, night);
-                if (IsDisposed) { bmp.Dispose(); return; }
+                catch (Exception ex) when (GpuCard.IsFailure(ex) || ex is InvalidOperationException)
+                {
+                    if (GpuCard.IsFailure(ex)) GpuCard.Failed(ex);
+                    else LogOnce("Drawn without the graphics card: " + ex.Message);
+                    source.NotOnCard = true;
+                    if (card != loaded) card?.Dispose();
+                    card = null;
+                }
+                Bitmap bmp = null;
+                if (card == null)
+                {
+                    if (Ending) return;
+                    bmp = DrawByProcessor(shown ?? (scale > 1 ? Reduce(img, scale) : img), t, inv, fc, color);
+                    if (night) NightTint(bmp);
+                    if (clip) MarkClipped(bmp, img, scale, night);
+                }
+                Action drop = () => { look?.Dispose(); bmp?.Dispose(); if (card != loaded) card?.Dispose(); };
+                if (Ending || IsDisposed) { drop(); return; }
                 try
                 {
                     BeginInvoke(new Action(() =>
                     {
-                        if (version != _renderVersion) { bmp.Dispose(); return; }
-                        SetBitmap(bmp);
+                        if (version != _renderVersion || IsDisposed) { drop(); return; }
+                        if (card != null)
+                        {
+                            bool made = card.HasValues; // not freed, nor the card lost, in the meantime
+                            try { if (made) card.Show(look); }
+                            catch (Exception ex) when (GpuCard.IsFailure(ex)) { GpuCard.Failed(ex); source.NotOnCard = true; made = false; }
+                            if (!made) { drop(); Render(); return; }
+                        }
+                        SetPicture(card, bmp);
+                        _cardSource = card != null ? source : null;
                         _stf = t;
-                        _bitmapNight = night;
+                        _shownNight = night;
                         _renderedFor = device;
                         _renderedScale = scale;
+                        Renders++;
+                        if (!Visible) _card?.ReleaseValues();
                         Invalidate();
                     }));
                 }
-                catch { bmp.Dispose(); }
+                catch { drop(); }
             };
             Task.Run(() =>
             {
@@ -327,15 +373,73 @@ namespace Sidralune.UI
             });
         }
 
-        private void SetBitmap(Bitmap bmp)
+        /// <summary>Renders finished (tests wait for the next).</summary>
+        public int Renders { get; private set; }
+
+        /// <summary>The image's values are on the graphics card, which stretches and converts them.</summary>
+        public bool OnGraphicsCard => _card != null && _card.HasValues;
+
+        /// <summary>A copy of the picture shown, at 1/RenderedScale of the image's size; null while there is none.</summary>
+        public Bitmap CopyPicture() => _bitmap != null ? new Bitmap(_bitmap) : _card?.ToBitmap();
+
+        private static Bitmap DrawByProcessor(AstroImage img, HistogramTransform[] stretch, bool invert, bool falseColor, ColorConversion color)
         {
-            _gpu?.Dispose(); _bitmap?.Dispose();
-            _bitmap = bmp;
-            _gpu = bmp != null ? new GpuBitmap(bmp) : null;
+            bool mono = img.Channels < 3;
+            if (color != null)
+            {
+                // a grey image goes in as linear light (whatever its curve)
+                var curve = mono && color.Source.IsGray && color.Source.Curves != null ? color.Source.Curves[0] : null;
+                try { return new ManagedRender { Color = color }.Draw(img, DisplayTables.Stretched(mono ? 1 : 3, stretch, invert, curve)); }
+                catch (Exception ex) { LogOnce("Colour management is off for this image: " + ex.Message); }
+            }
+            return DrawUnmanaged(img, DisplayTables.Stretched(img.Channels, stretch, invert, null), falseColor && img.Channels == 1);
         }
 
-        // an image in a workspace or tab not shown takes no memory on the graphics card
-        protected override void OnVisibleChanged(EventArgs e) { base.OnVisibleChanged(e); if (!Visible) _gpu?.Release(); }
+        private static unsafe Bitmap DrawUnmanaged(AstroImage img, ushort[][] values, bool falseColor)
+        {
+            int w = img.Width, h = img.Height;
+            var from = new[] { 0, img.Channels > 1 ? 1 : 0, img.Channels > 2 ? 2 : 0 };
+            var levels = new byte[3][];
+            for (int c = 0; c < 3; c++) levels[c] = Array.ConvertAll(values[from[c]], v => falseColor ? FalseLevel(c, v / 65535.0) : (byte)(v / 257.0 + 0.5));
+            var bmp = new Bitmap(w, h, PixelFormat.Format32bppArgb);
+            var data = bmp.LockBits(new Rectangle(0, 0, w, h), ImageLockMode.WriteOnly, PixelFormat.Format32bppArgb);
+            Parallel.For(0, h, y =>
+            {
+                byte* row = (byte*)data.Scan0 + (long)y * data.Stride;
+                for (int c = 0; c < 3; c++)
+                    fixed (float* v = &img.Data[from[c]][y * w])
+                    fixed (byte* level = levels[c])
+                    {
+                        byte* px = row + 2 - c; // blue, green, red, alpha
+                        for (int x = 0; x < w; x++) px[x * 4] = level[DisplayTables.Index(v[x])];
+                    }
+                for (int x = 0; x < w; x++) row[x * 4 + 3] = 255;
+            });
+            bmp.UnlockBits(data);
+            return bmp;
+        }
+
+        // perceptual "inferno-like" map
+        private static byte FalseLevel(int c, double v)
+        {
+            double l = c == 0 ? 1.6 * v : c == 1 ? 1.6 * v - 0.5 : v < 0.4 ? 0.8 * v : 1.0 - v + 0.2 * v * v * 4;
+            return (byte)(Math.Max(0, Math.Min(1, l)) * 255);
+        }
+
+        private void SetPicture(GpuImage card, Bitmap bmp)
+        {
+            if (card != _card) _card?.Dispose();
+            _bitmap?.Dispose();
+            _card = card;
+            _bitmap = bmp;
+            if (bmp == null) return;
+            // drawn by the processor, and still shown by the card when it can do that much
+            try { _card = GpuImage.FromBitmap(bmp); }
+            catch (Exception ex) when (GpuCard.IsFailure(ex)) { GpuCard.Failed(ex); }
+        }
+
+        // the values of an image in a workspace or tab not shown are not kept on the graphics card, only its picture
+        protected override void OnVisibleChanged(EventArgs e) { base.OnVisibleChanged(e); if (!Visible) _card?.ReleaseValues(); }
 
         private static string _lastLogged;
         private static void LogOnce(string message)
@@ -351,18 +455,17 @@ namespace Sidralune.UI
         /// </summary>
         private sealed class ManagedRender
         {
-            public IccProfile Source, Target, Proofing;
-            public RenderingIntent Intent, ProofingIntent;
-            public bool Gamut;
-            public int WarningColor;
+            public ColorConversion Color;
 
-            public unsafe Bitmap Draw(AstroImage img, Func<int, float, float> tf)
+            /// <param name="values">The stretched values, by DisplayTables.Stretched.</param>
+            public unsafe Bitmap Draw(AstroImage img, ushort[][] values)
             {
+                IccProfile Source = Color.Source, Target = Color.Target, Proofing = Color.Proofing;
+                RenderingIntent Intent = Color.Intent, ProofingIntent = Color.ProofingIntent;
                 int w = img.Width, h = img.Height;
                 bool mono = img.Channels < 3;
                 // a grey image goes in as linear light (whatever its curve) and is converted as neutral linear sRGB
                 var src = mono ? IccProfiles.ById("srgb-linear") : Source;
-                var grayCurve = mono && Source.IsGray && Source.Curves != null ? Source.Curves[0] : ToneCurve.Linear;
                 // Proofing goes in two real steps, into the proofing profile's own values (where what it cannot show is
                 // lost) and from those to the monitor; one chained transform does not confine colours to the middle
                 // profile. The second step is colorimetric, so the proof is shown as it is.
@@ -374,7 +477,7 @@ namespace Sidralune.UI
                     // strips converted in parallel, each worker with its own transform
                     int workers = Math.Max(1, Math.Min(Environment.ProcessorCount, h / 64 + 1));
                     int rowsEach = (h + workers - 1) / workers;
-                    var warn = System.Drawing.Color.FromArgb(WarningColor);
+                    var warn = System.Drawing.Color.FromArgb(Color.WarningColor);
                     Parallel.For(0, workers, k =>
                     {
                         int y0 = k * rowsEach, y1 = Math.Min(h, y0 + rowsEach);
@@ -382,7 +485,7 @@ namespace Sidralune.UI
                         using (var t = Proofing == null ? new WcsTransform(new[] { src, Target }, new[] { Intent, Intent }, false)
                                                          : new WcsTransform(new[] { src, Proofing }, new[] { ProofingIntent, ProofingIntent }, false))
                         using (var t2 = Proofing != null ? new WcsTransform(new[] { Proofing, Target }, new[] { RenderingIntent.RelativeColorimetric, RenderingIntent.RelativeColorimetric }, false) : null)
-                        using (var g = Gamut ? new WcsTransform(Proofing != null ? new[] { src, Proofing } : new[] { src, Target }, new[] { ProofingIntent, ProofingIntent }, true) : null)
+                        using (var g = Color.Gamut ? new WcsTransform(Proofing != null ? new[] { src, Proofing } : new[] { src, Target }, new[] { ProofingIntent, ProofingIntent }, true) : null)
                         {
                             const int strip = 32;
                             var buf = new ushort[w * strip * 3];
@@ -397,15 +500,15 @@ namespace Sidralune.UI
                                         int i = o + x;
                                         if (mono)
                                         {
-                                            ushort v = ColorTransform.U16((float)grayCurve.ToLinear(tf(0, img.Data[0][i])));
+                                            ushort v = values[0][DisplayTables.Index(img.Data[0][i])];
                                             buf[b] = buf[b + 1] = buf[b + 2] = v;
                                         }
                                         else
                                         {
                                             // Windows' 16-bit layout: blue, green, red
-                                            buf[b] = ColorTransform.U16(tf(2, img.Data[2][i]));
-                                            buf[b + 1] = ColorTransform.U16(tf(1, img.Data[1][i]));
-                                            buf[b + 2] = ColorTransform.U16(tf(0, img.Data[0][i]));
+                                            buf[b] = values[2][DisplayTables.Index(img.Data[2][i])];
+                                            buf[b + 1] = values[1][DisplayTables.Index(img.Data[1][i])];
+                                            buf[b + 2] = values[0][DisplayTables.Index(img.Data[0][i])];
                                         }
                                     }
                                 }
@@ -455,6 +558,20 @@ namespace Sidralune.UI
             finally { bmp.UnlockBits(data); }
         }
 
+        /// <summary>255 for each pixel of the reduced image with a clipped one under it.</summary>
+        private static byte[] ClippedBlocks(AstroImage img, int scale)
+        {
+            int W = img.Width, w = (W + scale - 1) / scale, h = (img.Height + scale - 1) / scale;
+            var o = new byte[w * h];
+            Parallel.For(0, h, y =>
+            {
+                for (int c = 0; c < img.Channels; c++)
+                    for (int yy = y * scale; yy < Math.Min(img.Height, (y + 1) * scale); yy++)
+                        for (int x = 0, i = yy * W; x < W; x++, i++) if (img.Data[c][i] >= ClippingLevel) o[y * w + x / scale] = 255;
+            });
+            return o;
+        }
+
         /// <summary>The clipped pixels of the whole image hatched on its bitmap, drawn at 1/scale.</summary>
         private static unsafe void MarkClipped(Bitmap bmp, AstroImage img, int scale, bool night)
         {
@@ -486,27 +603,6 @@ namespace Sidralune.UI
                 });
             }
             finally { bmp.UnlockBits(data); }
-        }
-
-        private static unsafe Bitmap FalseColorBitmap(AstroImage img, Func<int, float, float> tf)
-        {
-            int w = img.Width, h = img.Height;
-            var bmp = new Bitmap(w, h, PixelFormat.Format32bppArgb);
-            var data = bmp.LockBits(new Rectangle(0, 0, w, h), ImageLockMode.WriteOnly, PixelFormat.Format32bppArgb);
-            var d = img.Data[0];
-            Parallel.For(0, h, y =>
-            {
-                byte* row = (byte*)data.Scan0 + (long)y * data.Stride;
-                for (int x = 0; x < w; x++)
-                {
-                    float v = Math.Max(0, Math.Min(1, tf(0, d[y * w + x])));
-                    // perceptual "inferno-like" map
-                    double r = Math.Min(1, 1.6 * v), g = Math.Max(0, Math.Min(1, 1.6 * v - 0.5)), b = Math.Max(0, Math.Min(1, v < 0.4 ? 0.8 * v : 1.0 - v + 0.2 * v * v * 4));
-                    row[x * 4] = (byte)(b * 255); row[x * 4 + 1] = (byte)(g * 255); row[x * 4 + 2] = (byte)(r * 255); row[x * 4 + 3] = 255;
-                }
-            });
-            bmp.UnlockBits(data);
-            return bmp;
         }
 
         public void FitToWindow()
@@ -642,19 +738,28 @@ namespace Sidralune.UI
                 TextRenderer.DrawText(g, EmptyText, Theme.HeaderFont, ClientRectangle, p.TextFaint, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.WordBreak);
                 return;
             }
-            // night vision: for the moment after switching, before Rebuild has tinted the bitmap, it is tinted as it is drawn
-            bool tint = p.IsNight && !_bitmapNight;
+            // night vision: for the moment after switching, before the render for it is ready, the picture is tinted as it is
+            bool tint = p.IsNight && !_shownNight && !(_card != null && _card.TintForNight());
             var dest = new RectangleF((float)(-_offset.X * _zoom), (float)(-_offset.Y * _zoom), (float)(_image.Width * _zoom), (float)(_image.Height * _zoom));
-            bool drawn = _gpu != null && !tint && _gpu.Draw(g, ClientSize, p.ChartBackground, dest, _zoom < 2);
-            if (!drawn) g.Clear(p.ChartBackground);
-            if (_bitmap == null) TextRenderer.DrawText(g, Sidralune.Core.Util.Lang.T("Rendering…"), Theme.UiFont, ClientRectangle, p.TextDim, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+            bool drawn = _card != null && !tint && _card.Draw(g, ClientSize, p.ChartBackground, dest, _zoom < 2);
+            Bitmap copy = null;
+            if (!drawn)
+            {
+                g.Clear(p.ChartBackground);
+                // something the card cannot draw into: its picture is copied back
+                if (_bitmap == null) copy = _card?.ToBitmap();
+                // the card was lost, and its picture with it: made again
+                if (_card != null && !_card.HasPicture) { _card.Dispose(); _card = null; Render(); }
+            }
+            var bitmap = _bitmap ?? copy;
+            if (!drawn && bitmap == null) TextRenderer.DrawText(g, Sidralune.Core.Util.Lang.T("Rendering…"), Theme.UiFont, ClientRectangle, p.TextDim, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
             else if (!drawn)
             {
                 g.InterpolationMode = _zoom >= 2 ? InterpolationMode.NearestNeighbor : InterpolationMode.HighQualityBilinear;
                 g.PixelOffsetMode = PixelOffsetMode.Half;
                 if (tint)
                 {
-                    // night vision: show luminance in red only. Rebuild already tints the bitmap in night mode; this only
+                    // night vision: show luminance in red only. Render already tints the bitmap in night mode; this only
                     // covers the moment after switching, before the tinted bitmap is ready (tinting twice keeps ~30%)
                     var cm = new ColorMatrix(new[]
                     {
@@ -665,11 +770,12 @@ namespace Sidralune.UI
                     {
                         ia.SetColorMatrix(cm);
                         var pts = new[] { dest.Location, new PointF(dest.Right, dest.Top), new PointF(dest.Left, dest.Bottom) };
-                        g.DrawImage(_bitmap, pts, new RectangleF(0, 0, _bitmap.Width, _bitmap.Height), GraphicsUnit.Pixel, ia);
+                        g.DrawImage(bitmap, pts, new RectangleF(0, 0, bitmap.Width, bitmap.Height), GraphicsUnit.Pixel, ia);
                     }
                 }
-                else g.DrawImage(_bitmap, dest);
+                else g.DrawImage(bitmap, dest);
             }
+            copy?.Dispose();
             g.SmoothingMode = SmoothingMode.AntiAlias;
             if (ShowWcsGrid && Wcs != null) DrawWcsGrid(g, p);
             PaintOverlay?.Invoke(g, ImageToScreen);
@@ -719,6 +825,6 @@ namespace Sidralune.UI
             }
         }
 
-        protected override void Dispose(bool disposing) { if (disposing) { _gpu?.Dispose(); _bitmap?.Dispose(); _scaleTimer?.Dispose(); } base.Dispose(disposing); }
+        protected override void Dispose(bool disposing) { if (disposing) { _card?.Dispose(); _bitmap?.Dispose(); _scaleTimer?.Dispose(); } base.Dispose(disposing); }
     }
 }

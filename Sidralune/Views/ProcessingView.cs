@@ -45,10 +45,10 @@ namespace Sidralune.Views
             bar.Controls.Add(new Label { Text = T("Display"), AutoSize = true, Margin = new Padding(4, 8, 4, 0), Tag = "dim" });
             bar.Controls.Add(stretch);
             var inv = new FlatButton { Text = T("Invert"), Toggle = true }; inv.AutoSizeToText();
-            inv.CheckedChanged += (s, e) => { _viewer.Invert = inv.Checked; _viewer.Rebuild(); };
+            inv.CheckedChanged += (s, e) => { _viewer.Invert = inv.Checked; };
             bar.Controls.Add(inv);
             var fc = new FlatButton { Text = T("False colour"), Toggle = true }; fc.AutoSizeToText();
-            fc.CheckedChanged += (s, e) => { _viewer.FalseColor = fc.Checked; _viewer.Rebuild(); };
+            fc.CheckedChanged += (s, e) => { _viewer.FalseColor = fc.Checked; };
             bar.Controls.Add(fc);
             var proof = new FlatButton { Text = T("Proof colours"), Toggle = true, ToolTipText = T("Show the image as it will look in the proofing profile chosen in Settings → Colour (Ctrl+Shift+O)") }; proof.AutoSizeToText();
             proof.CheckedChanged += (s, e) => _viewer.Proof = proof.Checked;

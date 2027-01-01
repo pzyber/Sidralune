@@ -27,7 +27,7 @@ namespace Sidralune
             if (ArgValue(args, "--screenshot") != null) Core.Util.SettingsFile.ReadOnly = true;
 
             // for a graphics driver that draws wrongly: images drawn by the processor alone
-            if (args.Contains("--no-gpu")) UI.GpuBitmap.Enabled = false;
+            if (args.Contains("--no-gpu")) UI.GpuCard.Enabled = false;
 
             AppState.Load();
             Lang.Use(ArgValue(args, "--lang") ?? AppState.Settings.Language);

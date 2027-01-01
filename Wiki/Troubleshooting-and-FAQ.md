@@ -25,7 +25,7 @@ Self-built and unsigned executables trigger this warning. Click **More info → 
 Sidralune is per-monitor DPI aware. If it still looks wrong, check that Windows' compatibility settings for `Sidralune.exe` do not override high-DPI scaling.
 
 **Images look wrong, or Sidralune stops when an image is shown.**
-Images are drawn by the graphics card, so panning and zooming stay smooth. Sidralune draws them with the processor instead when there is no usable card or it keeps failing. If they still look wrong, update the graphics driver, or start Sidralune with `--no-gpu` (see [Command-line options](Command-line-options)): images then look the same, but large ones move more slowly.
+Images are stretched, coloured and drawn by the graphics card, so panning, zooming and changing the stretch are quick. Sidralune uses the processor instead when there is no usable card, the image is too large for it or it keeps failing. If they still look wrong, update the graphics driver, or start Sidralune with `--no-gpu` (see [Command-line options](Command-line-options)): images then look the same, but large ones move and change more slowly.
 
 **Something went wrong. Where are the details?**
 Click **Log** in the bottom-right corner, or open `%LOCALAPPDATA%\Sidralune\Logs`. Crashes are saved as `crash-<date>-<time>.txt`.

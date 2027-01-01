@@ -69,10 +69,12 @@
     <Compile Include="UI\CurveEditor.cs">
       <SubType>Component</SubType>
     </Compile>
+    <Compile Include="UI\DisplayTables.cs" />
     <Compile Include="UI\EclipseMap.cs">
       <SubType>Component</SubType>
     </Compile>
-    <Compile Include="UI\GpuBitmap.cs" />
+    <Compile Include="UI\GpuCard.cs" />
+    <Compile Include="UI\GpuImage.cs" />
     <Compile Include="UI\MonitorColor.cs" />
     <Compile Include="UI\PlotControl.cs" />
     <Compile Include="UI\PrintPreview.cs">

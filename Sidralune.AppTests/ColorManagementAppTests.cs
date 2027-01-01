@@ -33,10 +33,25 @@ namespace Sidralune.AppTests
         /// <summary>Shows an image and waits for its new bitmap; returns the colour of pixel (x, 0).</summary>
         private static Color Render(ImageViewer v, AstroImage img, int x = 0, Action before = null)
         {
-            var old = OnUi(() => Field<Bitmap>(v, "_bitmap"));
+            int renders = OnUi(() => v.Renders);
             OnUi(() => { before?.Invoke(); v.SetImage(img, false); });
-            if (!WaitFor(() => { var b = Field<Bitmap>(v, "_bitmap"); return b != null && b != old; }, 10000)) return Color.Empty;
-            return OnUi(() => Field<Bitmap>(v, "_bitmap").GetPixel(x, 0));
+            if (!WaitFor(() => v.Renders > renders, 10000)) return Color.Empty;
+            Settle(50); // a setting changed before it may have been rendered first
+            return Pixel(v, x);
+        }
+
+        private static Color Pixel(ImageViewer v, int x) => OnUi(() => { using (var b = v.CopyPicture()) return b.GetPixel(x, 0); });
+
+        /// <summary>Runs a test with the graphics card, and with the processor drawing in its place.</summary>
+        private static void WithAndWithoutTheCard(Action test)
+        {
+            foreach (var card in new[] { true, false })
+            {
+                Info(card ? "With the graphics card (when there is one)" : "With the processor");
+                bool was = GpuCard.Enabled;
+                GpuCard.Enabled = card && was;
+                try { test(); } finally { GpuCard.Enabled = was; }
+            }
         }
 
         private static AstroImage Rgb(IccProfile p, params float[][] pixels)
@@ -50,7 +65,9 @@ namespace Sidralune.AppTests
         private static string S(Color c) => c.R + "," + c.G + "," + c.B;
 
         [TestMethod]
-        public void TestColourManagedViewer()
+        public void TestColourManagedViewer() => WithAndWithoutTheCard(ColourManagedViewer);
+
+        private static void ColourManagedViewer()
         {
             var keep = MonitorColor.Override;
             var v = Viewer();
@@ -98,7 +115,9 @@ namespace Sidralune.AppTests
         }
 
         [TestMethod]
-        public void TestProofingAndGamutWarning()
+        public void TestProofingAndGamutWarning() => WithAndWithoutTheCard(ProofingAndGamutWarning);
+
+        private static void ProofingAndGamutWarning()
         {
             var keep = MonitorColor.Override;
             var v = Viewer();
@@ -110,7 +129,7 @@ namespace Sidralune.AppTests
                 MonitorColor.Override = IccProfiles.Srgb;
                 OnUi(() => v.Item2.GamutWarning = true);
                 var c = Render(v.Item2, img, 0);
-                var grey = OnUi(() => Field<Bitmap>(v.Item2, "_bitmap").GetPixel(1, 0));
+                var grey = Pixel(v.Item2, 1);
                 CheckTrue("The gamut warning marks a colour the monitor cannot show", Near(c, 128, 128, 128, 0), S(c));
                 CheckTrue("…and leaves the others", !Near(grey, 128, 128, 128, 0) && Math.Abs(grey.R - grey.G) <= 2, S(grey));
                 OnUi(() => v.Item2.GamutWarning = false);
@@ -153,15 +172,16 @@ namespace Sidralune.AppTests
                 MonitorColor.Override = IccProfiles.Srgb;
                 var big = new AstroImage(4000, 3000, 3);
                 for (int c = 0; c < 3; c++) for (int i = 0; i < big.PixelCount; i += 7) big.Data[c][i] = 0.5f;
-                var old = OnUi(() => Field<Bitmap>(v.Item2, "_bitmap"));
+                int renders = OnUi(() => v.Item2.Renders);
+                Func<int> width = () => { using (var b = v.Item2.CopyPicture()) return b.Width; };
                 OnUi(() => v.Item2.SetImage(big, true));
-                WaitFor(() => Field<Bitmap>(v.Item2, "_bitmap") != null && Field<Bitmap>(v.Item2, "_bitmap") != old, 20000);
-                var shown = OnUi(() => new { Scale = v.Item2.RenderedScale, Width = Field<Bitmap>(v.Item2, "_bitmap").Width, Zoom = v.Item2.Zoom });
+                WaitFor(() => v.Item2.Renders > renders, 20000);
+                var shown = OnUi(() => new { Scale = v.Item2.RenderedScale, Width = width(), Zoom = v.Item2.Zoom });
                 // a 4000-pixel image in a 200-pixel window: fitted at about 1/20, drawn at 1/16
                 CheckTrue("Shown whole, a large image is drawn reduced, but not smaller than on screen", shown.Scale >= 8 && shown.Width == (4000 + shown.Scale - 1) / shown.Scale && shown.Width >= 4000 * shown.Zoom,
                     "1/" + shown.Scale + ", " + shown.Width + " px wide at zoom " + shown.Zoom.ToString("0.000"));
                 OnUi(() => v.Item2.SetZoom(1));
-                CheckTrue("At 100 % it is drawn at full size again", WaitFor(() => v.Item2.RenderedScale == 1 && Field<Bitmap>(v.Item2, "_bitmap").Width == 4000, 20000));
+                CheckTrue("At 100 % it is drawn at full size again", WaitFor(() => v.Item2.RenderedScale == 1 && width() == 4000, 20000));
             }
             finally
             {
