@@ -24,8 +24,8 @@ Self-built and unsigned executables trigger this warning. Click **More info → 
 **The window looks blurry or too small on a high-resolution screen.**
 Sidralune is per-monitor DPI aware. If it still looks wrong, check that Windows' compatibility settings for `Sidralune.exe` do not override high-DPI scaling.
 
-**Images look wrong, or Sidralune stops when an image is shown.**
-Images are stretched, coloured and drawn by the graphics card, so panning, zooming and changing the stretch are quick. Sidralune uses the processor instead when there is no usable card, the image is too large for it or it keeps failing. If they still look wrong, update the graphics driver, or start Sidralune with `--no-gpu` (see [Command-line options](Command-line-options)): images then look the same, but large ones move and change more slowly.
+**Images or the sky chart look wrong, or Sidralune stops when they are shown.**
+Images are stretched, coloured and drawn by the graphics card, and so are most of the sky chart's shapes, so panning, zooming and changing the stretch are quick. Sidralune uses the processor instead when there is no usable card, the image is too large for it or it keeps failing. If they still look wrong, update the graphics driver, or start Sidralune with `--no-gpu` (see [Command-line options](Command-line-options)): everything then looks the same, but large images and a full sky chart move and change more slowly.
 
 **Something went wrong. Where are the details?**
 Click **Log** in the bottom-right corner, or open `%LOCALAPPDATA%\Sidralune\Logs`. Crashes are saved as `crash-<date>-<time>.txt`.

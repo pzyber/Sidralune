@@ -19,6 +19,8 @@ namespace Sidralune.Core.Catalogs
         public double Ra;
         /// <summary>ICRS/J2000 declination, radians.</summary>
         public double Dec;
+        /// <summary>The position as a unit vector, set when the object is added to a SkyIndex.</summary>
+        public Vec3 Direction;
         public double Mag = double.NaN;
         public string Name;
         public ObjectType Type;

@@ -29,7 +29,7 @@ namespace Sidralune.AppTests
             foreach (var h in Field<IList>(chart, "_hits"))
             {
                 var t = h.GetType();
-                var o = (SelectedObject)t.GetField("O").GetValue(h);
+                var o = (SelectedObject)t.GetProperty("O").GetValue(h);
                 if (o != null && o.Name == name) return Tuple.Create((PointF)t.GetField("P").GetValue(h), (float)t.GetField("R").GetValue(h) - 2);
             }
             return null;
@@ -453,6 +453,152 @@ namespace Sidralune.AppTests
             var outer = shaded(6, 0.5);
             CheckTrue("6° from the plane, shaded by the outer strip only", outer.Item1 > 0.98 && outer.Item2 < inPlane[1].Item2.Item2, (outer.Item1 * 100).ToString("0") + "%, shade " + outer.Item2);
             CheckTrue("20° from the plane, not shaded", shaded(20, 0.5).Item1 < 0.01);
+        }
+
+        private static Bitmap Painted(SkyChart chart) => OnUi(() =>
+        {
+            var b = new Bitmap(chart.Width, chart.Height);
+            chart.DrawToBitmap(b, new Rectangle(Point.Empty, chart.Size));
+            return b;
+        });
+
+        // how far apart two pictures are: on average, overall brighter or darker, and the share of pixels more than 64 levels apart
+        private static double[] Apart(Bitmap a, Bitmap b)
+        {
+            double sum = 0, signed = 0;
+            int far = 0, n = 0;
+            for (int y = 0; y < a.Height; y++)
+                for (int x = 0; x < a.Width; x++, n++)
+                {
+                    Color p = a.GetPixel(x, y), q = b.GetPixel(x, y);
+                    int r = q.R - p.R, g = q.G - p.G, l = q.B - p.B;
+                    sum += Math.Abs(r) + Math.Abs(g) + Math.Abs(l);
+                    signed += r + g + l;
+                    if (Math.Max(Math.Abs(r), Math.Max(Math.Abs(g), Math.Abs(l))) > 64) far++;
+                }
+            return new[] { sum / n / 3, signed / n / 3, (double)far / n };
+        }
+
+        [TestMethod]
+        public void TestChartOnGraphicsCard()
+        {
+            // the same chart with and without the graphics card: every layer, both kinds of chart, turned and mirrored, zoomed
+            // in and out, in day and night mode; the same things can be clicked; exported and printed without it
+            var time = AstroTime.FromDateTime(new DateTime(2026, 12, 12, 23, 0, 0, DateTimeKind.Utc));
+            var failures = typeof(SkyChart).GetField("_cardFailures", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+            var chart = OnUi(() =>
+            {
+                var c = new SkyChart { Size = new Size(900, 600), FixedTime = time };
+                foreach (var f in typeof(ChartLayers).GetFields()) if (f.FieldType == typeof(bool)) f.SetValue(c.Layers, true);
+                c.CreateControl();
+                return c;
+            });
+            try
+            {
+                OnUi(() => GpuCard.Enabled = true);
+                Painted(chart).Dispose();
+                WaitFor(() => { Painted(chart).Dispose(); return chart.OnGraphicsCard; }, 10000);
+                if (!OnUi(() => chart.OnGraphicsCard)) { Info("No graphics card here: the chart is only drawn without it"); return; }
+                // (the minor bodies' positions, worked out in the background, have come)
+                CheckTrue("The minor bodies are ready", WaitFor(() => !Field<bool>(chart, "_minorComputing"), 20000));
+                foreach (var night in new[] { false, true })
+                    foreach (var fov in new[] { 120.0, 40, 5, 0.2 })
+                        foreach (var mode in new[] { ChartMode.Planetarium, ChartMode.Atlas })
+                        {
+                            bool turned = fov == 40;
+                            string what = mode + ", field " + fov + "°" + (turned ? ", turned and mirrored" : "") + (night ? ", night" : "");
+                            OnUi(() =>
+                            {
+                                App.SetNightMode(night);
+                                chart.Mode = mode; chart.RotationDeg = turned ? 33 : 0; chart.FlipX = turned;
+                                chart.CenterOn(83 * AstroMath.Deg2Rad, 10 * AstroMath.Deg2Rad, fov);
+                                GpuCard.Enabled = false;
+                            });
+                            using (var without = Painted(chart))
+                            {
+                                CheckTrue("Without the card: " + what, !chart.OnGraphicsCard);
+                                Func<string[]> hits = () => Field<IList>(chart, "_hits").Cast<object>().Select(h => h.GetType().GetField("P").GetValue(h) + " " + ((SelectedObject)h.GetType().GetProperty("O").GetValue(h)).Name).ToArray();
+                                var there = OnUi(hits);
+                                OnUi(() => GpuCard.Enabled = true);
+                                using (var with = Painted(chart))
+                                {
+                                    CheckTrue("With the card: " + what, chart.OnGraphicsCard);
+                                    var d = Apart(without, with);
+                                    CheckTrue("The same chart: " + what, d[0] < 1.5 && Math.Abs(d[1]) < 0.4 && d[2] < 0.005, string.Format("{0:0.00} levels apart, {1:0.00} brighter, {2:0.000}% far apart", d[0], d[1], d[2] * 100));
+                                    CheckTrue("…with the same to click: " + what, OnUi(hits).SequenceEqual(there), there.Length + " objects");
+                                }
+                            }
+                        }
+                OnUi(() => App.SetNightMode(false));
+                OnUi(() => { using (var b = new Bitmap(900, 600)) using (var g = Graphics.FromImage(b)) chart.Render(g, 900, 600, Palette.Print(), true); });
+                CheckTrue("Printed without the card", !chart.OnGraphicsCard);
+                // a window made larger and smaller again
+                foreach (var size in new[] { new Size(1900, 1100), new Size(300, 200), new Size(900, 600) })
+                {
+                    OnUi(() => chart.Size = size);
+                    using (var with = Painted(chart))
+                    {
+                        CheckTrue("With the card at " + size, chart.OnGraphicsCard);
+                        OnUi(() => GpuCard.Enabled = false);
+                        using (var without = Painted(chart)) CheckTrue("…the same", Apart(without, with)[2] < 0.005);
+                        OnUi(() => GpuCard.Enabled = true);
+                    }
+                }
+                // the card was reset: GDI+ draws until it can be used again
+                var fail = typeof(GpuCard).GetMethod("Failed", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+                OnUi(() => fail.Invoke(null, new object[] { new System.Runtime.InteropServices.COMException("made up by the test", unchecked((int)0x887A0005)) }));
+                Painted(chart).Dispose();
+                CheckTrue("After a reset the chart is drawn without the card", !chart.OnGraphicsCard);
+                CheckTrue("…and with it again once it is back", WaitFor(() => { Painted(chart).Dispose(); return chart.OnGraphicsCard; }, 10000));
+                // failed again and again
+                failures.SetValue(null, 3);
+                Painted(chart).Dispose();
+                CheckTrue("After failing three times in a row it is left alone", !chart.OnGraphicsCard);
+            }
+            finally
+            {
+                OnUi(() =>
+                {
+                    failures.SetValue(null, 0);
+                    typeof(GpuCard).GetField("_failures", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).SetValue(null, 0);
+                    GpuCard.Enabled = true;
+                    App.SetNightMode(false);
+                    chart.Dispose();
+                });
+            }
+        }
+
+        [TestMethod]
+        public void TestPlacedByAltitudeAndAzimuth()
+        {
+            // the planetarium turns the sky with one matrix and raises it by refraction: where the altitude and azimuth say
+            var time = AstroTime.FromDateTime(new DateTime(2026, 12, 12, 23, 0, 0, DateTimeKind.Utc));
+            double most = 0;
+            OnUi(() =>
+            {
+                using (var chart = new SkyChart { Size = new Size(900, 600), FixedTime = time })
+                {
+                    Call(chart, "Setup", 900, 600);
+                    var ctx = Field<SkyContext>(chart, "_ctx");
+                    foreach (var refraction in new[] { true, false })
+                    {
+                        ctx.ApplyRefraction = refraction;
+                        for (int ra = 0; ra < 360; ra += 10)
+                            for (int dec = -90; dec <= 90; dec += 5)
+                            {
+                                var v = Vec3.FromSpherical(ra * AstroMath.Deg2Rad, dec * AstroMath.Deg2Rad);
+                                double r, d;
+                                (ctx.Npb * v).ToSpherical(out r, out d);
+                                var h = Transforms.HaDecToAltAz(ctx.Last - r, d, chart.Site.LatRad);
+                                double alt = h.Alt;
+                                if (Math.Abs(alt + 0.035) < 1e-4) continue; // where refraction begins
+                                if (refraction && alt > -0.035) alt += Transforms.RefractionFromTrue(alt, chart.Site.PressureHpa, chart.Site.TemperatureC);
+                                most = Math.Max(most, Vec3.AngleBetween(Vec3.FromSpherical(-h.Az, alt), (Vec3)Call(chart, "ToFrame", v)));
+                            }
+                    }
+                }
+            });
+            Check("Away from the altitude and azimuth (arcsec)", most * AstroMath.Rad2Deg * 3600, 0, 1e-3);
         }
 
         [TestMethod]

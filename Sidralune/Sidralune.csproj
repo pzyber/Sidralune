@@ -73,6 +73,7 @@
     <Compile Include="UI\EclipseMap.cs">
       <SubType>Component</SubType>
     </Compile>
+    <Compile Include="UI\ChartPainter.cs" />
     <Compile Include="UI\GpuCard.cs" />
     <Compile Include="UI\GpuImage.cs" />
     <Compile Include="UI\MonitorColor.cs" />

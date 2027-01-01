@@ -11,7 +11,7 @@ namespace Sidralune.UI
 {
     /// <summary>
     /// The graphics card, used through Direct3D 11 and Direct2D, parts of Windows. One device is shared by every image
-    /// (GpuImage). Without a usable card, with a driver that fails or with --no-gpu there is none, and the processor and
+    /// (GpuImage) and sky chart (CardPainter). Without a usable card, with a driver that fails or with --no-gpu there is none, and the processor and
     /// GDI+ draw instead.
     /// </summary>
     public static class GpuCard
@@ -38,9 +38,20 @@ namespace Sidralune.UI
                 catch (Exception ex)
                 {
                     Enabled = false; // no use trying again for every image
-                    Log.Info("Graphics", "Images are drawn without the graphics card: " + ex.Message);
+                    Log.Info("Graphics", "Images and the sky chart are drawn without the graphics card: " + ex.Message);
                     return null;
                 }
+            }
+        }
+
+        // (WinForms' paint buffers are not "identity" to Matrix.IsIdentity, though their matrix moves nothing)
+        /// <summary>A GDI+ drawing surface that is neither moved nor scaled, as the card's picture is copied to it pixel by pixel.</summary>
+        internal static bool Untransformed(Graphics g)
+        {
+            using (var m = g.Transform)
+            {
+                var e = m.Elements;
+                return e[0] == 1 && e[1] == 0 && e[2] == 0 && e[3] == 1 && e[4] == 0 && e[5] == 0;
             }
         }
 
@@ -67,7 +78,7 @@ namespace Sidralune.UI
             {
                 if (!OutOfMemory(ex)) _device = null; // released once the images made on it are gone
                 if (++_failures >= MaxFailures) Enabled = false;
-                Log.Warn("Graphics", "Graphics card: " + ex.Message + (Enabled ? "" : " Images are drawn without it from now on."));
+                Log.Warn("Graphics", "Graphics card: " + ex.Message + (Enabled ? "" : " Images and the sky chart are drawn without it from now on."));
             }
         }
     }
@@ -104,14 +115,17 @@ namespace Sidralune.UI
     }
 
     /// <summary>
-    /// A device on the graphics card, with what draws an image. Textures and buffers are made on any thread; drawing and
+    /// A device on the graphics card, with what draws an image or a chart. Textures and buffers are made on any thread; drawing and
     /// computing are for the window thread only.
     /// </summary>
     internal sealed class GpuDevice
     {
         public readonly GpuObject D3D, Context;
         private readonly GpuObject _draw, _shader;   // Direct2D's device context; the compute shader
-        private GpuObject _target, _targetBitmap;    // what images are drawn on, and copied from into the window's buffer
+        private readonly GpuObject _corners, _pixels, _blend, _raster; // what draws a chart's pieces (CardPainter)
+        private GpuObject _pieces, _piecesView;      // the pieces, in a buffer that grows when needed
+        private int _room;
+        private GpuObject _target, _targetBitmap, _targetView; // what is drawn on, and copied from into the window's buffer
         private Size _targetSize;
         private readonly long _memory;
         private long _used;
@@ -150,15 +164,30 @@ namespace Sidralune.UI
                 _draw = new GpuObject(ctx);
             }
             MaxSize = (int)_draw.Method<Gpu.GetUInt>(55)(_draw.Ptr);
-            if (level < Gpu.Level11) return;
-            var code = Encoding.ASCII.GetBytes(GpuImage.Shader);
+            _corners = Shader(CardPainter.Shader, "corners", "vs_4_0", 12);
+            _pixels = Shader(CardPainter.Shader, "pixels", "ps_4_0", 15);
+            IntPtr o;
+            // colours already multiplied by their opacity, over what is there; pieces are drawn whichever way they turn
+            var blend = new Gpu.BlendDesc { Enable = 1, Source = 2, Dest = 6, Op = 1, SourceAlpha = 2, DestAlpha = 6, OpAlpha = 1, Mask = 15 };
+            Gpu.Check(D3D.Method<Gpu.CreateBlend>(20)(D3D.Ptr, ref blend, out o));
+            _blend = new GpuObject(o);
+            var raster = new Gpu.RasterDesc { Fill = 3, Cull = 1, DepthClip = 1 };
+            Gpu.Check(D3D.Method<Gpu.CreateRaster>(22)(D3D.Ptr, ref raster, out o));
+            _raster = new GpuObject(o);
+            if (level >= Gpu.Level11) _shader = Shader(GpuImage.Shader, "main", "cs_5_0", 18);
+        }
+
+        // a shader compiled, and made with the device's method for its kind
+        private GpuObject Shader(string text, string entry, string kind, int method)
+        {
+            var code = Encoding.ASCII.GetBytes(text);
             IntPtr blob, errors, s;
-            int hr = Gpu.D3DCompile(code, (IntPtr)code.Length, "image", IntPtr.Zero, IntPtr.Zero, "main", "cs_5_0", 0, 0, out blob, out errors);
+            int hr = Gpu.D3DCompile(code, (IntPtr)code.Length, entry, IntPtr.Zero, IntPtr.Zero, entry, kind, 0, 0, out blob, out errors);
             string message = errors != IntPtr.Zero ? BlobText(errors) : "";
-            if (hr < 0) throw new InvalidOperationException("The image shader: " + message); // a mistake in it, not the card's
+            if (hr < 0) throw new InvalidOperationException("The shader " + entry + ": " + message); // a mistake in it, not the card's
             using (var b = new GpuObject(blob))
-                Gpu.Check(D3D.Method<Gpu.CreateShader>(18)(D3D.Ptr, b.Method<Gpu.GetPointer>(3)(b.Ptr), b.Method<Gpu.GetPointer>(4)(b.Ptr), IntPtr.Zero, out s));
-            _shader = new GpuObject(s);
+                Gpu.Check(D3D.Method<Gpu.CreateShader>(method)(D3D.Ptr, b.Method<Gpu.GetPointer>(3)(b.Ptr), b.Method<Gpu.GetPointer>(4)(b.Ptr), IntPtr.Zero, out s));
+            return new GpuObject(s);
         }
 
         private static string BlobText(IntPtr p)
@@ -286,22 +315,29 @@ namespace Sidralune.UI
             return new GpuObject(b);
         }
 
+        // somewhere to draw an area of this size
+        private void Target(Size area)
+        {
+            if (area.Width <= _targetSize.Width && area.Height <= _targetSize.Height) return;
+            _targetView?.Dispose(); _targetBitmap?.Dispose(); _target?.Dispose();
+            _targetView = null; _targetBitmap = null; _target = null;
+            var size = new Size(Math.Max(area.Width, _targetSize.Width), Math.Max(area.Height, _targetSize.Height));
+            _targetSize = Size.Empty;
+            using (var t = Texture(size.Width, size.Height, Gpu.Bgra8, Gpu.RenderTarget, Gpu.GdiCompatible, IntPtr.Zero, 0))
+            {
+                IntPtr v;
+                _target = t.As("4ae63092-6327-4c1b-80ae-bfe12ea32b86");
+                _targetBitmap = Drawable(t, true);
+                Gpu.Check(D3D.Method<Gpu.CreateView>(9)(D3D.Ptr, t.Ptr, null, out v));
+                _targetView = new GpuObject(v);
+            }
+            _targetSize = size;
+        }
+
         /// <summary>Fills an area (from 0, 0) of a GDI buffer with a colour and draws a picture on it, stretched to dest.</summary>
         public void Draw(Graphics g, Size area, Color back, GpuObject picture, RectangleF dest, int smoothing)
         {
-            if (area.Width > _targetSize.Width || area.Height > _targetSize.Height)
-            {
-                _targetBitmap?.Dispose(); _target?.Dispose();
-                _targetBitmap = null; _target = null;
-                var size = new Size(Math.Max(area.Width, _targetSize.Width), Math.Max(area.Height, _targetSize.Height));
-                _targetSize = Size.Empty;
-                using (var t = Texture(size.Width, size.Height, Gpu.Bgra8, Gpu.RenderTarget, Gpu.GdiCompatible, IntPtr.Zero, 0))
-                {
-                    _target = t.As("4ae63092-6327-4c1b-80ae-bfe12ea32b86");
-                    _targetBitmap = Drawable(t, true);
-                }
-                _targetSize = size;
-            }
+            Target(area);
             _draw.Method<Gpu.SetObject>(74)(_draw.Ptr, _targetBitmap.Ptr);
             _draw.Method<Gpu.Act>(48)(_draw.Ptr);
             var c = new Gpu.ColorF { R = back.R / 255f, G = back.G / 255f, B = back.B / 255f, A = 1 };
@@ -311,6 +347,55 @@ namespace Sidralune.UI
             int hr = _draw.Method<Gpu.EndDraw>(49)(_draw.Ptr, IntPtr.Zero, IntPtr.Zero);
             _draw.Method<Gpu.SetObject>(74)(_draw.Ptr, IntPtr.Zero);
             Gpu.Check(hr);
+            CopyTo(g, area);
+        }
+
+        /// <summary>Fills an area (from 0, 0) of a GDI buffer with a colour and draws a chart's pieces on it, in their order.</summary>
+        public void Draw(Graphics g, Size area, Color back, CardPainter.Vertex[] corners, int count)
+        {
+            Target(area);
+            if (count > _room)
+            {
+                _piecesView?.Dispose(); _pieces?.Dispose();
+                _piecesView = null; _pieces = null; _room = 0;
+                IntPtr b, v;
+                var d = new Gpu.BufferDesc { Bytes = corners.Length * Marshal.SizeOf(typeof(CardPainter.Vertex)), Bind = Gpu.ShaderResource };
+                Gpu.Check(D3D.Method<Gpu.CreateBuffer>(3)(D3D.Ptr, ref d, null, out b));
+                _pieces = new GpuObject(b);
+                Gpu.Check(D3D.Method<Gpu.CreateView>(7)(D3D.Ptr, b, new[] { new Gpu.ViewDesc { Format = Gpu.UInt4, Dimension = 1, Count = corners.Length * 2 } }, out v));
+                _piecesView = new GpuObject(v);
+                _room = corners.Length;
+            }
+            var c = Context.Ptr;
+            var pin = GCHandle.Alloc(corners, GCHandleType.Pinned);
+            try
+            {
+                var box = new Gpu.Box { Right = count * Marshal.SizeOf(typeof(CardPainter.Vertex)), Bottom = 1, Back = 1 };
+                Context.Method<Gpu.Update>(48)(c, _pieces.Ptr, 0, ref box, pin.AddrOfPinnedObject(), 0, 0);
+            }
+            finally { pin.Free(); }
+            // nothing left over from what was drawn or computed before
+            Context.Method<Gpu.Act>(110)(c);
+            Context.Method<Gpu.SetNumber>(24)(c, 4); // triangles
+            Context.Method<Gpu.SetShader>(11)(c, _corners.Ptr, IntPtr.Zero, 0);
+            Context.Method<Gpu.SetObjects>(25)(c, 0, 1, new[] { _piecesView.Ptr });
+            Context.Method<Gpu.SetShader>(9)(c, _pixels.Ptr, IntPtr.Zero, 0);
+            Context.Method<Gpu.SetObject>(43)(c, _raster.Ptr);
+            Context.Method<Gpu.SetViewports>(44)(c, 1, new[] { new Gpu.Viewport { Width = area.Width, Height = area.Height, Far = 1 } });
+            Context.Method<Gpu.SetBlend>(35)(c, _blend.Ptr, IntPtr.Zero, -1);
+            Context.Method<Gpu.SetTargets>(33)(c, 1, new[] { _targetView.Ptr }, IntPtr.Zero);
+            var fill = new Gpu.ColorF { R = back.R / 255f, G = back.G / 255f, B = back.B / 255f, A = 1 };
+            Context.Method<Gpu.ClearView>(50)(c, _targetView.Ptr, ref fill);
+            Context.Method<Gpu.DrawCorners>(13)(c, (count - 1) / 4 * 6, 0);
+            // let go of, so GDI can read what was drawn
+            Context.Method<Gpu.Act>(110)(c);
+            Gpu.Check(D3D.Method<Gpu.GetState>(39)(D3D.Ptr));
+            CopyTo(g, area);
+        }
+
+        // what was drawn, into a GDI buffer
+        private void CopyTo(Graphics g, Size area)
+        {
             IntPtr from;
             Gpu.Check(_target.Method<Gpu.GetSurfaceDC>(11)(_target.Ptr, false, out from));
             try
@@ -327,7 +412,7 @@ namespace Sidralune.UI
     internal static class Gpu
     {
         public const int Hardware = 1, BgraSupport = 0x20, Level11 = 0xB000, Level10_1 = 0xA100;
-        public const int Rgba8 = 28, Bgra8 = 87, R8 = 61, Float1 = 41, UShort4 = 11;
+        public const int Rgba8 = 28, Bgra8 = 87, R8 = 61, Float1 = 41, UShort4 = 11, UInt4 = 3;
         public const int ConstantBuffer = 4, ShaderResource = 8, RenderTarget = 0x20, UnorderedAccess = 0x80;
         public const int Immutable = 1, Staging = 3, CpuRead = 0x20000, GdiCompatible = 0x200;
         public const int AlphaPremultiplied = 1, AlphaIgnore = 3, NearestNeighbor = 0, Linear = 1, MultiSampleLinear = 3;
@@ -352,6 +437,11 @@ namespace Sidralune.UI
         [StructLayout(LayoutKind.Sequential)] public struct BufferDesc { public int Bytes, Usage, Bind, Cpu, Misc, Stride; }
         [StructLayout(LayoutKind.Sequential)] public struct InitialData { public IntPtr Data; public int Pitch, SlicePitch; }
         [StructLayout(LayoutKind.Sequential)] public struct ViewDesc { public int Format, Dimension, First, Count, Unused1, Unused2; }
+        [StructLayout(LayoutKind.Sequential)] public struct Box { public int Left, Top, Front, Right, Bottom, Back; }
+        [StructLayout(LayoutKind.Sequential)] public struct Viewport { public float X, Y, Width, Height, Near, Far; }
+        [StructLayout(LayoutKind.Sequential)] public struct RasterDesc { public int Fill, Cull, FrontClockwise, Bias; public float BiasClamp, SlopeBias; public int DepthClip, Scissor, Multisample, SmoothLines; }
+        // (the same for each of the eight targets there can be: only the first is described, and used)
+        [StructLayout(LayoutKind.Sequential, Size = 8 + 8 * 32)] public struct BlendDesc { public int AlphaToCoverage, Independent, Enable, Source, Dest, Op, SourceAlpha, DestAlpha, OpAlpha; public byte Mask; }
         [StructLayout(LayoutKind.Sequential)] public struct Mapped { public IntPtr Data; public int Pitch, DepthPitch; }
         [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
         public struct AdapterDesc
@@ -377,6 +467,15 @@ namespace Sidralune.UI
         public delegate void SetShader(IntPtr me, IntPtr shader, IntPtr classes, int count);
         public delegate void SetObjects(IntPtr me, int start, int count, [In] IntPtr[] objects);
         public delegate void SetWriteViews(IntPtr me, int start, int count, [In] IntPtr[] views, IntPtr counts);
+        public delegate int CreateBlend(IntPtr me, [In] ref BlendDesc desc, out IntPtr state);
+        public delegate int CreateRaster(IntPtr me, [In] ref RasterDesc desc, out IntPtr state);
+        public delegate void Update(IntPtr me, IntPtr resource, int sub, [In] ref Box box, IntPtr data, int stride, int depth);
+        public delegate void SetNumber(IntPtr me, int value);
+        public delegate void SetViewports(IntPtr me, int count, [In] Viewport[] viewports);
+        public delegate void SetBlend(IntPtr me, IntPtr state, IntPtr factors, int samples);
+        public delegate void SetTargets(IntPtr me, int count, [In] IntPtr[] targets, IntPtr depth);
+        public delegate void ClearView(IntPtr me, IntPtr view, [In] ref ColorF color);
+        public delegate void DrawCorners(IntPtr me, int count, int first);
         public delegate void Dispatch(IntPtr me, int x, int y, int z);
         public delegate void Copy(IntPtr me, IntPtr to, IntPtr from);
         public delegate int Map(IntPtr me, IntPtr resource, int sub, int how, int flags, out Mapped mapped);

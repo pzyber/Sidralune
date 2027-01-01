@@ -98,6 +98,8 @@ Text and symbols are a little larger on larger paper, so a chart on the wall rea
 
 The chart can zoom from the whole sky (200°) down to 36″ (0.01°), close enough to see Charon beside Pluto.
 
+The graphics card draws most of the chart where there is one that can, so it follows the mouse smoothly also with many stars and on a large screen; otherwise the processor draws the same chart. If it looks wrong, see [Troubleshooting](Troubleshooting-and-FAQ#installation-and-start-up).
+
 ## Finding objects
 
 - Type in the **find box** on the toolbar and press Enter. It accepts names (`Albireo`, `Ring Nebula`), designations (`M 57`, `NGC 6720`, `HIP 95947`), constellations (`Cygnus`, `Cyg`), planets and their moons (`Titan`, `Oberon`), comets and asteroids, and coordinates in the form `hh mm ss +dd mm ss`. In another interface language, the translated names of planets, constellations and well-known objects work too (`Svanen`, `Ringnebulosan` in Swedish); see [Languages](Settings#languages).

@@ -37,6 +37,7 @@ namespace Sidralune.Core.Catalogs
             int b = Band(o.Dec);
             int n = _raCells[b];
             int i = AstroMath.Clamp((int)(AstroMath.NormalizeRad(o.Ra) / AstroMath.TwoPi * n), 0, n - 1);
+            o.Direction = Vec3.FromSpherical(o.Ra, o.Dec);
             _cells[b][i].Add(o);
             Count++;
         }
@@ -88,9 +89,7 @@ namespace Sidralune.Core.Catalogs
                     {
                         var o = cell[k];
                         if (Nz(o.Mag) > magLimit) break;
-                        double cd = Math.Cos(o.Dec);
-                        double dot = c.X * cd * Math.Cos(o.Ra) + c.Y * cd * Math.Sin(o.Ra) + c.Z * Math.Sin(o.Dec);
-                        if (dot >= cosR) result.Add(o);
+                        if (Vec3.Dot(c, o.Direction) >= cosR) result.Add(o);
                     }
                 }
             }

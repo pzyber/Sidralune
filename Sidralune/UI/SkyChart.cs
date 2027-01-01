@@ -63,13 +63,23 @@ namespace Sidralune.UI
         public string Caption;
         public List<double[]> MosaicTiles; // [ra, dec, w, h, rot] deg
 
-        private class Hit { public PointF P; public float R; public SelectedObject O; public int Priority; }
+        private class Hit
+        {
+            public PointF P;
+            public float R;
+            public int Priority;
+            /// <summary>A star or deep-sky object, described as a selected object (O) only when it is clicked.</summary>
+            public SkyObject Catalog;
+            private SelectedObject _o;
+            public SelectedObject O { get { return _o ?? (_o = SelectedObject.From(Catalog)); } set { _o = value; } }
+        }
         private readonly List<Hit> _hits = new List<Hit>();
         private Point _dragStart;
         private double _dragLon, _dragLat;
         private bool _dragging;
         private SkyContext _ctx;
-        private Mat3 _toFrame;      // ICRS unit vector -> frame (horizon or equatorial)
+        private Mat3 _toFrame;      // ICRS unit vector -> frame (horizon or equatorial), without refraction
+        private Observer _site;
         private Vec3 _c, _e1, _e2;
         private double _scale, _cx, _cy;
         private Palette _p;
@@ -114,14 +124,10 @@ namespace Sidralune.UI
         private void Setup(int w, int h)
         {
             _ctx = new SkyContext(Site, Time) { ApplyRefraction = AppState.Settings.UseRefraction };
-            if (Mode == ChartMode.Planetarium)
-            {
-                // ICRS -> true of date (with nutation, without aberration for speed) -> local horizon with lon = -Az
-                var m = Mat3.RotY(AstroMath.HalfPi - Site.LatRad) * Mat3.RotZ(_ctx.Last) * _ctx.Npb;
-                // that gives (x towards south? ) -- convert explicitly below in ToFrame
-                _toFrame = m;
-            }
-            else _toFrame = Mat3.Identity;
+            _site = Site;
+            // ICRS -> true of date (with nutation, without aberration for speed) -> local horizon: x north, y west (lon = -Az), z up
+            double sl = Math.Sin(_site.LatRad), cl = Math.Cos(_site.LatRad), st = Math.Sin(_ctx.Last), ct = Math.Cos(_ctx.Last);
+            _toFrame = Mode == ChartMode.Atlas ? Mat3.Identity : new Mat3(-sl * ct, -sl * st, cl, st, -ct, 0, cl * ct, cl * st, sl) * _ctx.Npb;
             double lon0 = CenterLon, lat0 = CenterLat;
             _c = Vec3.FromSpherical(lon0, lat0);
             _e1 = new Vec3(-Math.Sin(lon0), Math.Cos(lon0), 0);
@@ -134,14 +140,13 @@ namespace Sidralune.UI
         private Vec3 ToFrame(Vec3 icrs)
         {
             if (Mode == ChartMode.Atlas) return icrs;
-            // horizontal: compute via true-of-date equatorial and hour angle (fast path)
-            var tod = _ctx.Npb * icrs;
-            double ra, dec;
-            tod.ToSpherical(out ra, out dec);
-            var hz = Transforms.HaDecToAltAz(_ctx.Last - ra, dec, Site.LatRad);
-            double alt = hz.Alt;
-            if (_ctx.ApplyRefraction && alt > -0.035) alt += Transforms.RefractionFromTrue(alt, Site.PressureHpa, Site.TemperatureC);
-            return Vec3.FromSpherical(-hz.Az, alt);
+            var v = _toFrame * icrs;
+            if (!_ctx.ApplyRefraction || v.Z < -0.035) return v;
+            // raised by refraction: the same direction, higher up
+            double level = Math.Sqrt(v.X * v.X + v.Y * v.Y), alt = Math.Atan2(v.Z, level);
+            alt += Transforms.RefractionFromTrue(alt, _site.PressureHpa, _site.TemperatureC);
+            double k = level > 0 ? Math.Cos(alt) / level : 0;
+            return new Vec3(v.X * k, v.Y * k, Math.Sin(alt));
         }
 
         private Vec3 HorizontalToFrame(double azRad, double altRad) => Vec3.FromSpherical(-azRad, altRad);
@@ -257,15 +262,45 @@ namespace Sidralune.UI
 
         protected override void OnPaint(PaintEventArgs e)
         {
-            Render(e.Graphics, Width, Height, Theme.Current, false);
+            Render(e.Graphics, Width, Height, Theme.Current, false, true);
             if (Focused && ShowFocusCues) using (var pen = new Pen(Theme.Current.Focus)) e.Graphics.DrawRectangle(pen, 0, 0, Width - 1, Height - 1);
         }
 
-        public void Render(Graphics g, int w, int h, Palette p, bool print)
+        // the graphics card's share of the chart; given up after it has failed a few times in a row
+        private static int _cardFailures;
+        private readonly CardPainter _cardPainter = new CardPainter();
+        private bool _cardAsked;
+        /// <summary>The chart shown was drawn with the graphics card.</summary>
+        public bool OnGraphicsCard { get; private set; }
+
+        /// <summary>
+        /// The graphics card when it is ready to draw in the window. Made ready in the background, which takes a moment:
+        /// until then GDI+ draws the chart.
+        /// </summary>
+        private GpuDevice Card(Graphics g)
+        {
+            if (!GpuCard.Enabled || _cardFailures >= 3 || _cx < 1 || _cy < 1 || !GpuCard.Untransformed(g)) return null;
+            var card = GpuCard.Ready;
+            if (card == null && !_cardAsked)
+            {
+                _cardAsked = true;
+                Task.Run(() =>
+                {
+                    bool made = GpuCard.Device() != null;
+                    try { BeginInvoke(new Action(() => { _cardAsked = false; if (made) Invalidate(); })); } catch (InvalidOperationException) { _cardAsked = false; }
+                });
+            }
+            return card;
+        }
+
+        /// <summary>
+        /// Draws the chart. In the window (onScreen) the graphics card draws the many small shapes of the sky when there is
+        /// one; printed and exported, GDI+ draws everything.
+        /// </summary>
+        public void Render(Graphics g, int w, int h, Palette p, bool print, bool onScreen = false)
         {
             _p = p; _print = print;
             Setup(w, h);
-            _hits.Clear();
             g.SmoothingMode = SmoothingMode.AntiAlias;
             g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
             var sun = _ctx.BodyPlace(Body.Sun);
@@ -276,19 +311,17 @@ namespace Sidralune.UI
                 double t = AstroMath.Clamp((sunAlt + 18) / 24, 0, 1);
                 sky = Theme.Blend(p.SkyNight, p.SkyDay, t * t);
             }
-            g.Clear(print ? Color.White : (Mode == ChartMode.Atlas ? p.ChartBackground : sky));
-            if (Layers.MilkyWay && !print && (Mode == ChartMode.Atlas || sunAlt < -10)) DrawMilkyWay(g, Mode == ChartMode.Atlas ? 1.0 : AstroMath.Clamp((-sunAlt - 10) / 8, 0, 1));
-            if (Layers.EquatorialGrid) DrawEquatorialGrid(g);
-            if (Layers.AltAzGrid && Mode == ChartMode.Planetarium) DrawAltAzGrid(g);
-            if (Layers.Ecliptic) DrawGreatCircle(g, v => Transforms.EclipticToEquatorial(v, Precession.ObliquityJ2000), p.Ecliptic, "Ecliptic");
-            if (Layers.GalacticEquator) DrawGreatCircle(g, v => { double ra, dec, l, b; v.ToSpherical(out l, out b); Transforms.GalacticToEquatorial(l, b, out ra, out dec); return Vec3.FromSpherical(ra, dec); }, p.GalacticEquator, "Galactic eq.");
-            if (Layers.Meridian && Mode == ChartMode.Planetarium) DrawMeridian(g);
-            if (Layers.Boundaries) DrawBoundaries(g);
-            if (Layers.ConstellationLines) DrawConstellationLines(g);
-            if (Layers.DeepSky) DrawDeepSky(g);
-            if (Layers.Stars) DrawStars(g, sunAlt);
-            if (Layers.ConstellationNames) DrawConstellationNames(g);
-            if (Layers.MinorBodies) DrawMinorBodies(g);
+            var back = print ? Color.White : Mode == ChartMode.Atlas ? p.ChartBackground : sky;
+            var card = onScreen ? Card(g) : null;
+            OnGraphicsCard = false;
+            if (card != null)
+            {
+                _cardPainter.Start(new Size(w, h), back);
+                DrawSky(_cardPainter, sunAlt);
+                try { _cardPainter.Finish(g, card); OnGraphicsCard = true; _cardFailures = 0; }
+                catch (Exception ex) when (GpuCard.IsFailure(ex)) { _cardFailures++; GpuCard.Failed(ex); }
+            }
+            if (!OnGraphicsCard) using (var painter = new GdiPainter(g, back)) DrawSky(painter, sunAlt);
             if (Layers.Planets) DrawSolarSystem(g);
             if (MosaicTiles != null) DrawMosaic(g);
             if (Layers.FovIndicators) DrawFovs(g);
@@ -298,7 +331,25 @@ namespace Sidralune.UI
             DrawInfo(g, w, h);
         }
 
-        private void DrawMilkyWay(Graphics g, double strength)
+        /// <summary>The sky up to the Sun, Moon and planets, whose discs cover what is behind them.</summary>
+        private void DrawSky(ChartPainter g, double sunAlt)
+        {
+            _hits.Clear();
+            if (Layers.MilkyWay && !_print && (Mode == ChartMode.Atlas || sunAlt < -10)) DrawMilkyWay(g, Mode == ChartMode.Atlas ? 1.0 : AstroMath.Clamp((-sunAlt - 10) / 8, 0, 1));
+            if (Layers.EquatorialGrid) DrawEquatorialGrid(g);
+            if (Layers.AltAzGrid && Mode == ChartMode.Planetarium) DrawAltAzGrid(g);
+            if (Layers.Ecliptic) DrawGreatCircle(g, v => Transforms.EclipticToEquatorial(v, Precession.ObliquityJ2000), _p.Ecliptic, "Ecliptic");
+            if (Layers.GalacticEquator) DrawGreatCircle(g, v => { double ra, dec, l, b; v.ToSpherical(out l, out b); Transforms.GalacticToEquatorial(l, b, out ra, out dec); return Vec3.FromSpherical(ra, dec); }, _p.GalacticEquator, "Galactic eq.");
+            if (Layers.Meridian && Mode == ChartMode.Planetarium) DrawMeridian(g);
+            if (Layers.Boundaries) DrawBoundaries(g);
+            if (Layers.ConstellationLines) DrawConstellationLines(g);
+            if (Layers.DeepSky) DrawDeepSky(g);
+            if (Layers.Stars) DrawStars(g, sunAlt);
+            if (Layers.ConstellationNames) DrawConstellationNames(g);
+            if (Layers.MinorBodies) DrawMinorBodies(g);
+        }
+
+        private void DrawMilkyWay(ChartPainter g, double strength)
         {
             // soft band along the galactic plane: three nested strips (galactic latitude within ±8.6°, ±5.2° and ±2.3°),
             // each filled as one shape of pieces 2° long, cut to the chart so they stay right however far it is zoomed in.
@@ -317,45 +368,11 @@ namespace Sidralune.UI
                     Transforms.GalacticToEquatorial(l, -strip.Item1, out ra, out dec);
                     ok[i] &= ProjectFar(ToFrame(Vec3.FromSpherical(ra, dec)), out lo[i]);
                 }
-                using (var path = new GraphicsPath(FillMode.Winding))
-                {
-                    for (int i = 0; i < n; i++)
-                    {
-                        int j = (i + 1) % n;
-                        if (!ok[i] || !ok[j]) continue;
-                        var piece = ClipToRect(new[] { up[i], up[j], lo[j], lo[i] }, near);
-                        if (piece.Count >= 3) path.AddPolygon(piece.ToArray());
-                    }
-                    using (var br = new SolidBrush(Theme.WithAlpha(_p.MilkyWay, (int)(strip.Item2 * strength)))) g.FillPath(br, path);
-                }
+                g.FillBand(Theme.WithAlpha(_p.MilkyWay, (int)(strip.Item2 * strength)), up, lo, ok, near);
             }
         }
 
-        // a polygon cut to a rectangle (Sutherland–Hodgman), so shapes reaching far outside the chart are drawn exactly
-        private static List<PointF> ClipToRect(IList<PointF> poly, RectangleF r)
-        {
-            var pts = new List<PointF>(poly);
-            for (int edge = 0; edge < 4 && pts.Count > 0; edge++)
-            {
-                Func<PointF, double> side = p => edge == 0 ? p.X - r.Left : edge == 1 ? r.Right - p.X : edge == 2 ? p.Y - r.Top : r.Bottom - p.Y;
-                var res = new List<PointF>();
-                for (int k = 0; k < pts.Count; k++)
-                {
-                    PointF a = pts[k], b = pts[(k + 1) % pts.Count];
-                    double sa = side(a), sb = side(b);
-                    if (sa >= 0) res.Add(a);
-                    if (sa >= 0 != sb >= 0)
-                    {
-                        double t = sa / (sa - sb);
-                        res.Add(new PointF((float)(a.X + t * (b.X - a.X)), (float)(a.Y + t * (b.Y - a.Y))));
-                    }
-                }
-                pts = res;
-            }
-            return pts;
-        }
-
-        private void DrawPolyline(Graphics g, Pen pen, IEnumerable<Vec3> frameVectors)
+        private void DrawPolyline(ChartPainter g, Pen pen, IEnumerable<Vec3> frameVectors)
         {
             var pts = new List<PointF>();
             PointF prev = PointF.Empty; bool hasPrev = false;
@@ -365,35 +382,38 @@ namespace Sidralune.UI
                 bool ok = Project(v, out pt);
                 if (ok && hasPrev && Math.Abs(pt.X - prev.X) + Math.Abs(pt.Y - prev.Y) > Width) ok = false;
                 if (ok) { pts.Add(pt); prev = pt; hasPrev = true; }
-                else { if (pts.Count > 1) g.DrawLines(pen, pts.ToArray()); pts.Clear(); hasPrev = false; }
+                else { if (pts.Count > 1) g.DrawLines(pen, pts); pts.Clear(); hasPrev = false; }
             }
-            if (pts.Count > 1) g.DrawLines(pen, pts.ToArray());
+            if (pts.Count > 1) g.DrawLines(pen, pts);
         }
 
-        private void DrawEquatorialGrid(Graphics g)
+        private void DrawEquatorialGrid(ChartPainter g)
         {
             using (var pen = new Pen(_p.GridEquatorial, 1f))
             {
                 double stepDec = FovDeg > 60 ? 15 : FovDeg > 20 ? 10 : FovDeg > 6 ? 2 : FovDeg > 2 ? 1 : 0.25;
                 double stepRa = FovDeg > 60 ? 15 : FovDeg > 20 ? 7.5 : FovDeg > 6 ? 2.5 : FovDeg > 2 ? 1.25 : 0.25;
+                // only what comes near the chart: zoomed in, the lines are close together and nearly all are far outside. (Points
+                // up to 2000 px outside are drawn; refraction raises what is near the horizon by up to half a degree.)
+                double cra, cdec, reach = Math.Min(Math.PI, 4 * Math.Atan((Math.Sqrt(_cx * _cx + _cy * _cy) + 2000 * Math.Sqrt(2)) / (2 * _scale)) + 2 * AstroMath.Deg2Rad);
+                CenterIcrs().ToSpherical(out cra, out cdec);
+                int lowest = Math.Max(-89, (int)Math.Floor((cdec - reach) * AstroMath.Rad2Deg)), highest = Math.Min(89, (int)Math.Ceiling((cdec + reach) * AstroMath.Rad2Deg));
                 for (double dec = -90 + stepDec; dec < 90; dec += stepDec)
-                    DrawPolyline(g, pen, Enumerable.Range(0, 361).Select(i => ToFrame(Vec3.FromSpherical(i * AstroMath.Deg2Rad, dec * AstroMath.Deg2Rad))));
+                    if (Math.Abs(dec * AstroMath.Deg2Rad - cdec) <= reach) DrawPolyline(g, pen, Enumerable.Range(0, 361).Select(i => ToFrame(Vec3.FromSpherical(i * AstroMath.Deg2Rad, dec * AstroMath.Deg2Rad))));
                 for (double ra = 0; ra < 360; ra += stepRa)
-                    DrawPolyline(g, pen, Enumerable.Range(-89, 179).Select(i => ToFrame(Vec3.FromSpherical(ra * AstroMath.Deg2Rad, i * AstroMath.Deg2Rad))));
+                    DrawPolyline(g, pen, Enumerable.Range(lowest, highest - lowest + 1).Select(i => ToFrame(Vec3.FromSpherical(ra * AstroMath.Deg2Rad, i * AstroMath.Deg2Rad))));
                 // labels along the centre lines
                 for (double ra = 0; ra < 360; ra += stepRa)
                 {
-                    double cra, cdec;
-                    var centre = Mode == ChartMode.Atlas ? _c : Vec3.Zero;
                     PointF pt;
                     double labelDec = Mode == ChartMode.Atlas ? CenterLat : 0;
                     if (ProjectIcrs(ra * AstroMath.Deg2Rad, labelDec, out pt) && InView(pt))
-                        TextRenderer.DrawText(g, AstroMath.FormatHms(ra / 15, 0, true).Substring(0, 5), Theme.SmallFont, Point.Round(pt), _p.GridEquatorial);
+                        g.DrawText(AstroMath.FormatHms(ra / 15, 0, true).Substring(0, 5), Theme.SmallFont, Point.Round(pt), _p.GridEquatorial);
                 }
             }
         }
 
-        private void DrawAltAzGrid(Graphics g)
+        private void DrawAltAzGrid(ChartPainter g)
         {
             using (var pen = new Pen(_p.GridAltAz, 1f))
             {
@@ -404,45 +424,53 @@ namespace Sidralune.UI
             }
         }
 
-        private void DrawMeridian(Graphics g)
+        private void DrawMeridian(ChartPainter g)
         {
             using (var pen = new Pen(Theme.WithAlpha(_p.Warning, 140), 1f) { DashStyle = DashStyle.Dash })
                 DrawPolyline(g, pen, Enumerable.Range(-90, 181).Select(i => HorizontalToFrame(i >= 0 ? 0 : Math.PI, Math.Abs(i) * AstroMath.Deg2Rad)));
         }
 
-        private void DrawGreatCircle(Graphics g, Func<Vec3, Vec3> toIcrs, Color c, string label)
+        private void DrawGreatCircle(ChartPainter g, Func<Vec3, Vec3> toIcrs, Color c, string label)
         {
             using (var pen = new Pen(c, 1.2f) { DashStyle = DashStyle.Dash })
                 DrawPolyline(g, pen, Enumerable.Range(0, 361).Select(i => ToFrame(toIcrs(Vec3.FromSpherical(i * AstroMath.Deg2Rad, 0)))));
         }
 
-        private void DrawBoundaries(Graphics g)
+        private void DrawBoundaries(ChartPainter g)
         {
             using (var pen = new Pen(_p.ConstellationBoundary, 1f) { DashStyle = DashStyle.Dot })
             {
-                var cm = CatalogManager.Instance;
-                foreach (var seg in cm.BoundarySegments)
-                    DrawPolyline(g, pen, Densify(seg));
+                var segments = CatalogManager.Instance.BoundarySegments;
+                // the same points on the sky in every frame, until the catalogues are loaded again
+                if (_boundaries == null || _boundariesOf != segments.FirstOrDefault() || _boundaries.Count != segments.Count)
+                {
+                    _boundaries = segments.Select(s => Densify(s).ToArray()).ToList();
+                    _boundariesOf = segments.FirstOrDefault();
+                }
+                foreach (var seg in _boundaries) DrawPolyline(g, pen, seg.Select(ToFrame));
             }
         }
 
-        private IEnumerable<Vec3> Densify(List<double[]> seg)
+        private List<Vec3[]> _boundaries;
+        private List<double[]> _boundariesOf;
+
+        private static IEnumerable<Vec3> Densify(List<double[]> seg)
         {
             for (int i = 0; i < seg.Count; i++)
             {
                 var a = Vec3.FromSpherical(seg[i][0], seg[i][1]);
-                yield return ToFrame(a);
+                yield return a;
                 if (i + 1 < seg.Count)
                 {
                     var b = Vec3.FromSpherical(seg[i + 1][0], seg[i + 1][1]);
                     double ang = Vec3.AngleBetween(a, b);
                     int n = (int)(ang / (2 * AstroMath.Deg2Rad));
-                    for (int k = 1; k < n; k++) yield return ToFrame((a * (n - k) + b * k).Normalized());
+                    for (int k = 1; k < n; k++) yield return (a * (n - k) + b * k).Normalized();
                 }
             }
         }
 
-        private void DrawConstellationLines(Graphics g)
+        private void DrawConstellationLines(ChartPainter g)
         {
             using (var pen = new Pen(_p.ConstellationLine, FovDeg < 30 ? 1.4f : 1.1f))
                 foreach (var c in CatalogManager.Instance.Constellations)
@@ -454,7 +482,7 @@ namespace Sidralune.UI
                     }
         }
 
-        private void DrawConstellationNames(Graphics g)
+        private void DrawConstellationNames(ChartPainter g)
         {
             var font = FovDeg > 90 ? Theme.SmallFont : Theme.UiFont;
             foreach (var c in CatalogManager.Instance.Constellations)
@@ -462,8 +490,8 @@ namespace Sidralune.UI
                 PointF pt;
                 if (!ProjectIcrs(c.LabelRa, c.LabelDec, out pt) || !InView(pt)) continue;
                 string txt = FovDeg > 120 ? c.Abbr.ToUpperInvariant() : SkyNames.ConstellationName(c).ToUpperInvariant();
-                var sz = TextRenderer.MeasureText(txt, font);
-                TextRenderer.DrawText(g, txt, font, new Point((int)pt.X - sz.Width / 2, (int)pt.Y - sz.Height / 2), _p.ConstellationName);
+                var sz = Measure(txt, font);
+                g.DrawText(txt, font, new Point((int)pt.X - sz.Width / 2, (int)pt.Y - sz.Height / 2), _p.ConstellationName);
             }
         }
 
@@ -504,7 +532,35 @@ namespace Sidralune.UI
             return Vec3.FromSpherical(eq.Ra, eq.Dec);
         }
 
-        private void DrawStars(Graphics g, double sunAlt)
+        // the colours of stars of each colour index and the sizes of names, kept as the same ones are drawn in every frame
+        private readonly Dictionary<float, Color> _starColors = new Dictionary<float, Color>();
+        private Palette _starPalette;
+        private static readonly Dictionary<Tuple<string, Font>, Size> TextSizes = new Dictionary<Tuple<string, Font>, Size>();
+
+        private Color StarColor(float bv)
+        {
+            if (_starPalette != _p) { _starColors.Clear(); _starPalette = _p; }
+            Color c;
+            if (!_starColors.TryGetValue(bv, out c)) _starColors[bv] = c = _p.StarColor(bv);
+            return c;
+        }
+
+        // (also called from the thread that prints)
+        private static Size Measure(string text, Font font)
+        {
+            lock (TextSizes)
+            {
+                Size size;
+                var key = Tuple.Create(text, font);
+                if (TextSizes.Count > 5000) TextSizes.Clear();
+                if (!TextSizes.TryGetValue(key, out size)) TextSizes[key] = size = TextRenderer.MeasureText(text, font);
+                return size;
+            }
+        }
+
+        private struct Seen { public Star Star; public PointF At; public double Height; }
+
+        private void DrawStars(ChartPainter g, double sunAlt)
         {
             double lim = EffectiveMagLimit;
             if (Mode == ChartMode.Planetarium && Layers.Atmosphere && !_print)
@@ -522,37 +578,45 @@ namespace Sidralune.UI
             CatalogManager.Instance.Stars.Cone(cra, cdec, ViewRadius(), lim, stars);
             var labels = new List<RectangleF>();
             int labelled = 0;
-            foreach (var s in stars.OrderBy(s => s.Mag))
+            float zoom = StarZoomFactor(FovDeg);
+            // only those in view are put in order: with a deep limit, many more are around the chart or below the horizon
+            var seen = new List<Seen>();
+            // refraction, the slower part, is worked out only for those it may bring into view: it moves a star by less than a degree
+            float near = 20 + (float)(0.06 * _scale);
+            foreach (var s in stars)
             {
                 PointF pt;
-                var f = ToFrame(Vec3.FromSpherical(s.Ra, s.Dec));
+                var f = _toFrame * s.Direction;
+                if (!ProjectFar(f, out pt) || !InView(pt, near)) continue;
+                f = ToFrame(s.Direction);
                 if (Mode == ChartMode.Planetarium && Layers.Horizon && f.Z < -0.01) continue;
-                if (!Project(f, out pt) || !InView(pt)) continue;
+                if (Project(f, out pt) && InView(pt)) seen.Add(new Seen { Star = s, At = pt, Height = f.Z });
+            }
+            foreach (var one in seen.OrderBy(x => x.Star.Mag))
+            {
+                var s = one.Star;
+                var pt = one.At;
                 double m = s.Mag;
-                float r = StarDotRadius(m, lim) * StarZoomFactor(FovDeg);
-                var col = _print ? Color.Black : _p.StarColor(s.BV);
+                float r = StarDotRadius(m, lim) * zoom;
+                var col = _print ? Color.Black : StarColor(s.BV);
                 // atmospheric extinction dimming near the horizon (planetarium)
                 int alpha = 255;
-                if (Mode == ChartMode.Planetarium && !_print && f.Z < 0.15) alpha = (int)(255 * AstroMath.Clamp(0.35 + f.Z * 4, 0.3, 1));
-                using (var b = new SolidBrush(Color.FromArgb(alpha, col)))
-                {
-                    if (r > 2.2 && !_print)
-                        using (var glow = new SolidBrush(Color.FromArgb(alpha / 6, col))) g.FillEllipse(glow, pt.X - r * 1.8f, pt.Y - r * 1.8f, r * 3.6f, r * 3.6f);
-                    g.FillEllipse(b, pt.X - r, pt.Y - r, 2 * r, 2 * r);
-                    if (_print) using (var wpen = new Pen(Color.White, 0.8f)) g.DrawEllipse(wpen, pt.X - r - 0.5f, pt.Y - r - 0.5f, 2 * r + 1, 2 * r + 1);
-                }
-                _hits.Add(new Hit { P = pt, R = Math.Max(5, r + 3), O = SelectedObject.From(s), Priority = 2 });
+                if (Mode == ChartMode.Planetarium && !_print && one.Height < 0.15) alpha = (int)(255 * AstroMath.Clamp(0.35 + one.Height * 4, 0.3, 1));
+                if (r > 2.2 && !_print) g.FillCircle(Color.FromArgb(alpha / 6, col), pt, r * 1.8f);
+                g.FillCircle(Color.FromArgb(alpha, col), pt, r);
+                if (_print) using (var wpen = new Pen(Color.White, 0.8f)) g.DrawEllipse(wpen, pt.X - r - 0.5f, pt.Y - r - 0.5f, 2 * r + 1, 2 * r + 1);
+                _hits.Add(new Hit { P = pt, R = Math.Max(5, r + 3), Catalog = s, Priority = 2 });
                 if (Layers.StarNames && labelled < 80)
                 {
                     string label = !string.IsNullOrEmpty(s.Name) ? s.Name : (Layers.Bayer && !string.IsNullOrEmpty(s.Bayer) ? s.Bayer : null);
                     if (label != null && (m < lim - 3.0 || FovDeg < 15))
                     {
-                        var sz = TextRenderer.MeasureText(label, Theme.SmallFont);
+                        var sz = Measure(label, Theme.SmallFont);
                         var lr = new RectangleF(pt.X + r + 3, pt.Y - sz.Height / 2f, sz.Width, sz.Height);
                         if (!labels.Any(x => x.IntersectsWith(lr)))
                         {
                             labels.Add(lr);
-                            TextRenderer.DrawText(g, label, Theme.SmallFont, Point.Round(lr.Location), _print ? Color.Black : Theme.Blend(col, _p.TextDim, 0.4));
+                            g.DrawText(label, Theme.SmallFont, Point.Round(lr.Location), _print ? Color.Black : Theme.Blend(col, _p.TextDim, 0.4));
                             labelled++;
                         }
                     }
@@ -560,7 +624,7 @@ namespace Sidralune.UI
             }
         }
 
-        private void DrawDeepSky(Graphics g)
+        private void DrawDeepSky(ChartPainter g)
         {
             var list = new List<DeepSkyObject>();
             var ci = CenterIcrs();
@@ -592,12 +656,10 @@ namespace Sidralune.UI
                 Color c = TypeColor(d.Type);
                 using (var pen = new Pen(c, 1.3f))
                 {
-                    var st = g.Save();
-                    g.TranslateTransform(pt.X, pt.Y);
                     // align major axis with the position angle relative to local north on screen
                     double north = NorthAngle(d.Ra, d.Dec, pt);
                     double pa = double.IsNaN(d.PositionAngleDeg) ? 0 : d.PositionAngleDeg;
-                    g.RotateTransform((float)(north + (FlipX ^ FlipY ? pa : -pa)));
+                    g.At(pt, (float)(north + (FlipX ^ FlipY ? pa : -pa)));
                     switch (d.Type)
                     {
                         case ObjectType.Galaxy: case ObjectType.GalaxyPair: case ObjectType.GalaxyGroup: g.DrawEllipse(pen, -rmin, -rmaj, 2 * rmin, 2 * rmaj); break;
@@ -609,12 +671,12 @@ namespace Sidralune.UI
                         case ObjectType.DarkNebula: pen.DashStyle = DashStyle.Dash; g.DrawRectangle(pen, -rmin, -rmaj, 2 * rmin, 2 * rmaj); break;
                         default: g.DrawRectangle(pen, -rmin, -rmaj, 2 * rmin, 2 * rmaj); break;
                     }
-                    g.Restore(st);
+                    g.Back();
                 }
-                _hits.Add(new Hit { P = pt, R = Math.Max(7, rmaj), O = SelectedObject.From(d), Priority = 1 });
+                _hits.Add(new Hit { P = pt, R = Math.Max(7, rmaj), Catalog = d, Priority = 1 });
                 if (Layers.DeepSkyLabels && (messier || FovDeg < 25) && (!pgc || FovDeg < 3))
                 {
-                    TextRenderer.DrawText(g, DeepSkyLabel(d, FovDeg), Theme.SmallFont, new Point((int)(pt.X + rmaj * 0.7f + 2), (int)(pt.Y + rmaj * 0.7f)), c);
+                    g.DrawText(DeepSkyLabel(d, FovDeg), Theme.SmallFont, new Point((int)(pt.X + rmaj * 0.7f + 2), (int)(pt.Y + rmaj * 0.7f)), c);
                 }
             }
         }
@@ -767,7 +829,7 @@ namespace Sidralune.UI
             }
         }
 
-        private void DrawMinorBodies(Graphics g)
+        private void DrawMinorBodies(ChartPainter g)
         {
             var store = MinorBodyStore.Instance;
             double jd = Time.JdUtc;
@@ -832,7 +894,7 @@ namespace Sidralune.UI
         }
 
         /// <summary>A comet (dot with a tail away from the Sun) or an asteroid (cross), named when bright or zoomed in. False when it is out of view.</summary>
-        private bool DrawMinorBody(Graphics g, MinorBody m, BodyPlace pl, double lim, bool selected)
+        private bool DrawMinorBody(ChartPainter g, MinorBody m, BodyPlace pl, double lim, bool selected)
         {
             PointF pt;
             var f = ToFrame(pl.Astrometric.ToVector().Normalized());
@@ -845,11 +907,11 @@ namespace Sidralune.UI
                 {
                     double ang = TailAngle(pl.Astrometric.ToVector().Normalized(), pt);
                     g.DrawLine(pen, pt.X, pt.Y, pt.X + (float)(Math.Cos(ang) * 14), pt.Y + (float)(Math.Sin(ang) * 14));
-                    using (var b = new SolidBrush(c)) g.FillEllipse(b, pt.X - 3, pt.Y - 3, 6, 6);
+                    g.FillCircle(c, pt, 3);
                 }
                 else { g.DrawLine(pen, pt.X - 4, pt.Y, pt.X + 4, pt.Y); g.DrawLine(pen, pt.X, pt.Y - 4, pt.X, pt.Y + 4); }
             }
-            if (selected || pl.Magnitude < lim - 1.5 || FovDeg < 10) TextRenderer.DrawText(g, m.DisplayName, Theme.SmallFont, new Point((int)pt.X + 6, (int)pt.Y + 2), c);
+            if (selected || pl.Magnitude < lim - 1.5 || FovDeg < 10) g.DrawText(m.DisplayName, Theme.SmallFont, new Point((int)pt.X + 6, (int)pt.Y + 2), c);
             _hits.Add(new Hit { P = pt, R = 7, O = new SelectedObject { Kind = SelectedKind.MinorBody, Name = m.DisplayName, Minor = m, RaDeg = pl.Astrometric.RaHours * 15, DecDeg = pl.Astrometric.DecDeg, Mag = pl.Magnitude }, Priority = 1 });
             return true;
         }

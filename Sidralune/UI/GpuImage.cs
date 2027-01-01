@@ -145,7 +145,7 @@ namespace Sidralune.UI
         /// </summary>
         public bool Draw(Graphics g, Size area, Color back, RectangleF dest, bool smooth)
         {
-            if (_picture == null || area.Width < 1 || area.Height < 1 || !GpuCard.IsCurrent(_device) || !Untransformed(g)) return false;
+            if (_picture == null || area.Width < 1 || area.Height < 1 || !GpuCard.IsCurrent(_device) || !GpuCard.Untransformed(g)) return false;
             try
             {
                 // made smaller, several points are averaged for each pixel, as GDI+ does, so faint stars are not skipped
@@ -154,16 +154,6 @@ namespace Sidralune.UI
                 return true;
             }
             catch (Exception ex) when (GpuCard.IsFailure(ex)) { GpuCard.Failed(ex); return false; }
-        }
-
-        // Matrix.IsIdentity is false for the buffers controls paint in, though their matrix moves nothing
-        private static bool Untransformed(Graphics g)
-        {
-            using (var m = g.Transform)
-            {
-                var e = m.Elements;
-                return e[0] == 1 && e[1] == 0 && e[2] == 0 && e[3] == 1 && e[4] == 0 && e[5] == 0;
-            }
         }
 
         /// <summary>The picture copied back from the card, where GDI+ has to draw it after all.</summary>
