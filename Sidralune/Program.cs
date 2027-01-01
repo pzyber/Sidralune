@@ -26,6 +26,9 @@ namespace Sidralune
             // screenshot mode uses the settings and lists as they are, and leaves them so
             if (ArgValue(args, "--screenshot") != null) Core.Util.SettingsFile.ReadOnly = true;
 
+            // for a graphics driver that draws wrongly: images drawn by the processor alone
+            if (args.Contains("--no-gpu")) UI.GpuBitmap.Enabled = false;
+
             AppState.Load();
             Lang.Use(ArgValue(args, "--lang") ?? AppState.Settings.Language);
             // the simulated mount drifts and has periodic error, so the Sidralune guider has something to correct

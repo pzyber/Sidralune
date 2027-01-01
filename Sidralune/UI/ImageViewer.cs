@@ -23,6 +23,7 @@ namespace Sidralune.UI
     {
         private AstroImage _image;
         private Bitmap _bitmap;
+        private GpuBitmap _gpu;          // the same on the graphics card, drawn from there when it can be
         private double _zoom = 1;
         private PointF _offset;          // image coordinate shown at the top-left of the control
         private Point _dragStart;
@@ -251,7 +252,7 @@ namespace Sidralune.UI
         public void Rebuild()
         {
             var img = _image;
-            if (img == null) { _bitmap?.Dispose(); _bitmap = null; Invalidate(); return; }
+            if (img == null) { SetBitmap(null); Invalidate(); return; }
             int version = ++_renderVersion;
             int scale = _requestedScale = DisplayScale;
             var stretch = _stretch;
@@ -307,8 +308,7 @@ namespace Sidralune.UI
                     BeginInvoke(new Action(() =>
                     {
                         if (version != _renderVersion) { bmp.Dispose(); return; }
-                        _bitmap?.Dispose();
-                        _bitmap = bmp;
+                        SetBitmap(bmp);
                         _stf = t;
                         _bitmapNight = night;
                         _renderedFor = device;
@@ -326,6 +326,16 @@ namespace Sidralune.UI
                 finally { Interlocked.Decrement(ref _rendering); }
             });
         }
+
+        private void SetBitmap(Bitmap bmp)
+        {
+            _gpu?.Dispose(); _bitmap?.Dispose();
+            _bitmap = bmp;
+            _gpu = bmp != null ? new GpuBitmap(bmp) : null;
+        }
+
+        // an image in a workspace or tab not shown takes no memory on the graphics card
+        protected override void OnVisibleChanged(EventArgs e) { base.OnVisibleChanged(e); if (!Visible) _gpu?.Release(); }
 
         private static string _lastLogged;
         private static void LogOnce(string message)
@@ -626,18 +636,23 @@ namespace Sidralune.UI
         {
             var p = Theme.Current;
             var g = e.Graphics;
-            g.Clear(p.ChartBackground);
             if (_image == null)
             {
+                g.Clear(p.ChartBackground);
                 TextRenderer.DrawText(g, EmptyText, Theme.HeaderFont, ClientRectangle, p.TextFaint, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.WordBreak);
                 return;
             }
-            if (_bitmap != null)
+            // night vision: for the moment after switching, before Rebuild has tinted the bitmap, it is tinted as it is drawn
+            bool tint = p.IsNight && !_bitmapNight;
+            var dest = new RectangleF((float)(-_offset.X * _zoom), (float)(-_offset.Y * _zoom), (float)(_image.Width * _zoom), (float)(_image.Height * _zoom));
+            bool drawn = _gpu != null && !tint && _gpu.Draw(g, ClientSize, p.ChartBackground, dest, _zoom < 2);
+            if (!drawn) g.Clear(p.ChartBackground);
+            if (_bitmap == null) TextRenderer.DrawText(g, Sidralune.Core.Util.Lang.T("Rendering…"), Theme.UiFont, ClientRectangle, p.TextDim, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+            else if (!drawn)
             {
                 g.InterpolationMode = _zoom >= 2 ? InterpolationMode.NearestNeighbor : InterpolationMode.HighQualityBilinear;
                 g.PixelOffsetMode = PixelOffsetMode.Half;
-                var dest = new RectangleF((float)(-_offset.X * _zoom), (float)(-_offset.Y * _zoom), (float)(_image.Width * _zoom), (float)(_image.Height * _zoom));
-                if (p.IsNight && !_bitmapNight)
+                if (tint)
                 {
                     // night vision: show luminance in red only. Rebuild already tints the bitmap in night mode; this only
                     // covers the moment after switching, before the tinted bitmap is ready (tinting twice keeps ~30%)
@@ -655,7 +670,6 @@ namespace Sidralune.UI
                 }
                 else g.DrawImage(_bitmap, dest);
             }
-            else TextRenderer.DrawText(g, Sidralune.Core.Util.Lang.T("Rendering…"), Theme.UiFont, ClientRectangle, p.TextDim, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
             g.SmoothingMode = SmoothingMode.AntiAlias;
             if (ShowWcsGrid && Wcs != null) DrawWcsGrid(g, p);
             PaintOverlay?.Invoke(g, ImageToScreen);
@@ -705,6 +719,6 @@ namespace Sidralune.UI
             }
         }
 
-        protected override void Dispose(bool disposing) { if (disposing) { _bitmap?.Dispose(); _scaleTimer?.Dispose(); } base.Dispose(disposing); }
+        protected override void Dispose(bool disposing) { if (disposing) { _gpu?.Dispose(); _bitmap?.Dispose(); _scaleTimer?.Dispose(); } base.Dispose(disposing); }
     }
 }

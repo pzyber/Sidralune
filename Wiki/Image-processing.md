@@ -47,7 +47,7 @@ Display controls change only what you see, never the data.
 | **WCS grid** | Draw an RA/Dec grid on plate-solved images |
 | Fit, **1:1** | Fit the image to the window (key 0) or show actual pixels (key 1) |
 
-Mouse wheel zooms around the cursor; drag to pan. A large image shown whole is drawn at the size it has on screen, and in full detail once you zoom in, so even very large images stay quick to work with. The readout under the image shows the pixel position, values, for plate-solved images RA and Dec, and for colour images the colour profile ("Untagged (ProPhoto RGB)" for an image without one). Images are shown through the monitor's colour profile; see [Colour management](Colour-management).
+Mouse wheel zooms around the cursor; drag to pan. A large image shown whole is drawn at the size it has on screen, and in full detail once you zoom in, so even very large images stay quick to work with. The graphics card draws it where there is one, so panning and zooming are smooth. The readout under the image shows the pixel position, values, for plate-solved images RA and Dec, and for colour images the colour profile ("Untagged (ProPhoto RGB)" for an image without one). Images are shown through the monitor's colour profile; see [Colour management](Colour-management).
 
 ## History and undo
 

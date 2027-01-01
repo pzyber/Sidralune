@@ -177,6 +177,7 @@ Sidralune.exe --screenshot out.png --view sky --time 2026-12-14T22:00:00 --night
 | `--wait <seconds>` | Time to let the view settle before capturing (default 4) |
 | `--script <file.cs>` | Run a C# script in the Scripts workspace before capturing |
 | `--lang <code>` | Interface language for this run: `en`, a language code such as `sv`, `de` or `pl` (see [Languages](https://github.com/pzyber/Sidralune/wiki/Settings#languages)), or `qps` (pseudo-language for checking layouts) |
+| `--no-gpu` | Draw images without the graphics card, also in normal use |
 
 See [Command-line options](https://github.com/pzyber/Sidralune/wiki/Command-line-options).
 
