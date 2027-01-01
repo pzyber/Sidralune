@@ -3,19 +3,24 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Runtime.InteropServices;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 
 namespace Sidralune.UI
 {
     /// <summary>
-    /// What the sky chart draws its many small shapes with: the graphics card (CardPainter) or GDI+ (GdiPainter), which
-    /// also prints and exports. Coordinates are pixels, as in GDI+.
+    /// What the sky chart draws its many small shapes with, and the star chart page everything: the graphics card
+    /// (CardPainter) or GDI+ (GdiPainter), which also prints and exports. Coordinates are as in GDI+: pixels for the sky
+    /// chart, millimetres for the page.
     /// </summary>
     internal abstract class ChartPainter
     {
         /// <summary>Until Back, coordinates are from this point and turned by this angle (degrees, clockwise).</summary>
         public abstract void At(PointF origin, float angle);
         public abstract void Back();
+        /// <summary>Until Unclip, only what is inside this circle is drawn (text is not cut).</summary>
+        public abstract void Clip(PointF centre, float radius);
+        public abstract void Unclip();
         public abstract void DrawLines(Pen pen, IList<PointF> points);
         public abstract void DrawLine(Pen pen, float x1, float y1, float x2, float y2);
         public abstract void DrawEllipse(Pen pen, float x, float y, float w, float h);
@@ -23,10 +28,13 @@ namespace Sidralune.UI
         public abstract void FillCircle(Color color, PointF centre, float radius);
         /// <summary>
         /// A band between two rows of points, in pieces from each point to the next and from the last to the first; a piece
-        /// is left out when either of its ends is not ok. Cut to near the chart, as it may reach very far outside.
+        /// is left out when either of its ends is not ok. Cut to near the chart when it may reach very far outside.
         /// </summary>
-        public abstract void FillBand(Color color, PointF[] up, PointF[] low, bool[] ok, RectangleF near);
+        public abstract void FillBand(Color color, PointF[] up, PointF[] low, bool[] ok, RectangleF? near = null);
+        /// <summary>Text in whole pixels, not turned, as the rest of the window writes it.</summary>
         public abstract void DrawText(string text, Font font, Point at, Color color);
+        /// <summary>Text in a font in the chart's own units, its top left corner at a point; turned with At.</summary>
+        public abstract void DrawString(string text, Font font, Color color, float x, float y);
         public void DrawLine(Pen pen, PointF a, PointF b) => DrawLine(pen, a.X, a.Y, b.X, b.Y);
     }
 
@@ -35,21 +43,37 @@ namespace Sidralune.UI
     {
         private readonly Graphics _g;
         private readonly SolidBrush _brush = new SolidBrush(Color.Black);
-        private GraphicsState _state;
+        private GraphicsState _state, _unclipped;
+        private readonly StringFormat _tight = Tight();
 
-        public GdiPainter(Graphics g, Color back) { _g = g; g.Clear(back); }
-        public void Dispose() => _brush.Dispose();
+        public GdiPainter(Graphics g) { _g = g; }
+        public void Dispose() { _brush.Dispose(); _tight.Dispose(); }
+
+        /// <summary>How DrawString writes, for measuring: without room around the text, so it stands where it is put.</summary>
+        public static StringFormat Tight()
+        {
+            var f = (StringFormat)StringFormat.GenericTypographic.Clone();
+            f.FormatFlags |= StringFormatFlags.NoClip | StringFormatFlags.MeasureTrailingSpaces;
+            return f;
+        }
 
         public override void At(PointF origin, float angle) { _state = _g.Save(); _g.TranslateTransform(origin.X, origin.Y); _g.RotateTransform(angle); }
         public override void Back() => _g.Restore(_state);
+        public override void Clip(PointF c, float r)
+        {
+            _unclipped = _g.Save();
+            using (var path = new GraphicsPath()) { path.AddEllipse(c.X - r, c.Y - r, 2 * r, 2 * r); _g.SetClip(path, CombineMode.Intersect); }
+        }
+        public override void Unclip() => _g.Restore(_unclipped);
         public override void DrawLines(Pen pen, IList<PointF> points) { var a = new PointF[points.Count]; points.CopyTo(a, 0); _g.DrawLines(pen, a); }
         public override void DrawLine(Pen pen, float x1, float y1, float x2, float y2) => _g.DrawLine(pen, x1, y1, x2, y2);
         public override void DrawEllipse(Pen pen, float x, float y, float w, float h) => _g.DrawEllipse(pen, x, y, w, h);
         public override void DrawRectangle(Pen pen, float x, float y, float w, float h) => _g.DrawRectangle(pen, x, y, w, h);
         public override void FillCircle(Color color, PointF c, float r) { _brush.Color = color; _g.FillEllipse(_brush, c.X - r, c.Y - r, 2 * r, 2 * r); }
         public override void DrawText(string text, Font font, Point at, Color color) => TextRenderer.DrawText(_g, text, font, at, color);
+        public override void DrawString(string text, Font font, Color color, float x, float y) { _brush.Color = color; _g.DrawString(text, font, _brush, x, y, _tight); }
 
-        public override void FillBand(Color color, PointF[] up, PointF[] low, bool[] ok, RectangleF near)
+        public override void FillBand(Color color, PointF[] up, PointF[] low, bool[] ok, RectangleF? near = null)
         {
             using (var path = new GraphicsPath(FillMode.Winding))
             {
@@ -57,7 +81,8 @@ namespace Sidralune.UI
                 {
                     int j = (i + 1) % ok.Length;
                     if (!ok[i] || !ok[j]) continue;
-                    var piece = Corner.Clip(new List<Corner> { new Corner(up[i]), new Corner(up[j]), new Corner(low[j]), new Corner(low[i]) }, near);
+                    if (near == null) { path.AddPolygon(new[] { up[i], up[j], low[j], low[i] }); continue; }
+                    var piece = Corner.Clip(new List<Corner> { new Corner(up[i]), new Corner(up[j]), new Corner(low[j]), new Corner(low[i]) }, near.Value);
                     if (piece.Count >= 3) path.AddPolygon(piece.ConvertAll(c => new PointF((float)c.X, (float)c.Y)).ToArray());
                 }
                 _brush.Color = color;
@@ -100,7 +125,7 @@ namespace Sidralune.UI
 
     /// <summary>
     /// Gathers the shapes as four-cornered pieces and draws them all at once with the graphics card; the text, gathered
-    /// too, is written over them as before. The shader works out how much of each pixel a shape covers, so edges are as
+    /// too, is written over them: by the card, or as the rest of the window writes it (DrawText). The shader works out how much of each pixel a shape covers, so edges are as
     /// smooth as those of GDI+.
     /// </summary>
     internal sealed class CardPainter : ChartPainter
@@ -122,9 +147,20 @@ namespace Sidralune.UI
             public float Period;
         }
 
+        /// <summary>A turned text: its font in pixels, and its place from a point, turned by an angle there.</summary>
+        public struct Word
+        {
+            public string Text, Font;
+            public float Size, X, Y, OriginX, OriginY, Cos, Sin;
+            public bool Bold;
+            public Color Color;
+        }
+
         public const string Shader = @"
-Buffer<uint4> pieces : register(t0); // two for each corner; the first two hold the size of the chart
-struct Pixel { float4 at : SV_Position; float4 place : PLACE; nointerpolation float4 color : COLOR; nointerpolation float period : PERIOD; };
+// two for each corner; the first two hold 1 / the size of the chart, and a circle and the pieces cut to it: from one to
+// before another
+Buffer<uint4> pieces : register(t0);
+struct Pixel { float4 at : SV_Position; float4 place : PLACE; nointerpolation float4 color : COLOR; nointerpolation float4 more : MORE; };
 
 Pixel corners(uint id : SV_VertexID)
 {
@@ -137,19 +173,23 @@ Pixel corners(uint id : SV_VertexID)
     p.at = float4(at.x * 2 - 1, 1 - at.y * 2, 0, 1);
     p.place = float4(asfloat(a.zw), asfloat(b.xy));
     p.color = float4(b.z >> 16 & 255, b.z >> 8 & 255, b.z & 255, b.z >> 24) / 255;
-    p.period = asfloat(b.w);
+    float4 cut = asfloat(pieces[1]);
+    uint piece = id / 6;
+    p.more = float4(asfloat(b.w), asfloat(pieces[0].zw), piece >= cut.y && piece < cut.w ? cut.x : 1e9);
     return p;
 }
 
 float4 pixels(Pixel p) : SV_Target
 {
-    float away = p.period > 0 ? abs(p.place.y) : length(p.place.xy);
+    float period = p.more.x;
+    float away = period > 0 ? abs(p.place.y) : length(p.place.xy);
     float covered = saturate(p.place.z - away + 0.5) - saturate(p.place.w - away + 0.5);
-    if (p.period > 0)
+    if (period > 0)
     {
-        float dash = (p.period + p.place.w) / 2, along = p.place.x - dash;
-        covered *= saturate(dash - abs(along - p.period * round(along / p.period)) + 0.5);
+        float dash = (period + p.place.w) / 2, along = p.place.x - dash;
+        covered *= saturate(dash - abs(along - period * round(along / period)) + 0.5);
     }
+    covered *= saturate(p.more.w - distance(p.at.xy - 0.5, p.more.yz) + 0.5);
     return float4(p.color.rgb, 1) * (p.color.a * covered);
 }";
 
@@ -157,17 +197,19 @@ float4 pixels(Pixel p) : SV_Target
         private Vertex[] _v = new Vertex[4096];
         private int _n;
         private readonly List<Label> _labels = new List<Label>();
+        private readonly List<Word> _words = new List<Word>();
         private readonly List<PointF> _path = new List<PointF>();
+        private float _scale = 1; // pixels for each of the chart's units
         private Size _size;
         private Color _back;
         private PointF _origin;
         private float _cos = 1, _sin;
 
-        /// <summary>Starts a chart of this size on a background.</summary>
-        public void Start(Size size, Color back)
+        /// <summary>Starts a chart of this size on a background, its units this many pixels.</summary>
+        public void Start(Size size, Color back, float scale)
         {
-            _size = size; _back = back;
-            _labels.Clear();
+            _size = size; _back = back; _scale = scale;
+            _labels.Clear(); _words.Clear();
             Back();
             _v[0] = new Vertex { X = 1f / size.Width, Y = 1f / size.Height };
             _n = 1;
@@ -176,17 +218,26 @@ float4 pixels(Pixel p) : SV_Target
         /// <summary>Draws what has been gathered. An error of the card comes before anything is drawn.</summary>
         public void Finish(Graphics g, GpuDevice device)
         {
-            device.Draw(g, _size, _back, _v, _n);
+            device.Draw(g, _size, _back, _v, _n, _words);
             foreach (var t in _labels) TextRenderer.DrawText(g, t.Text, t.Font, t.At, t.Color);
         }
 
         public override void At(PointF origin, float angle)
         {
-            _origin = origin;
+            _origin = new PointF(origin.X * _scale, origin.Y * _scale);
             _cos = (float)Math.Cos(angle * Math.PI / 180); _sin = (float)Math.Sin(angle * Math.PI / 180);
         }
         public override void Back() { _origin = PointF.Empty; _cos = 1; _sin = 0; }
-        private PointF Place(float x, float y) => new PointF(_origin.X + x * _cos - y * _sin, _origin.Y + x * _sin + y * _cos);
+        private PointF Place(float x, float y) { x *= _scale; y *= _scale; return new PointF(_origin.X + x * _cos - y * _sin, _origin.Y + x * _sin + y * _cos); }
+        private PointF Place(PointF p) => Place(p.X, p.Y);
+
+        public override void Clip(PointF centre, float radius)
+        {
+            var c = Place(centre);
+            _v[0].U = c.X; _v[0].V = c.Y;
+            _v[0].Outer = radius * _scale; _v[0].Inner = (_n - 1) / 4; _v[0].Period = float.MaxValue;
+        }
+        public override void Unclip() => _v[0].Period = (_n - 1) / 4;
 
         // room for a piece; the caller sets the places of its four corners
         private int Piece(float outer, float inner, Color color, float period)
@@ -218,11 +269,14 @@ float4 pixels(Pixel p) : SV_Target
 
         // (GDI+ draws circles this much smaller than asked for; and the smooth edge adds a twelfth of a pixel to the area of a
         // dot, which shows in the smallest)
-        public override void FillCircle(Color color, PointF centre, float radius) =>
-            Ring(color, Place(centre.X, centre.Y), (float)Math.Sqrt(Math.Max(0.05, (radius - 0.06) * (radius - 0.06) - 1 / 12.0)), -1);
+        public override void FillCircle(Color color, PointF centre, float radius)
+        {
+            radius *= _scale;
+            Ring(color, Place(centre), (float)Math.Sqrt(Math.Max(0.05, (radius - 0.06) * (radius - 0.06) - 1 / 12.0)), -1);
+        }
 
         // GDI+ draws thin lines one pixel wide
-        private static float Width(Pen pen) { float w = pen.Width; return w <= 1.5f ? 1 : w; }
+        private float Width(Pen pen) { float w = pen.Width * _scale; return w <= 1.5f ? 1 : w; }
 
         public override void DrawLine(Pen pen, float x1, float y1, float x2, float y2)
         {
@@ -248,9 +302,9 @@ float4 pixels(Pixel p) : SV_Target
         public override void DrawEllipse(Pen pen, float x, float y, float w, float h)
         {
             float rx = w / 2, ry = h / 2, cx = x + rx, cy = y + ry;
-            if (Math.Abs(rx - ry) < 0.01f && pen.DashStyle == DashStyle.Solid) { Ring(pen.Color, Place(cx, cy), rx + Width(pen) / 2, rx - Width(pen) / 2); return; }
+            if (Math.Abs(rx - ry) < 0.01f && pen.DashStyle == DashStyle.Solid) { Ring(pen.Color, Place(cx, cy), rx * _scale + Width(pen) / 2, rx * _scale - Width(pen) / 2); return; }
             // straight pieces within a tenth of a pixel of the curve
-            int n = (int)Math.Max(16, Math.Min(720, Math.PI * Math.Sqrt(Math.Max(rx, ry) / 0.2)));
+            int n = (int)Math.Max(16, Math.Min(720, Math.PI * Math.Sqrt(Math.Max(rx, ry) * _scale / 0.2)));
             _path.Clear();
             for (int i = 0; i < n; i++) { double a = 2 * Math.PI * i / n; _path.Add(Place(cx + rx * (float)Math.Cos(a), cy + ry * (float)Math.Sin(a))); }
             Stroke(pen, true);
@@ -265,7 +319,7 @@ float4 pixels(Pixel p) : SV_Target
             if (closed && kept > 1 && Distance(p[kept - 1], p[0]) <= 0.01f) kept--;
             if (kept < 2) return;
             int pieces = closed ? kept : kept - 1;
-            float half = Width(pen) / 2, reach = half + 1, gap = Math.Max(1, pen.Width), along = 0, period;
+            float half = Width(pen) / 2, reach = half + 1, gap = Math.Max(1, pen.Width * _scale), along = 0, period;
             var style = pen.DashStyle;
             var color = pen.Color;
             bool solid = style == DashStyle.Solid;
@@ -309,24 +363,26 @@ float4 pixels(Pixel p) : SV_Target
             return new PointF(x / across, y / across);
         }
 
-        public override void FillBand(Color color, PointF[] up, PointF[] low, bool[] ok, RectangleF near)
+        public override void FillBand(Color color, PointF[] up, PointF[] low, bool[] ok, RectangleF? near = null)
         {
             for (int i = 0; i < ok.Length; i++)
             {
                 int j = (i + 1) % ok.Length;
                 if (!ok[i] || !ok[j]) continue;
-                Half(color, up[i], up[j], low[i], low[j], near);
-                Half(color, low[i], low[j], up[i], up[j], near);
+                PointF u1 = Place(up[i]), u2 = Place(up[j]), l1 = Place(low[i]), l2 = Place(low[j]);
+                Half(color, u1, u2, l1, l2, near);
+                Half(color, l1, l2, u1, u2, near);
             }
         }
 
         // from one edge of a band, and a pixel outside it where nothing is covered, to its middle
-        private void Half(Color color, PointF edge1, PointF edge2, PointF other1, PointF other2, RectangleF near)
+        private void Half(Color color, PointF edge1, PointF edge2, PointF other1, PointF other2, RectangleF? near)
         {
             Corner e1, m1, e2, m2;
             Across(edge1, other1, out e1, out m1);
             Across(edge2, other2, out e2, out m2);
-            var poly = Corner.Clip(new List<Corner> { e1, e2, m2, m1 }, near);
+            var poly = new List<Corner> { e1, e2, m2, m1 };
+            if (near != null) poly = Corner.Clip(poly, near.Value);
             for (int k = 1; k + 1 < poly.Count; k += 2)
             {
                 int i = Piece(0, -1, color, 0);
@@ -344,5 +400,47 @@ float4 pixels(Pixel p) : SV_Target
         }
 
         public override void DrawText(string text, Font font, Point at, Color color) => _labels.Add(new Label { Text = text, Font = font, At = at, Color = color });
+
+        public override void DrawString(string text, Font font, Color color, float x, float y)
+        {
+            if (!string.IsNullOrEmpty(text)) _words.Add(new Word { Text = text, Font = font.Name, Size = font.Size * _scale, Bold = font.Bold, X = x * _scale, Y = y * _scale, OriginX = _origin.X, OriginY = _origin.Y, Cos = _cos, Sin = _sin, Color = color });
+        }
+    }
+
+    /// <summary>
+    /// Draws a control's chart with the graphics card when there is one that can. The card is made ready in the background,
+    /// which takes a moment, and is left alone after it has failed at charts a few times in a row: GDI+ draws them then.
+    /// </summary>
+    internal sealed class ChartCard
+    {
+        private static int _failures;
+        private readonly Control _owner;
+        private readonly CardPainter _painter = new CardPainter();
+        private bool _asked;
+
+        public ChartCard(Control owner) { _owner = owner; }
+
+        /// <summary>Draws a chart of this size on a background, its units this many pixels; false when it was not drawn.</summary>
+        public bool Draw(Graphics g, Size size, Color back, float scale, Action<ChartPainter> chart)
+        {
+            if (!GpuCard.Enabled || _failures >= 3 || size.Width < 2 || size.Height < 2 || !GpuCard.Untransformed(g)) return false;
+            var card = GpuCard.Ready;
+            if (card == null) { MakeReady(); return false; }
+            _painter.Start(size, back, scale);
+            chart(_painter);
+            try { _painter.Finish(g, card); _failures = 0; return true; }
+            catch (Exception ex) when (GpuCard.IsFailure(ex)) { _failures++; GpuCard.Failed(ex); return false; }
+        }
+
+        private void MakeReady()
+        {
+            if (_asked) return;
+            _asked = true;
+            Task.Run(() =>
+            {
+                bool made = GpuCard.Device() != null;
+                try { _owner.BeginInvoke(new Action(() => { _asked = false; if (made) _owner.Invalidate(); })); } catch (InvalidOperationException) { _asked = false; }
+            });
+        }
     }
 }

@@ -79,7 +79,6 @@ namespace Sidralune.UI
         private bool _dragging;
         private SkyContext _ctx;
         private Mat3 _toFrame;      // ICRS unit vector -> frame (horizon or equatorial), without refraction
-        private Observer _site;
         private Vec3 _c, _e1, _e2;
         private double _scale, _cx, _cy;
         private Palette _p;
@@ -95,6 +94,7 @@ namespace Sidralune.UI
         {
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw | ControlStyles.Selectable, true);
             TabStop = true;
+            _card = new ChartCard(this);
             CenterLon = -Math.PI; // facing south
             CenterLat = 35 * AstroMath.Deg2Rad;
             MinorBodyStore.Instance.Changed += OnMinorBodiesChanged;
@@ -124,10 +124,8 @@ namespace Sidralune.UI
         private void Setup(int w, int h)
         {
             _ctx = new SkyContext(Site, Time) { ApplyRefraction = AppState.Settings.UseRefraction };
-            _site = Site;
             // ICRS -> true of date (with nutation, without aberration for speed) -> local horizon: x north, y west (lon = -Az), z up
-            double sl = Math.Sin(_site.LatRad), cl = Math.Cos(_site.LatRad), st = Math.Sin(_ctx.Last), ct = Math.Cos(_ctx.Last);
-            _toFrame = Mode == ChartMode.Atlas ? Mat3.Identity : new Mat3(-sl * ct, -sl * st, cl, st, -ct, 0, cl * ct, cl * st, sl) * _ctx.Npb;
+            _toFrame = Mode == ChartMode.Atlas ? Mat3.Identity : _ctx.IcrsToHorizon();
             double lon0 = CenterLon, lat0 = CenterLat;
             _c = Vec3.FromSpherical(lon0, lat0);
             _e1 = new Vec3(-Math.Sin(lon0), Math.Cos(lon0), 0);
@@ -137,17 +135,7 @@ namespace Sidralune.UI
         }
 
         /// <summary>ICRS unit vector -> frame vector (equatorial J2000, or horizon with lon = -Az, refraction applied).</summary>
-        private Vec3 ToFrame(Vec3 icrs)
-        {
-            if (Mode == ChartMode.Atlas) return icrs;
-            var v = _toFrame * icrs;
-            if (!_ctx.ApplyRefraction || v.Z < -0.035) return v;
-            // raised by refraction: the same direction, higher up
-            double level = Math.Sqrt(v.X * v.X + v.Y * v.Y), alt = Math.Atan2(v.Z, level);
-            alt += Transforms.RefractionFromTrue(alt, _site.PressureHpa, _site.TemperatureC);
-            double k = level > 0 ? Math.Cos(alt) / level : 0;
-            return new Vec3(v.X * k, v.Y * k, Math.Sin(alt));
-        }
+        private Vec3 ToFrame(Vec3 icrs) => Mode == ChartMode.Atlas ? icrs : _ctx.Refracted(_toFrame * icrs);
 
         private Vec3 HorizontalToFrame(double azRad, double altRad) => Vec3.FromSpherical(-azRad, altRad);
 
@@ -266,32 +254,9 @@ namespace Sidralune.UI
             if (Focused && ShowFocusCues) using (var pen = new Pen(Theme.Current.Focus)) e.Graphics.DrawRectangle(pen, 0, 0, Width - 1, Height - 1);
         }
 
-        // the graphics card's share of the chart; given up after it has failed a few times in a row
-        private static int _cardFailures;
-        private readonly CardPainter _cardPainter = new CardPainter();
-        private bool _cardAsked;
+        private readonly ChartCard _card;
         /// <summary>The chart shown was drawn with the graphics card.</summary>
         public bool OnGraphicsCard { get; private set; }
-
-        /// <summary>
-        /// The graphics card when it is ready to draw in the window. Made ready in the background, which takes a moment:
-        /// until then GDI+ draws the chart.
-        /// </summary>
-        private GpuDevice Card(Graphics g)
-        {
-            if (!GpuCard.Enabled || _cardFailures >= 3 || _cx < 1 || _cy < 1 || !GpuCard.Untransformed(g)) return null;
-            var card = GpuCard.Ready;
-            if (card == null && !_cardAsked)
-            {
-                _cardAsked = true;
-                Task.Run(() =>
-                {
-                    bool made = GpuCard.Device() != null;
-                    try { BeginInvoke(new Action(() => { _cardAsked = false; if (made) Invalidate(); })); } catch (InvalidOperationException) { _cardAsked = false; }
-                });
-            }
-            return card;
-        }
 
         /// <summary>
         /// Draws the chart. In the window (onScreen) the graphics card draws the many small shapes of the sky when there is
@@ -312,16 +277,12 @@ namespace Sidralune.UI
                 sky = Theme.Blend(p.SkyNight, p.SkyDay, t * t);
             }
             var back = print ? Color.White : Mode == ChartMode.Atlas ? p.ChartBackground : sky;
-            var card = onScreen ? Card(g) : null;
-            OnGraphicsCard = false;
-            if (card != null)
+            OnGraphicsCard = onScreen && _card.Draw(g, new Size(w, h), back, 1, painter => DrawSky(painter, sunAlt));
+            if (!OnGraphicsCard)
             {
-                _cardPainter.Start(new Size(w, h), back);
-                DrawSky(_cardPainter, sunAlt);
-                try { _cardPainter.Finish(g, card); OnGraphicsCard = true; _cardFailures = 0; }
-                catch (Exception ex) when (GpuCard.IsFailure(ex)) { _cardFailures++; GpuCard.Failed(ex); }
+                g.Clear(back);
+                using (var painter = new GdiPainter(g)) DrawSky(painter, sunAlt);
             }
-            if (!OnGraphicsCard) using (var painter = new GdiPainter(g, back)) DrawSky(painter, sunAlt);
             if (Layers.Planets) DrawSolarSystem(g);
             if (MosaicTiles != null) DrawMosaic(g);
             if (Layers.FovIndicators) DrawFovs(g);

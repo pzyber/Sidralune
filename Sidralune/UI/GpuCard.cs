@@ -10,9 +10,9 @@ using Sidralune.Core.Util;
 namespace Sidralune.UI
 {
     /// <summary>
-    /// The graphics card, used through Direct3D 11 and Direct2D, parts of Windows. One device is shared by every image
-    /// (GpuImage) and sky chart (CardPainter). Without a usable card, with a driver that fails or with --no-gpu there is none, and the processor and
-    /// GDI+ draw instead.
+    /// The graphics card, used through Direct3D 11, Direct2D and DirectWrite, parts of Windows. One device is shared by every
+    /// image (GpuImage) and chart (CardPainter). Without a usable card, with a driver that fails or with --no-gpu there is
+    /// none, and the processor and GDI+ draw instead.
     /// </summary>
     public static class GpuCard
     {
@@ -38,7 +38,7 @@ namespace Sidralune.UI
                 catch (Exception ex)
                 {
                     Enabled = false; // no use trying again for every image
-                    Log.Info("Graphics", "Images and the sky chart are drawn without the graphics card: " + ex.Message);
+                    Log.Info("Graphics", "Images and charts are drawn without the graphics card: " + ex.Message);
                     return null;
                 }
             }
@@ -78,7 +78,7 @@ namespace Sidralune.UI
             {
                 if (!OutOfMemory(ex)) _device = null; // released once the images made on it are gone
                 if (++_failures >= MaxFailures) Enabled = false;
-                Log.Warn("Graphics", "Graphics card: " + ex.Message + (Enabled ? "" : " Images and the sky chart are drawn without it from now on."));
+                Log.Warn("Graphics", "Graphics card: " + ex.Message + (Enabled ? "" : " Images and charts are drawn without it from now on."));
             }
         }
     }
@@ -123,6 +123,8 @@ namespace Sidralune.UI
         public readonly GpuObject D3D, Context;
         private readonly GpuObject _draw, _shader;   // Direct2D's device context; the compute shader
         private readonly GpuObject _corners, _pixels, _blend, _raster; // what draws a chart's pieces (CardPainter)
+        private GpuObject _write, _ink;              // DirectWrite, and the brush a chart's text is written with
+        private readonly Dictionary<Tuple<string, float, bool>, GpuObject> _fonts = new Dictionary<Tuple<string, float, bool>, GpuObject>();
         private GpuObject _pieces, _piecesView;      // the pieces, in a buffer that grows when needed
         private int _room;
         private GpuObject _target, _targetBitmap, _targetView; // what is drawn on, and copied from into the window's buffer
@@ -350,8 +352,8 @@ namespace Sidralune.UI
             CopyTo(g, area);
         }
 
-        /// <summary>Fills an area (from 0, 0) of a GDI buffer with a colour and draws a chart's pieces on it, in their order.</summary>
-        public void Draw(Graphics g, Size area, Color back, CardPainter.Vertex[] corners, int count)
+        /// <summary>Fills an area (from 0, 0) of a GDI buffer with a colour and draws a chart's pieces on it, in their order, and its words.</summary>
+        public void Draw(Graphics g, Size area, Color back, CardPainter.Vertex[] corners, int count, List<CardPainter.Word> words)
         {
             Target(area);
             if (count > _room)
@@ -389,8 +391,60 @@ namespace Sidralune.UI
             Context.Method<Gpu.DrawCorners>(13)(c, (count - 1) / 4 * 6, 0);
             // let go of, so GDI can read what was drawn
             Context.Method<Gpu.Act>(110)(c);
+            if (words.Count > 0) Write(words);
             Gpu.Check(D3D.Method<Gpu.GetState>(39)(D3D.Ptr));
             CopyTo(g, area);
+        }
+
+        private void Write(List<CardPainter.Word> words)
+        {
+            IntPtr o;
+            var none = new Gpu.Turn { M11 = 1, M22 = 1 };
+            var c = new Gpu.ColorF { A = 1 };
+            if (_ink == null)
+            {
+                var iid = new Guid("b859ee5a-d838-4b5b-a2e8-1adc7d93db48");
+                Gpu.Check(Gpu.DWriteCreateFactory(0, ref iid, out o));
+                _write = new GpuObject(o);
+                Gpu.Check(_draw.Method<Gpu.CreateBrush>(8)(_draw.Ptr, ref c, IntPtr.Zero, out o));
+                _ink = new GpuObject(o);
+            }
+            // (a window being resized asks for ever new sizes)
+            if (_fonts.Count > 100) { foreach (var f in _fonts.Values) f.Dispose(); _fonts.Clear(); }
+            var turn = _draw.Method<Gpu.SetTurn>(30);
+            var write = _draw.Method<Gpu.WriteText>(27);
+            var color = _ink.Method<Gpu.ClearWith>(8);
+            _draw.Method<Gpu.SetObject>(74)(_draw.Ptr, _targetBitmap.Ptr);
+            _draw.Method<Gpu.Act>(48)(_draw.Ptr);
+            _draw.Method<Gpu.SetNumber>(34)(_draw.Ptr, 2); // smooth edges in the text's own colour, as it is turned
+            int hr;
+            try
+            {
+                foreach (var w in words)
+                {
+                    GpuObject font;
+                    var key = Tuple.Create(w.Font, w.Size, w.Bold);
+                    if (!_fonts.TryGetValue(key, out font))
+                    {
+                        Gpu.Check(_write.Method<Gpu.CreateFont>(15)(_write.Ptr, w.Font, IntPtr.Zero, w.Bold ? 700 : 400, 0, 5, w.Size, "", out o));
+                        _fonts[key] = font = new GpuObject(o);
+                        Gpu.Check(font.Method<Gpu.SetOption>(5)(font.Ptr, 1)); // in one line
+                    }
+                    var t = new Gpu.Turn { M11 = w.Cos, M12 = w.Sin, M21 = -w.Sin, M22 = w.Cos, X = w.OriginX, Y = w.OriginY };
+                    c.R = w.Color.R / 255f; c.G = w.Color.G / 255f; c.B = w.Color.B / 255f; c.A = w.Color.A / 255f;
+                    var at = new Gpu.RectF { Left = w.X, Top = w.Y, Right = w.X + 10000, Bottom = w.Y + 1000 };
+                    turn(_draw.Ptr, ref t);
+                    color(_ink.Ptr, ref c);
+                    write(_draw.Ptr, w.Text, w.Text.Length, font.Ptr, ref at, _ink.Ptr, 0, 0);
+                }
+            }
+            finally
+            {
+                turn(_draw.Ptr, ref none);
+                hr = _draw.Method<Gpu.EndDraw>(49)(_draw.Ptr, IntPtr.Zero, IntPtr.Zero);
+                _draw.Method<Gpu.SetObject>(74)(_draw.Ptr, IntPtr.Zero);
+            }
+            Gpu.Check(hr);
         }
 
         // what was drawn, into a GDI buffer
@@ -421,6 +475,8 @@ namespace Sidralune.UI
         public static extern int D3D11CreateDevice(IntPtr adapter, int type, IntPtr software, int flags, int[] levels, int count, int sdk, out IntPtr device, out int level, out IntPtr context);
         [DllImport("d2d1.dll", ExactSpelling = true)]
         public static extern int D2D1CreateFactory(int type, [In] ref Guid iid, IntPtr options, out IntPtr factory);
+        [DllImport("dwrite.dll", ExactSpelling = true)]
+        public static extern int DWriteCreateFactory(int type, [In] ref Guid iid, out IntPtr factory);
         [DllImport("d3dcompiler_47.dll", ExactSpelling = true, CharSet = CharSet.Ansi)]
         public static extern int D3DCompile(byte[] source, IntPtr length, string name, IntPtr defines, IntPtr include, string entry, string target, int flags, int flags2, out IntPtr code, out IntPtr errors);
         [DllImport("gdi32.dll", ExactSpelling = true)]
@@ -431,6 +487,7 @@ namespace Sidralune.UI
 
         [StructLayout(LayoutKind.Sequential)] public struct RectF { public float Left, Top, Right, Bottom; }
         [StructLayout(LayoutKind.Sequential)] public struct ColorF { public float R, G, B, A; }
+        [StructLayout(LayoutKind.Sequential)] public struct Turn { public float M11, M12, M21, M22, X, Y; }
         [StructLayout(LayoutKind.Sequential)] public struct SizeU { public int Width, Height; }
         [StructLayout(LayoutKind.Sequential)] public struct BitmapProperties { public int Format, Alpha; public float DpiX, DpiY; public int Options; public IntPtr ColorContext; }
         [StructLayout(LayoutKind.Sequential)] public struct TextureDesc { public int Width, Height, Mips, Array, Format, Samples, Quality, Usage, Bind, Cpu, Misc; }
@@ -486,6 +543,11 @@ namespace Sidralune.UI
         public delegate void Act(IntPtr me);
         public delegate void ClearWith(IntPtr me, [In] ref ColorF color);
         public delegate void DrawBitmap(IntPtr me, IntPtr bitmap, [In] ref RectF dest, float opacity, int interpolation, IntPtr source, IntPtr perspective);
+        public delegate int CreateBrush(IntPtr me, [In] ref ColorF color, IntPtr properties, out IntPtr brush);
+        public delegate int CreateFont(IntPtr me, [MarshalAs(UnmanagedType.LPWStr)] string family, IntPtr collection, int weight, int style, int stretch, float size, [MarshalAs(UnmanagedType.LPWStr)] string locale, out IntPtr font);
+        public delegate int SetOption(IntPtr me, int value);
+        public delegate void SetTurn(IntPtr me, [In] ref Turn turn);
+        public delegate void WriteText(IntPtr me, [MarshalAs(UnmanagedType.LPWStr)] string text, int length, IntPtr font, [In] ref RectF at, IntPtr brush, int options, int measuring);
         public delegate int EndDraw(IntPtr me, IntPtr tag1, IntPtr tag2);
         public delegate int GetSurfaceDC(IntPtr me, bool discard, out IntPtr hdc);
         public delegate int ReleaseSurfaceDC(IntPtr me, IntPtr dirty);

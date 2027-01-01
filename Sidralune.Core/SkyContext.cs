@@ -92,6 +92,26 @@ namespace Sidralune.Core
             return u;
         }
 
+        /// <summary>
+        /// Turns an ICRS direction to the local horizon (x north, y west, z up), without aberration and refraction: how charts
+        /// place thousands of stars. Refracted raises the result.
+        /// </summary>
+        public Mat3 IcrsToHorizon()
+        {
+            double st = Math.Sin(Last), ct = Math.Cos(Last);
+            return new Mat3(-_sinLat * ct, -_sinLat * st, _cosLat, st, -ct, 0, _cosLat * ct, _cosLat * st, _sinLat) * Npb;
+        }
+
+        /// <summary>A direction from the local horizon as raised by refraction, if that is applied: the same way, higher up.</summary>
+        public Vec3 Refracted(Vec3 v)
+        {
+            if (!ApplyRefraction || v.Z < -0.035) return v;
+            double level = Math.Sqrt(v.X * v.X + v.Y * v.Y), alt = Math.Atan2(v.Z, level);
+            alt += Transforms.RefractionFromTrue(alt, Observer.PressureHpa, Observer.TemperatureC);
+            double k = level > 0 ? Math.Cos(alt) / level : 0;
+            return new Vec3(v.X * k, v.Y * k, Math.Sin(alt));
+        }
+
         /// <summary>J2000/ICRS catalog direction to apparent true-of-date equatorial direction.</summary>
         public Vec3 IcrsToApparentTod(Vec3 icrsUnit) => Npb * Aberrate(icrsUnit);
 

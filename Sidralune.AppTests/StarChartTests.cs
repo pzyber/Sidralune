@@ -99,6 +99,74 @@ namespace Sidralune.AppTests
             CheckTrue("Overlap test", StarChartPage.Overlap(new[] { new PointF(0, 0), new PointF(2, 0), new PointF(2, 1), new PointF(0, 1) }, new[] { new PointF(1, 0.5f), new PointF(3, 0.5f), new PointF(3, 2), new PointF(1, 2) })
                 && !StarChartPage.Overlap(new[] { new PointF(0, 0), new PointF(2, 0), new PointF(2, 1), new PointF(0, 1) }, new[] { new PointF(1.5f, 1.6f), new PointF(3, 0.1f), new PointF(3.5f, 0.6f), new PointF(2, 2.1f) }));
             CheckTrue("Bayer letters as Greek", StarChartPage.BayerLabel("Alp Ori") == "α" && StarChartPage.BayerLabel("Alp2 Cen") == "α²" && StarChartPage.BayerLabel("58 Ori") == "58" && StarChartPage.BayerLabel("Xyz Ori") == null);
+            // as the downloaded star catalogue writes them
+            foreach (var t in new[] { "21Alp And=α", "Kap1Scl=κ¹", "17Phi1Cet=φ¹", "65Xi 1Cet=ξ¹", "Pi 1Hyi=π¹", "29Pi  And=π", "Mu  CrA=μ", "29    Psc=29", "10    CMa=10", "4    Mus=4" })
+                CheckTrue("Designation " + t, StarChartPage.BayerLabel(t.Split('=')[0]) == t.Split('=')[1], StarChartPage.BayerLabel(t.Split('=')[0]));
+            CheckTrue("No designation", StarChartPage.BayerLabel("") == null && StarChartPage.BayerLabel("Mus") == null);
+        }
+
+        [TestMethod]
+        public void TestStarChartOnGraphicsCard()
+        {
+            // the same page with and without the graphics card: a few layers and every one, a crescent and a gibbous Moon, trees
+            // on the horizon, a selected object, in day and night mode; the same names and the same things to click
+            var site = new Observer { Name = "Källby", LatitudeDeg = 58.5, LongitudeDeg = 13.03, TimeZoneId = "W. Europe Standard Time", HorizonProfile = new System.Collections.Generic.List<double[]> { new[] { 0.0, 4 }, new[] { 60.0, 15 }, new[] { 120.0, 0 }, new[] { 200.0, 0 }, new[] { 240.0, 2 }, new[] { 300.0, 12 } } };
+            var sites = AppState.Settings.Sites;
+            var was = sites.ToArray();
+            var chart = OnUi(() => { sites.Clear(); sites.Add(site); var c = new StarChartView { Size = new Size(1100, 800) }; c.CreateControl(); return c; });
+            var dir = Environment.GetEnvironmentVariable("SIDRALUNE_RENDER_DIR");
+            Func<string[]> there = () => chart.Page.LabelTexts.Zip(chart.Page.LabelBoxes, (t, b) => t + " " + b[0]).Concat(chart.Page.Hits.Select(h => h.O.Name + " " + h.P)).Concat(chart.Page.InfoLines).ToArray();
+            try
+            {
+                OnUi(() => { GpuCard.Enabled = true; chart.FixedTime = Evening; });
+                SkyChartTests.Painted(chart).Dispose();
+                WaitFor(() => { SkyChartTests.Painted(chart).Dispose(); return chart.OnGraphicsCard; }, 10000);
+                if (!OnUi(() => chart.OnGraphicsCard)) { Info("No graphics card here: the page is only drawn without it"); return; }
+                foreach (var night in new[] { false, true })
+                    foreach (var all in new[] { false, true })
+                        foreach (var size in new[] { new Size(1100, 800), new Size(600, 900) })
+                        {
+                            string what = (all ? "every layer, " : "") + size.Width + "×" + size.Height + (night ? ", night" : "");
+                            OnUi(() =>
+                            {
+                                App.SetNightMode(night);
+                                chart.Size = size;
+                                chart.FixedTime = AstroTime.FromDateTime(all ? new DateTime(2026, 11, 21, 20, 0, 0, DateTimeKind.Utc) : new DateTime(2026, 11, 14, 16, 0, 0, DateTimeKind.Utc));
+                                chart.Layers = new ChartLayers();
+                                if (all) foreach (var f in typeof(ChartLayers).GetFields()) if (f.FieldType == typeof(bool)) f.SetValue(chart.Layers, true);
+                                chart.Page.Highlight = all ? SelectedObject.From(CatalogManager.Instance.Find("Polaris")) : null;
+                                GpuCard.Enabled = false;
+                            });
+                            using (var without = SkyChartTests.Painted(chart))
+                            {
+                                CheckTrue("Without the card: " + what, !chart.OnGraphicsCard);
+                                var names = OnUi(there);
+                                OnUi(() => GpuCard.Enabled = true);
+                                using (var with = SkyChartTests.Painted(chart))
+                                {
+                                    CheckTrue("With the card: " + what, chart.OnGraphicsCard);
+                                    if (!string.IsNullOrEmpty(dir)) { without.Save(Path.Combine(dir, "page-" + size.Width + all + night + "-gdi.png")); with.Save(Path.Combine(dir, "page-" + size.Width + all + night + "-card.png")); }
+                                    // (text has its own way of smoothing on the card)
+                                    var d = SkyChartTests.Apart(without, with);
+                                    CheckTrue("The same page: " + what, d[0] < 5 && Math.Abs(d[1]) < 2 && d[2] < 0.03, string.Format("{0:0.00} levels apart, {1:0.00} brighter, {2:0.000}% far apart", d[0], d[1], d[2] * 100));
+                                    CheckTrue("…with the same names and the same to click: " + what, OnUi(there).SequenceEqual(names), names.Length + " in all");
+                                }
+                            }
+                        }
+                OnUi(() => { using (var b = new StarChartPage { Site = site, Time = Evening }.RenderImage(ChartPaper.All[0], false, 60)) { } });
+                // the card was reset: GDI+ draws until it can be used again
+                SkyChartTests.ResetCard();
+                SkyChartTests.Painted(chart).Dispose();
+                CheckTrue("After a reset the page is drawn without the card", !chart.OnGraphicsCard);
+                CheckTrue("…and with it again once it is back", WaitFor(() => { SkyChartTests.Painted(chart).Dispose(); return chart.OnGraphicsCard; }, 10000));
+                SkyChartTests.ChartFailures(3);
+                SkyChartTests.Painted(chart).Dispose();
+                CheckTrue("After failing three times in a row it is left alone", !chart.OnGraphicsCard);
+            }
+            finally
+            {
+                OnUi(() => { SkyChartTests.CardAsNew(); App.SetNightMode(false); sites.Clear(); sites.AddRange(was); chart.Dispose(); });
+            }
         }
 
         [TestMethod]

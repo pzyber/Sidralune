@@ -177,21 +177,33 @@ namespace Sidralune.AppTests
         {
             var view = View<AstrometryView>("astrometry");
             var job = Field<JobSlot>(view, "_solveJob");
-            OnUi(() => view.SolveImage(Stars(3))); // a made-up field: the blind solve keeps searching until cancelled
-            var img = OnUi(() => Field<AstroImage>(view, "_img"));
-            try
+            AstroImage made = Stars(3), other = Stars(4);
+            var locked = new[] { "Open image…", "Solve", "Write WCS to FITS…", "Sync telescope to solution" };
+            bool busy = false, waiting = false, stoppable = false, same = false, one = false;
+            // all in one go on the window's thread, where a solve that ends is told of: the search of a made-up field takes only
+            // a moment, and would otherwise be over before Stop on a busy computer
+            OnUi(() =>
             {
-                CheckTrue("Solving", OnUi(() => job.Busy));
-                var locked = new[] { "Open image…", "Solve", "Write WCS to FITS…", "Sync telescope to solution" };
-                CheckTrue("Open, Solve, Write WCS and Sync wait for the solve", OnUi(() => locked.All(t => !Button(view, t).Enabled)));
-                CheckTrue("Stop is available while solving", OnUi(() => Button(view, "Stop").Enabled));
-                OnUi(() => Button(view, "Solve").PerformClick());
-                OnUi(() => view.SolveImage(Stars(4)));
-                CheckTrue("An image sent from another workspace waits too", OnUi(() => Field<AstroImage>(view, "_img") == img));
-                int solving; lock (Tasks.Running) solving = Tasks.Running.Count(t => t.Name == "Plate solving" && !t.Done);
-                CheckTrue("Only one plate solve runs", solving == 1, solving + " running");
-            }
-            finally { OnUi(() => Button(view, "Stop").PerformClick()); }
+                view.SolveImage(made);
+                var img = Field<AstroImage>(view, "_img");
+                var solve = job.Current;
+                try
+                {
+                    busy = job.Busy;
+                    waiting = locked.All(t => !Button(view, t).Enabled);
+                    stoppable = Button(view, "Stop").Enabled;
+                    Button(view, "Solve").PerformClick();
+                    view.SolveImage(other);
+                    same = Field<AstroImage>(view, "_img") == img;
+                    lock (Tasks.Running) one = job.Current == solve && !Tasks.Running.Any(t => t.Name == "Plate solving" && t != solve);
+                }
+                finally { Button(view, "Stop").PerformClick(); }
+            });
+            CheckTrue("Solving", busy);
+            CheckTrue("Open, Solve, Write WCS and Sync wait for the solve", waiting);
+            CheckTrue("Stop is available while solving", stoppable);
+            CheckTrue("An image sent from another workspace waits too", same);
+            CheckTrue("Only one plate solve runs", one);
             CheckTrue("Stop says so", WaitFor(() => Toasts().Contains("Plate solving stopped")));
             CheckTrue("Stop frees the buttons, and is greyed out again", WaitFor(() => OnUi(() => !job.Busy && Button(view, "Solve").Enabled && !Button(view, "Stop").Enabled), 60000));
             CheckTrue("A cancelled solve leaves no solution on the image", OnUi(() => Field<object>(view, "_solve") == null && Field<ImageViewer>(view, "_viewer").Wcs == null));

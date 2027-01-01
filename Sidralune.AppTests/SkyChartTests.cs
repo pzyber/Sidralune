@@ -455,7 +455,7 @@ namespace Sidralune.AppTests
             CheckTrue("20° from the plane, not shaded", shaded(20, 0.5).Item1 < 0.01);
         }
 
-        private static Bitmap Painted(SkyChart chart) => OnUi(() =>
+        internal static Bitmap Painted(Control chart) => OnUi(() =>
         {
             var b = new Bitmap(chart.Width, chart.Height);
             chart.DrawToBitmap(b, new Rectangle(Point.Empty, chart.Size));
@@ -463,7 +463,7 @@ namespace Sidralune.AppTests
         });
 
         // how far apart two pictures are: on average, overall brighter or darker, and the share of pixels more than 64 levels apart
-        private static double[] Apart(Bitmap a, Bitmap b)
+        internal static double[] Apart(Bitmap a, Bitmap b)
         {
             double sum = 0, signed = 0;
             int far = 0, n = 0;
@@ -479,13 +479,27 @@ namespace Sidralune.AppTests
             return new[] { sum / n / 3, signed / n / 3, (double)far / n };
         }
 
+        private const System.Reflection.BindingFlags Hidden = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static;
+
+        // how many times in a row the card has failed at charts
+        internal static void ChartFailures(int n) => typeof(SkyChart).Assembly.GetType("Sidralune.UI.ChartCard").GetField("_failures", Hidden).SetValue(null, n);
+
+        // as when the driver is updated
+        internal static void ResetCard() => OnUi(() => typeof(GpuCard).GetMethod("Failed", Hidden).Invoke(null, new object[] { new System.Runtime.InteropServices.COMException("made up by the test", unchecked((int)0x887A0005)) }));
+
+        internal static void CardAsNew()
+        {
+            ChartFailures(0);
+            typeof(GpuCard).GetField("_failures", Hidden).SetValue(null, 0);
+            GpuCard.Enabled = true;
+        }
+
         [TestMethod]
         public void TestChartOnGraphicsCard()
         {
             // the same chart with and without the graphics card: every layer, both kinds of chart, turned and mirrored, zoomed
             // in and out, in day and night mode; the same things can be clicked; exported and printed without it
             var time = AstroTime.FromDateTime(new DateTime(2026, 12, 12, 23, 0, 0, DateTimeKind.Utc));
-            var failures = typeof(SkyChart).GetField("_cardFailures", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
             var chart = OnUi(() =>
             {
                 var c = new SkyChart { Size = new Size(900, 600), FixedTime = time };
@@ -545,13 +559,12 @@ namespace Sidralune.AppTests
                     }
                 }
                 // the card was reset: GDI+ draws until it can be used again
-                var fail = typeof(GpuCard).GetMethod("Failed", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
-                OnUi(() => fail.Invoke(null, new object[] { new System.Runtime.InteropServices.COMException("made up by the test", unchecked((int)0x887A0005)) }));
+                ResetCard();
                 Painted(chart).Dispose();
                 CheckTrue("After a reset the chart is drawn without the card", !chart.OnGraphicsCard);
                 CheckTrue("…and with it again once it is back", WaitFor(() => { Painted(chart).Dispose(); return chart.OnGraphicsCard; }, 10000));
                 // failed again and again
-                failures.SetValue(null, 3);
+                ChartFailures(3);
                 Painted(chart).Dispose();
                 CheckTrue("After failing three times in a row it is left alone", !chart.OnGraphicsCard);
             }
@@ -559,9 +572,7 @@ namespace Sidralune.AppTests
             {
                 OnUi(() =>
                 {
-                    failures.SetValue(null, 0);
-                    typeof(GpuCard).GetField("_failures", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).SetValue(null, 0);
-                    GpuCard.Enabled = true;
+                    CardAsNew();
                     App.SetNightMode(false);
                     chart.Dispose();
                 });

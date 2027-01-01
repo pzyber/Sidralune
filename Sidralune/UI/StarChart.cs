@@ -6,6 +6,7 @@ using System.Drawing.Imaging;
 using System.Drawing.Printing;
 using System.Globalization;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Windows.Forms;
 using Sidralune.Core;
 using Sidralune.Core.Catalogs;
@@ -57,7 +58,15 @@ namespace Sidralune.UI
         public bool Refraction = true;
         public SelectedObject Highlight;
 
-        public class Hit { public PointF P; public float R; public SelectedObject O; }
+        public class Hit
+        {
+            public PointF P;
+            public float R;
+            /// <summary>A star or deep-sky object, described as a selected object (O) only when asked for.</summary>
+            public SkyObject Catalog;
+            private SelectedObject _o;
+            public SelectedObject O { get { return _o ?? (_o = SelectedObject.From(Catalog)); } set { _o = value; } }
+        }
 
         // the layout of the last render (mm)
         public PointF Centre { get; private set; }
@@ -73,19 +82,20 @@ namespace Sidralune.UI
         /// <summary>Every label drawn in the circle, as its four corners on the page.</summary>
         public readonly List<PointF[]> LabelBoxes = new List<PointF[]>();
         public readonly List<string> LabelTexts = new List<string>();
+        private readonly List<RectangleF> _bounds = new List<RectangleF>(); // round each of LabelBoxes
         public readonly List<Hit> Hits = new List<Hit>();
 
         // English dates and decimal points on every page, whatever the computer's language
         private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
-        private Graphics _g;
+        private Graphics _measure;   // only measures text
+        private ChartPainter _g;     // draws
         private SkyContext _ctx;
+        private Mat3 _toHorizon;
         private float _s;
-        private Color _text, _dim, _sky, _paper;
-        private readonly StringFormat _sf = (StringFormat)StringFormat.GenericTypographic.Clone();
+        private Color _text, _dim, _sky;
+        private readonly StringFormat _sf = GdiPainter.Tight();
         // labels to place once every symbol is drawn, by importance (lowest first)
         private readonly List<Tuple<int, Action>> _labelJobs = new List<Tuple<int, Action>>();
-
-        public StarChartPage() { _sf.FormatFlags |= StringFormatFlags.NoClip | StringFormatFlags.MeasureTrailingSpaces; }
 
         // ------------------------------------------------------------------ projection
 
@@ -115,6 +125,19 @@ namespace Sidralune.UI
 
         private bool ToPage(Horizontal h, out PointF pt) => ToPage(h.Az, h.Alt, out pt);
 
+        /// <summary>An ICRS direction at the site (x north, y west, z up), as AltAz gives it but quicker, for everything there are many of.</summary>
+        private Vec3 ToHorizon(Vec3 icrs) => _ctx.Refracted(_toHorizon * icrs);
+
+        // such a direction on the page; z is the sine of its altitude
+        private bool ToPage(Vec3 h, out PointF pt)
+        {
+            pt = PointF.Empty;
+            if (h.Z < -0.93) return false;
+            double k = Radius / (1 + h.Z);
+            pt = new PointF((float)(Centre.X + k * h.Y), (float)(Centre.Y - k * h.X));
+            return true;
+        }
+
         /// <summary>
         /// The turn (deg, clockwise) of a label at a point so that its top faces the zenith; near the zenith, where the
         /// direction is unsettled, labels stay upright.
@@ -131,20 +154,26 @@ namespace Sidralune.UI
 
         // ------------------------------------------------------------------ page
 
-        /// <summary>Draws the page into a rectangle given in millimetres (the graphics' world units must be millimetres).</summary>
+        /// <summary>Draws the page with GDI+ into a rectangle given in millimetres (the graphics' world units must be millimetres).</summary>
         public void Render(Graphics g, RectangleF page)
         {
-            _g = g;
-            LabelBoxes.Clear(); LabelTexts.Clear(); Hits.Clear(); InfoBlocks.Clear(); InfoHeadings.Clear(); InfoLines.Clear(); _labelJobs.Clear();
             g.SmoothingMode = SmoothingMode.AntiAlias;
-            g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
+            using (var b = new SolidBrush(Print ? Color.White : Palette.ChartBackground)) g.FillRectangle(b, page);
+            using (var painter = new GdiPainter(g)) Render(painter, g, page);
+        }
+
+        /// <summary>Draws the page on its background with a painter; the graphics, in millimetres too, measures the text.</summary>
+        internal void Render(ChartPainter painter, Graphics measure, RectangleF page)
+        {
+            _g = painter; _measure = measure;
+            LabelBoxes.Clear(); LabelTexts.Clear(); _bounds.Clear(); Hits.Clear(); InfoBlocks.Clear(); InfoHeadings.Clear(); InfoLines.Clear(); _labelJobs.Clear();
+            measure.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
             var p = Palette;
-            _paper = Print ? Color.White : p.ChartBackground;
             _sky = Print ? Color.White : p.SkyNight;
             _text = Print ? Color.Black : p.Text;
             _dim = Print ? Color.FromArgb(80, 80, 80) : p.TextDim;
-            using (var b = new SolidBrush(_paper)) g.FillRectangle(b, page);
             _ctx = new SkyContext(Site, Time) { ApplyRefraction = Refraction };
+            _toHorizon = _ctx.IcrsToHorizon();
 
             // layout: the circle with a ring for the directions, the title above, the night's details beside or below it
             _s = FontScale = (float)AstroMath.Clamp(Math.Sqrt(Math.Min(page.Width, page.Height) / 190), 1, 1.5);
@@ -176,13 +205,14 @@ namespace Sidralune.UI
             DrawRing();
             DrawInfo();
             using (var f = Font(5.5f))
-            using (var b = new SolidBrush(_dim))
             {
                 var v = typeof(StarChartPage).Assembly.GetName().Version;
                 string foot = T("Sidralune {0}.{1}.{2}  ·  stereographic, zenith at the centre  ·  stars to magnitude {3:0.0}  ·  Face a direction and hold that edge of the chart down", v.Major, v.Minor, v.Build, MagLimit);
-                g.DrawString(foot, f, b, page.Left, page.Bottom - footH + 1.2f * _s, _sf);
+                painter.DrawString(foot, f, _dim, page.Left, page.Bottom - footH + 1.2f * _s);
             }
         }
+
+        private SizeF Measure(string text, Font f) => _measure.MeasureString(text, f, PointF.Empty, _sf);
 
         private Font Font(float pt, FontStyle style = FontStyle.Regular) => new Font("Segoe UI", pt * 0.3528f * _s, style, GraphicsUnit.World);
 
@@ -191,13 +221,11 @@ namespace Sidralune.UI
             var local = Site.ToLocal(Time.ToDateTimeUtc());
             using (var tf = Font(15, FontStyle.Bold))
             using (var sf = Font(8))
-            using (var tb = new SolidBrush(_text))
-            using (var db = new SolidBrush(_dim))
             {
-                _g.DrawString(T("The sky over {0}", Site.Name), tf, tb, page.Left, page.Top, _sf);
+                _g.DrawString(T("The sky over {0}", Site.Name), tf, _text, page.Left, page.Top);
                 string sub = T("{0:dddd d MMMM yyyy}, {0:HH:mm} local time  ·  {1:0.0}° {2}, {3:0.0}° {4}", local,
                     Math.Abs(Site.LatitudeDeg), Site.LatitudeDeg >= 0 ? Tc("compass", "N") : Tc("compass", "S"), Math.Abs(Site.LongitudeDeg), Site.LongitudeDeg >= 0 ? Tc("compass", "E") : Tc("compass", "W"));
-                _g.DrawString(sub, sf, db, page.Left, page.Top + 7.6f * _s, _sf);
+                _g.DrawString(sub, sf, _dim, page.Left, page.Top + 7.6f * _s);
             }
         }
 
@@ -207,32 +235,26 @@ namespace Sidralune.UI
         {
             var p = Palette;
             var g = _g;
-            var circle = new RectangleF(Centre.X - Radius, Centre.Y - Radius, 2 * Radius, 2 * Radius);
-            using (var b = new SolidBrush(_sky)) g.FillEllipse(b, circle);
-            var state = g.Save();
-            using (var clip = new GraphicsPath())
-            {
-                clip.AddEllipse(circle);
-                g.SetClip(clip, CombineMode.Intersect);
-                if (Layers.MilkyWay) DrawMilkyWay();
-                if (Layers.Horizon) DrawLocalHorizon();
-                if (Layers.AltAzGrid) DrawAltAzGrid();
-                if (Layers.EquatorialGrid) DrawEquatorialGrid();
-                if (Layers.Ecliptic) using (var pen = Pen(p.Ecliptic, 0.25f, DashStyle.Dash)) DrawCurve(pen, Enumerable.Range(0, 361).Select(i => Transforms.EclipticToEquatorial(Vec3.FromSpherical(i * AstroMath.Deg2Rad, 0), Precession.ObliquityJ2000)));
-                if (Layers.GalacticEquator) using (var pen = Pen(p.GalacticEquator, 0.25f, DashStyle.Dash)) DrawCurve(pen, Enumerable.Range(0, 361).Select(i => { double ra, dec; Transforms.GalacticToEquatorial(i * AstroMath.Deg2Rad, 0, out ra, out dec); return Vec3.FromSpherical(ra, dec); }));
-                if (Layers.Meridian) using (var pen = Pen(Print ? Color.FromArgb(150, 150, 150) : Theme.WithAlpha(p.Warning, 140), 0.25f, DashStyle.Dash)) g.DrawLine(pen, Centre.X, Centre.Y - Radius, Centre.X, Centre.Y + Radius);
-                if (Layers.Boundaries) using (var pen = Pen(p.ConstellationBoundary, 0.2f, DashStyle.Dot)) foreach (var seg in CatalogManager.Instance.BoundarySegments) DrawCurve(pen, seg.Select(v => Vec3.FromSpherical(v[0], v[1])), true);
-                if (Layers.ConstellationLines) DrawConstellationLines();
-                if (Layers.DeepSky) DrawDeepSky();
-                if (Layers.Stars) DrawStars();
-                if (Layers.Planets) DrawSolarSystem();
-            }
-            g.Restore(state);
+            g.FillCircle(_sky, Centre, Radius);
+            g.Clip(Centre, Radius);
+            if (Layers.MilkyWay) DrawMilkyWay();
+            if (Layers.Horizon) DrawLocalHorizon();
+            if (Layers.AltAzGrid) DrawAltAzGrid();
+            if (Layers.EquatorialGrid) DrawEquatorialGrid();
+            if (Layers.Ecliptic) using (var pen = Pen(p.Ecliptic, 0.25f, DashStyle.Dash)) DrawCurve(pen, Enumerable.Range(0, 361).Select(i => Transforms.EclipticToEquatorial(Vec3.FromSpherical(i * AstroMath.Deg2Rad, 0), Precession.ObliquityJ2000)));
+            if (Layers.GalacticEquator) using (var pen = Pen(p.GalacticEquator, 0.25f, DashStyle.Dash)) DrawCurve(pen, Enumerable.Range(0, 361).Select(i => Galactic(i * AstroMath.Deg2Rad, 0)));
+            if (Layers.Meridian) using (var pen = Pen(Print ? Color.FromArgb(150, 150, 150) : Theme.WithAlpha(p.Warning, 140), 0.25f, DashStyle.Dash)) g.DrawLine(pen, Centre.X, Centre.Y - Radius, Centre.X, Centre.Y + Radius);
+            if (Layers.Boundaries) using (var pen = Pen(p.ConstellationBoundary, 0.2f, DashStyle.Dot)) foreach (var seg in CatalogManager.Instance.BoundarySegments) DrawCurve(pen, seg.Select(v => Vec3.FromSpherical(v[0], v[1])), true);
+            if (Layers.ConstellationLines) DrawConstellationLines();
+            if (Layers.DeepSky) DrawDeepSky();
+            if (Layers.Stars) DrawStars();
+            if (Layers.Planets) DrawSolarSystem();
+            g.Unclip();
             if (Layers.ConstellationNames) _labelJobs.Add(Tuple.Create(2, (Action)DrawConstellationNames));
             // labels last and by importance, each turned to the zenith and kept clear of those already placed
             foreach (var job in _labelJobs.OrderBy(j => j.Item1).ToList()) job.Item2();
             if (Highlight != null && !Print) DrawHighlight();
-            using (var pen = Pen(Print ? Color.Black : p.Horizon, 0.35f)) g.DrawEllipse(pen, circle);
+            using (var pen = Pen(Print ? Color.Black : p.Horizon, 0.35f)) g.DrawEllipse(pen, Centre.X - Radius, Centre.Y - Radius, 2 * Radius, 2 * Radius);
         }
 
         private Pen Pen(Color c, float widthMm, DashStyle dash = DashStyle.Solid) => new Pen(c, widthMm * _s) { DashStyle = dash };
@@ -254,15 +276,20 @@ namespace Sidralune.UI
                 prev = v0;
                 foreach (var v in steps)
                 {
-                    double ra, dec;
-                    v.ToSpherical(out ra, out dec);
-                    var h = AltAz(ra, dec);
+                    var h = ToHorizon(v);
                     PointF pt;
-                    if (h.Alt > -0.6 && ToPage(h, out pt)) pts.Add(pt);
-                    else { if (pts.Count > 1) _g.DrawLines(pen, pts.ToArray()); pts.Clear(); }
+                    if (h.Z > -0.565 && ToPage(h, out pt)) pts.Add(pt);
+                    else { if (pts.Count > 1) _g.DrawLines(pen, pts); pts.Clear(); }
                 }
             }
-            if (pts.Count > 1) _g.DrawLines(pen, pts.ToArray());
+            if (pts.Count > 1) _g.DrawLines(pen, pts);
+        }
+
+        private static Vec3 Galactic(double l, double b)
+        {
+            double ra, dec;
+            Transforms.GalacticToEquatorial(l, b, out ra, out dec);
+            return Vec3.FromSpherical(ra, dec);
         }
 
         private void DrawMilkyWay()
@@ -274,44 +301,29 @@ namespace Sidralune.UI
             {
                 for (int i = 0; i < n; i++)
                 {
-                    double l = (-180 + 2.0 * i) * AstroMath.Deg2Rad, ra, dec;
-                    Transforms.GalacticToEquatorial(l, strip.Item1, out ra, out dec);
-                    var a = AltAz(ra, dec);
-                    Transforms.GalacticToEquatorial(l, -strip.Item1, out ra, out dec);
-                    var b = AltAz(ra, dec);
-                    ok[i] = a.Alt > -0.7 && b.Alt > -0.7 && ToPage(a, out up[i]) && ToPage(b, out lo[i]);
+                    double l = (-180 + 2.0 * i) * AstroMath.Deg2Rad;
+                    Vec3 a = ToHorizon(Galactic(l, strip.Item1)), b = ToHorizon(Galactic(l, -strip.Item1));
+                    ok[i] = a.Z > -0.644 && b.Z > -0.644 && ToPage(a, out up[i]) && ToPage(b, out lo[i]);
                 }
-                using (var path = new GraphicsPath(FillMode.Winding))
-                {
-                    for (int i = 0; i < n; i++)
-                    {
-                        int j = (i + 1) % n;
-                        if (ok[i] && ok[j]) path.AddPolygon(new[] { up[i], up[j], lo[j], lo[i] });
-                    }
-                    var c = Print ? Color.FromArgb((int)(strip.Item2 * 0.8), 170, 180, 205) : Theme.WithAlpha(Palette.MilkyWay, strip.Item2);
-                    using (var br = new SolidBrush(c)) _g.FillPath(br, path);
-                }
+                _g.FillBand(Print ? Color.FromArgb((int)(strip.Item2 * 0.8), 170, 180, 205) : Theme.WithAlpha(Palette.MilkyWay, strip.Item2), up, lo, ok);
             }
         }
 
         // trees and buildings from the site's horizon profile, shaded in from the edge
         private void DrawLocalHorizon()
         {
-            var pts = new PointF[360];
+            PointF[] pts = new PointF[360], edge = new PointF[360];
+            var ok = new bool[360];
             bool any = false;
             for (int az = 0; az < 360; az++)
             {
                 double alt = Math.Max(0, Site.HorizonAltitude(az));
                 any |= alt > 0.2;
                 ToPage(az * AstroMath.Deg2Rad, alt * AstroMath.Deg2Rad, out pts[az]);
+                // from a little outside the circle, which cuts it
+                ok[az] = ToPage(az * AstroMath.Deg2Rad, -0.03, out edge[az]);
             }
-            if (!any) return;
-            using (var path = new GraphicsPath(FillMode.Alternate))
-            {
-                path.AddEllipse(Centre.X - Radius, Centre.Y - Radius, 2 * Radius, 2 * Radius);
-                path.AddPolygon(pts);
-                using (var b = new SolidBrush(Print ? Color.FromArgb(225, 225, 225) : Theme.WithAlpha(Palette.Ground, 220))) _g.FillPath(b, path);
-            }
+            if (any) _g.FillBand(Print ? Color.FromArgb(225, 225, 225) : Theme.WithAlpha(Palette.Ground, 220), edge, pts, ok);
         }
 
         private void DrawAltAzGrid()
@@ -347,8 +359,8 @@ namespace Sidralune.UI
                 foreach (var c in CatalogManager.Instance.Constellations)
                     foreach (var l in c.Lines)
                     {
-                        if (AltAz(l[0], l[1]).Alt < -0.3 && AltAz(l[2], l[3]).Alt < -0.3) continue;
-                        DrawCurve(pen, new[] { Vec3.FromSpherical(l[0], l[1]), Vec3.FromSpherical(l[2], l[3]) }, true);
+                        Vec3 a = Vec3.FromSpherical(l[0], l[1]), b = Vec3.FromSpherical(l[2], l[3]);
+                        if ((_toHorizon * a).Z > -0.296 || (_toHorizon * b).Z > -0.296) DrawCurve(pen, new[] { a, b }, true);
                     }
         }
 
@@ -404,15 +416,15 @@ namespace Sidralune.UI
             {
                 bool messier = o.Messier != null;
                 if (!messier && (double.IsNaN(o.Mag) || o.Mag > ngcLimit)) continue;
-                var h = AltAz(o.Ra, o.Dec);
+                var h = ToHorizon(o.Direction);
                 PointF pt;
-                if (h.Alt < 0 || !ToPage(h, out pt)) continue;
+                if (h.Z < 0 || !ToPage(h, out pt)) continue;
                 // the stereographic scale grows towards the horizon
-                double perRad = Radius / 2 / Math.Pow(Math.Cos((AstroMath.HalfPi - h.Alt) / 2), 2);
+                double perRad = Radius / (1 + h.Z);
                 float r = (float)AstroMath.Clamp(double.IsNaN(o.MajorAxis) ? 0 : o.MajorAxis / 120 * AstroMath.Deg2Rad * perRad, 0.9 * _s, 5 * _s);
                 var c = TypeColor(o.Type);
                 DrawDsoSymbol(o.Type, pt, r, c);
-                Hits.Add(new Hit { P = pt, R = Math.Max(1.5f * _s, r), O = SelectedObject.From(o) });
+                Hits.Add(new Hit { P = pt, R = Math.Max(1.5f * _s, r), Catalog = o });
                 if (messier && Layers.DeepSkyLabels) labels.Add(Tuple.Create(o.Messier, pt, r, c, double.IsNaN(o.Mag) ? 99 : o.Mag));
             }
             // brightest first, so M31 keeps its name beside M32 and M110
@@ -426,18 +438,17 @@ namespace Sidralune.UI
             { "Rho", "ρ" }, { "Sig", "σ" }, { "Tau", "τ" }, { "Ups", "υ" }, { "Phi", "φ" }, { "Chi", "χ" }, { "Psi", "ψ" }, { "Ome", "ω" },
         };
 
-        /// <summary>A Bayer or Flamsteed designation as printed on a chart: "Alp2 Cen" → "α²", "58 Ori" → "58".</summary>
+        // the catalogues write "Alp2 Cen" and "58 Ori", or with room for a Flamsteed number, a letter and its number before the
+        // constellation: "21Alp And", "Kap1Scl", "65Xi 1Cet", "29    Psc"
+        private static readonly Regex Designation = new Regex("^(\\d*) *(?:(" + string.Join("|", Greek.Keys) + ")(?![a-z]) *(\\d*))?", RegexOptions.CultureInvariant);
+
+        /// <summary>A Bayer or Flamsteed designation as printed on a chart: "Alp2 Cen" → "α²", "58 Ori" → "58", "21Alp And" → "α".</summary>
         public static string BayerLabel(string bayer)
         {
             if (string.IsNullOrEmpty(bayer)) return null;
-            string head = bayer.Split(' ')[0];
-            int k = 0;
-            while (k < head.Length && char.IsLetter(head[k])) k++;
-            string letters = head.Substring(0, k), digits = head.Substring(k);
-            if (letters.Length == 0) return digits;
-            string g;
-            if (!Greek.TryGetValue(letters, out g)) return null;
-            return g + new string(digits.Select(ch => "⁰¹²³⁴⁵⁶⁷⁸⁹"[ch - '0']).ToArray());
+            var m = Designation.Match(bayer);
+            if (m.Groups[2].Success) return Greek[m.Groups[2].Value] + new string(m.Groups[3].Value.Select(ch => "⁰¹²³⁴⁵⁶⁷⁸⁹"[ch - '0']).ToArray());
+            return m.Groups[1].Length > 0 ? m.Groups[1].Value : null;
         }
 
         private void DrawStars()
@@ -448,21 +459,19 @@ namespace Sidralune.UI
             CatalogManager.Instance.Stars.Cone(zen.Ra, zen.Dec, AstroMath.HalfPi + 0.02, MagLimit, stars);
             var named = new List<Tuple<string, PointF, float, double>>();
             var bayer = new List<Tuple<string, PointF, float>>();
-            using (var halo = new SolidBrush(_sky))
-                foreach (var s in stars.OrderByDescending(x => x.Mag))
-                {
-                    var h = AltAz(s.Ra, s.Dec);
-                    PointF pt;
-                    if (h.Alt < 0 || !ToPage(h, out pt)) continue;
-                    float r = SkyChart.StarDotRadius(s.Mag, MagLimit) * 0.24f * _s;
-                    // a thin ring of background keeps stars apart from the lines behind them
-                    float hr = r + 0.18f * _s;
-                    g.FillEllipse(halo, pt.X - hr, pt.Y - hr, 2 * hr, 2 * hr);
-                    using (var b = new SolidBrush(Print ? Color.Black : Palette.StarColor(s.BV))) g.FillEllipse(b, pt.X - r, pt.Y - r, 2 * r, 2 * r);
-                    if (s.Mag < MagLimit - 1) Hits.Add(new Hit { P = pt, R = Math.Max(1.2f * _s, r), O = SelectedObject.From(s) });
-                    if (Layers.StarNames && !string.IsNullOrEmpty(s.Name) && s.Mag < MagLimit - 2.5) named.Add(Tuple.Create(s.Name, pt, r, s.Mag));
-                    else if (Layers.Bayer && s.Mag < MagLimit - 1.5) { var bl = BayerLabel(s.Bayer); if (bl != null) bayer.Add(Tuple.Create(bl, pt, r)); }
-                }
+            foreach (var s in stars.OrderByDescending(x => x.Mag))
+            {
+                var h = ToHorizon(s.Direction);
+                PointF pt;
+                if (h.Z < 0 || !ToPage(h, out pt)) continue;
+                float r = SkyChart.StarDotRadius(s.Mag, MagLimit) * 0.24f * _s;
+                // a thin ring of background keeps stars apart from the lines behind them
+                g.FillCircle(_sky, pt, r + 0.18f * _s);
+                g.FillCircle(Print ? Color.Black : Palette.StarColor(s.BV), pt, r);
+                if (s.Mag < MagLimit - 1) Hits.Add(new Hit { P = pt, R = Math.Max(1.2f * _s, r), Catalog = s });
+                if (Layers.StarNames && !string.IsNullOrEmpty(s.Name) && s.Mag < MagLimit - 2.5) named.Add(Tuple.Create(s.Name, pt, r, s.Mag));
+                else if (Layers.Bayer && s.Mag < MagLimit - 1.5) { var bl = BayerLabel(s.Bayer); if (bl != null) bayer.Add(Tuple.Create(bl, pt, r)); }
+            }
             Color col = Print ? Color.Black : Theme.Blend(_text, _dim, 0.3);
             // the brightest stars are named before the constellations, the others after them
             _labelJobs.Add(Tuple.Create(1, (Action)(() => { using (var f = Font(6f)) foreach (var l in Enumerable.Reverse(named).Where(x => x.Item4 < 2)) Label(l.Item1, f, col, l.Item2, l.Item3 + 0.5f * _s); })));
@@ -483,8 +492,8 @@ namespace Sidralune.UI
                 PointF pt;
                 if (pl.Horizontal.Alt < 0 || !ToPage(pl.Horizontal, out pt)) continue;
                 float r = (float)AstroMath.Clamp(1.55 - 0.15 * (double.IsNaN(pl.Magnitude) ? 6 : pl.Magnitude), 0.8, 2.1) * _s;
-                using (var halo = new SolidBrush(_sky)) g.FillEllipse(halo, pt.X - r - 0.3f * _s, pt.Y - r - 0.3f * _s, 2 * r + 0.6f * _s, 2 * r + 0.6f * _s);
-                using (var br = new SolidBrush(planetCol)) g.FillEllipse(br, pt.X - r, pt.Y - r, 2 * r, 2 * r);
+                g.FillCircle(_sky, pt, r + 0.3f * _s);
+                g.FillCircle(planetCol, pt, r);
                 if (b == Body.Saturn) using (var pen = Pen(planetCol, 0.25f)) g.DrawEllipse(pen, pt.X - r * 1.9f, pt.Y - r * 0.6f, r * 3.8f, r * 1.2f);
                 Hits.Add(new Hit { P = pt, R = r + 0.8f * _s, O = new SelectedObject { Kind = SelectedKind.Planet, Name = b.ToString(), Planet = b, RaDeg = pl.Astrometric.RaHours * 15, DecDeg = pl.Astrometric.DecDeg, Mag = pl.Magnitude, SizeArcmin = pl.DiameterArcsec / 60 } });
                 planets.Add(Tuple.Create(b, pt, b == Body.Saturn ? r * 1.9f : r));
@@ -495,7 +504,7 @@ namespace Sidralune.UI
                 if (sun.Horizontal.Alt > -0.01 && ToPage(sun.Horizontal, out pt))
                 {
                     float r = 2.4f * _s;
-                    using (var br = new SolidBrush(Print ? Color.White : p.Sun)) g.FillEllipse(br, pt.X - r, pt.Y - r, 2 * r, 2 * r);
+                    g.FillCircle(Print ? Color.White : p.Sun, pt, r);
                     using (var pen = Pen(Print ? Color.Black : p.Sun, 0.3f))
                     {
                         g.DrawEllipse(pen, pt.X - r, pt.Y - r, 2 * r, 2 * r);
@@ -546,22 +555,23 @@ namespace Sidralune.UI
         private void DrawMoonPhase(PointF c, float r, double k, float brightLimbDeg)
         {
             var g = _g;
-            var st = g.Save();
-            g.TranslateTransform(c.X, c.Y);
-            g.RotateTransform(brightLimbDeg);
+            g.At(c, brightLimbDeg);
             Color lit = Print ? Color.White : Palette.Moon, dark = Print ? Color.FromArgb(150, 150, 150) : Theme.Blend(_sky, Palette.Moon, 0.15);
-            using (var b = new SolidBrush(dark)) g.FillEllipse(b, -r, -r, 2 * r, 2 * r);
-            using (var path = new GraphicsPath())
+            g.FillCircle(dark, PointF.Empty, r);
+            // from the bright limb to the edge of the light, half an ellipse; the last point only keeps its ends apart
+            const int n = 48;
+            PointF[] limb = new PointF[n + 2], edge = new PointF[n + 2];
+            var ok = new bool[n + 2];
+            for (int i = 0; i <= n; i++)
             {
-                path.AddArc(-r, -r, 2 * r, 2 * r, 180, 180);
-                float e = (float)(r * Math.Abs(2 * k - 1));
-                if (k >= 0.5) path.AddArc(-r, -e, 2 * r, Math.Max(0.01f, 2 * e), 0, 180);
-                else path.AddArc(-r, -e, 2 * r, Math.Max(0.01f, 2 * e), 0, -180);
-                path.CloseFigure();
-                using (var b = new SolidBrush(lit)) g.FillPath(b, path);
+                double a = Math.PI * i / n;
+                limb[i] = new PointF(-r * (float)Math.Cos(a), -r * (float)Math.Sin(a));
+                edge[i] = new PointF(limb[i].X, -limb[i].Y * (float)(2 * k - 1));
+                ok[i] = true;
             }
+            g.FillBand(lit, limb, edge, ok);
             using (var pen = Pen(Print ? Color.Black : Palette.Moon, 0.2f)) g.DrawEllipse(pen, -r, -r, 2 * r, 2 * r);
-            g.Restore(st);
+            g.Back();
         }
 
         private void DrawHighlight()
@@ -587,7 +597,7 @@ namespace Sidralune.UI
         /// </summary>
         private bool Label(string text, Font f, Color c, PointF at, float gap, bool centred = false, bool keen = false, IList<PointF[]> avoid = null)
         {
-            var size = _g.MeasureString(text, f, PointF.Empty, _sf);
+            var size = Measure(text, f);
             float w = size.Width, h = size.Height, pad = 0.25f * _s;
             float angle = LabelAngle(at);
             double a = angle * AstroMath.Deg2Rad, ca = Math.Cos(a), sa = Math.Sin(a);
@@ -602,7 +612,7 @@ namespace Sidralune.UI
                 : keen ? around(gap).Concat(around(gap + 1.5f * h)).Concat(around(gap + 3 * h)).ToArray()
                 : around(gap).Take(4).ToArray();
             Func<PointF[], PointF[]> toPage = qs => qs.Select(q => new PointF((float)(at.X + q.X * ca - q.Y * sa), (float)(at.Y + q.X * sa + q.Y * ca))).ToArray();
-            Func<PointF[], bool> blocked = qs => LabelBoxes.Any(b => Overlap(b, qs)) || (avoid != null && avoid.Any(b => Overlap(b, qs)));
+            Func<PointF[], bool> blocked = qs => Crowded(qs) || (avoid != null && avoid.Any(b => Overlap(b, qs)));
             for (int i = 0; i < offsets.Length; i++)
             {
                 var o = offsets[i];
@@ -618,16 +628,33 @@ namespace Sidralune.UI
                     from = new PointF(ux * start, uy * start); to = new PointF(ux * end, uy * end);
                     if (blocked(toPage(new[] { new PointF(from.X - uy * half, from.Y + ux * half), new PointF(to.X - uy * half, to.Y + ux * half), new PointF(to.X + uy * half, to.Y - ux * half), new PointF(from.X + uy * half, from.Y - ux * half) }))) continue;
                 }
-                LabelBoxes.Add(box); LabelTexts.Add(text);
-                var st = _g.Save();
-                _g.TranslateTransform(at.X, at.Y);
-                _g.RotateTransform(angle);
+                LabelBoxes.Add(box); LabelTexts.Add(text); _bounds.Add(Bounds(box));
+                _g.At(at, angle);
                 if (from != to) using (var pen = Pen(c, 0.15f)) _g.DrawLine(pen, from, to);
-                using (var b = new SolidBrush(c)) _g.DrawString(text, f, b, o.X, o.Y, _sf);
-                _g.Restore(st);
+                _g.DrawString(text, f, c, o.X, o.Y);
+                _g.Back();
                 return true;
             }
             return false;
+        }
+
+        // whether a place is taken by another label: most are too far away for the whole test
+        private bool Crowded(PointF[] box)
+        {
+            var r = Bounds(box);
+            for (int i = 0; i < _bounds.Count; i++)
+            {
+                var b = _bounds[i];
+                if (b.Left <= r.Right && r.Left <= b.Right && b.Top <= r.Bottom && r.Top <= b.Bottom && Overlap(LabelBoxes[i], box)) return true;
+            }
+            return false;
+        }
+
+        private static RectangleF Bounds(PointF[] q)
+        {
+            float x0 = q[0].X, x1 = x0, y0 = q[0].Y, y1 = y0;
+            for (int i = 1; i < q.Length; i++) { x0 = Math.Min(x0, q[i].X); x1 = Math.Max(x1, q[i].X); y0 = Math.Min(y0, q[i].Y); y1 = Math.Max(y1, q[i].Y); }
+            return RectangleF.FromLTRB(x0, y0, x1, y1);
         }
 
         /// <summary>Whether two convex quadrilaterals overlap (separating axis test).</summary>
@@ -668,12 +695,9 @@ namespace Sidralune.UI
                 for (int i = 0; i < 8; i++)
                 {
                     var f = i % 2 == 0 ? big : small;
-                    var sz = g.MeasureString(names[i], f, PointF.Empty, _sf);
-                    var st = g.Save();
-                    g.TranslateTransform(Centre.X, Centre.Y);
-                    g.RotateTransform(-i * 45 - 180);
-                    using (var b = new SolidBrush(i == 0 && !Print ? Palette.Danger : col)) g.DrawString(names[i], f, b, -sz.Width / 2, Radius + 2.8f * _s, _sf);
-                    g.Restore(st);
+                    g.At(Centre, -i * 45 - 180);
+                    g.DrawString(names[i], f, i == 0 && !Print ? Palette.Danger : col, -Measure(names[i], f).Width / 2, Radius + 2.8f * _s);
+                    g.Back();
                 }
         }
 
@@ -807,7 +831,7 @@ namespace Sidralune.UI
                 Tuple.Create<string, Action<PointF, float>>(T("Globular cluster"), (pt, r) => DrawDsoSymbol(ObjectType.GlobularCluster, pt, r, Palette.Cluster)),
                 Tuple.Create<string, Action<PointF, float>>(T("Nebula"), (pt, r) => DrawDsoSymbol(ObjectType.EmissionNebula, pt, r, Palette.Nebula)),
                 Tuple.Create<string, Action<PointF, float>>(T("Planetary nebula"), (pt, r) => DrawDsoSymbol(ObjectType.PlanetaryNebula, pt, r, Palette.PlanetaryNebula)),
-                Tuple.Create<string, Action<PointF, float>>(T("Planet"), (pt, r) => { using (var b = new SolidBrush(Print ? Color.Black : Palette.Planet)) _g.FillEllipse(b, pt.X - r * 0.8f, pt.Y - r * 0.8f, r * 1.6f, r * 1.6f); }),
+                Tuple.Create<string, Action<PointF, float>>(T("Planet"), (pt, r) => _g.FillCircle(Print ? Color.Black : Palette.Planet, pt, r * 0.8f)),
                 Tuple.Create<string, Action<PointF, float>>(T("Ecliptic"), (pt, r) => { using (var pen = Pen(Palette.Ecliptic, 0.25f, DashStyle.Dash)) _g.DrawLine(pen, pt.X - r * 1.6f, pt.Y, pt.X + r * 1.6f, pt.Y); }),
                 Tuple.Create<string, Action<PointF, float>>(T("Constellation"), (pt, r) => { using (var pen = Pen(Palette.ConstellationLine, 0.22f)) _g.DrawLine(pen, pt.X - r * 1.6f, pt.Y + r * 0.5f, pt.X + r * 1.6f, pt.Y - r * 0.5f); }),
             };
@@ -819,8 +843,6 @@ namespace Sidralune.UI
                 DrawExtra = (x, y, w) =>
                 {
                     using (var f = Font(5.5f))
-                    using (var tb = new SolidBrush(_text))
-                    using (var halo = new SolidBrush(_sky))
                     {
                         // magnitudes from -1 to the limit, each dot as on the chart, its value below
                         int m0 = -1, m1 = (int)Math.Floor(MagLimit);
@@ -829,17 +851,16 @@ namespace Sidralune.UI
                         {
                             float cx = x + (m - m0 + 0.5f) * step, cy = y + 2.2f * _s;
                             float r = SkyChart.StarDotRadius(m, MagLimit) * 0.24f * _s;
-                            using (var b = new SolidBrush(Print ? Color.Black : Palette.StarColor(0.6))) _g.FillEllipse(b, cx - r, cy - r, 2 * r, 2 * r);
+                            _g.FillCircle(Print ? Color.Black : Palette.StarColor(0.6), new PointF(cx, cy), r);
                             string t = m.ToString(Inv);
-                            var sz = _g.MeasureString(t, f, PointF.Empty, _sf);
-                            _g.DrawString(t, f, tb, cx - sz.Width / 2, y + 4.4f * _s, _sf);
+                            _g.DrawString(t, f, _text, cx - Measure(t, f).Width / 2, y + 4.4f * _s);
                         }
                         float colW = w / 2;
                         for (int i = 0; i < items.Count; i++)
                         {
                             float ix = x + (i % 2) * colW, iy = y + magRow + (i / 2) * row;
                             items[i].Item2(new PointF(ix + 2.4f * _s, iy + row / 2), 1.2f * _s);
-                            _g.DrawString(items[i].Item1, f, tb, ix + 5.6f * _s, iy + row / 2 - f.Size * 0.65f, _sf);
+                            _g.DrawString(items[i].Item1, f, _text, ix + 5.6f * _s, iy + row / 2 - f.Size * 0.65f);
                         }
                     }
                 }
@@ -856,8 +877,6 @@ namespace Sidralune.UI
             float colW = (area.Width - (cols - 1) * gap) / cols;
             using (var hf = Font(7.5f, FontStyle.Bold))
             using (var bf = Font(6.5f))
-            using (var tb = new SolidBrush(_text))
-            using (var db = new SolidBrush(_dim))
             using (var rule = Pen(Print ? Color.FromArgb(160, 160, 160) : Palette.Border, 0.15f))
             {
                 float headH = hf.Size * 1.55f, lineH = bf.Size * 1.4f;
@@ -871,14 +890,14 @@ namespace Sidralune.UI
                     float x = area.Left + col * (colW + gap);
                     InfoBlocks.Add(new RectangleF(x, y, colW, h));
                     InfoHeadings.Add(b.Heading);
-                    _g.DrawString(b.Heading, hf, tb, x, y, _sf);
+                    _g.DrawString(b.Heading, hf, _text, x, y);
                     _g.DrawLine(rule, x, y + headH - 0.8f * _s, x + colW, y + headH - 0.8f * _s);
                     float ry = y + headH;
                     foreach (var r in b.Rows)
                     {
-                        var vs = _g.MeasureString(r[1], bf, PointF.Empty, _sf);
-                        _g.DrawString(r[1], bf, db, x + colW - vs.Width, ry, _sf);
-                        _g.DrawString(Fit(r[0], bf, colW - vs.Width - 2 * _s), bf, tb, x, ry, _sf);
+                        var vs = Measure(r[1], bf);
+                        _g.DrawString(r[1], bf, _dim, x + colW - vs.Width, ry);
+                        _g.DrawString(Fit(r[0], bf, colW - vs.Width - 2 * _s), bf, _text, x, ry);
                         InfoLines.Add(b.Heading + ": " + r[0] + " " + r[1]);
                         ry += lineH;
                     }
@@ -891,8 +910,8 @@ namespace Sidralune.UI
         // text cut with an ellipsis to a width
         private string Fit(string s, Font f, float width)
         {
-            if (_g.MeasureString(s, f, PointF.Empty, _sf).Width <= width) return s;
-            while (s.Length > 1 && _g.MeasureString(s + "…", f, PointF.Empty, _sf).Width > width) s = s.Substring(0, s.Length - 1);
+            if (Measure(s, f).Width <= width) return s;
+            while (s.Length > 1 && Measure(s + "…", f).Width > width) s = s.Substring(0, s.Length - 1);
             return s.TrimEnd() + "…";
         }
 
@@ -954,11 +973,15 @@ namespace Sidralune.UI
         public event Action<SelectedObject> ObjectClicked;
         private float _pxPerMm = 96 / 25.4f;
         private const float MarginMm = 5;
+        private readonly ChartCard _card;
+        /// <summary>The page shown was drawn with the graphics card.</summary>
+        public bool OnGraphicsCard { get; private set; }
 
         public StarChartView()
         {
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw | ControlStyles.Selectable, true);
             TabStop = true;
+            _card = new ChartCard(this);
         }
 
         public ChartLayers Layers { get { return Page.Layers; } set { Page.Layers = value; } }
@@ -969,16 +992,15 @@ namespace Sidralune.UI
         {
             var g = e.Graphics;
             var p = Theme.Current;
-            g.Clear(p.ChartBackground);
             _pxPerMm = g.DpiX / 25.4f;
             Page.Site = AppState.Site;
             Page.Time = FixedTime ?? AppState.Now;
             Page.Palette = p;
             Page.Refraction = AppState.Settings.UseRefraction;
-            var st = g.Save();
-            g.ScaleTransform(_pxPerMm, _pxPerMm);
-            Page.Render(g, new RectangleF(MarginMm, MarginMm, Width / _pxPerMm - 2 * MarginMm, Height / _pxPerMm - 2 * MarginMm));
-            g.Restore(st);
+            var page = new RectangleF(MarginMm, MarginMm, Width / _pxPerMm - 2 * MarginMm, Height / _pxPerMm - 2 * MarginMm);
+            Action<Action> inMm = draw => { var st = g.Save(); g.ScaleTransform(_pxPerMm, _pxPerMm); draw(); g.Restore(st); };
+            OnGraphicsCard = _card.Draw(g, Size, p.ChartBackground, _pxPerMm, painter => inMm(() => Page.Render(painter, g, page)));
+            if (!OnGraphicsCard) { g.Clear(p.ChartBackground); inMm(() => Page.Render(g, page)); }
             if (Focused && ShowFocusCues) using (var pen = new Pen(p.Focus)) g.DrawRectangle(pen, 0, 0, Width - 1, Height - 1);
         }
 
